@@ -36,7 +36,7 @@ async function boot() {
   const cast = loadHumans({ getAsset, renderer, capacity: 56, textureSize: guess.small ? 512 : 1024, uniforms: { uPt: shared.uPt, uPtCol: shared.uPtCol, uFrame: shared.uFrame } }), sky = outside.load(); cast.catch(() => {}); sky.catch(() => {});
   await lib.load(p => ui.setLoading(.02 + p * .30, 'Laying the floors')); mark('materials'); await Promise.all(['hero', 'home'].map(n => lib.loadProps(n))); mark('props'); await breath();
   for (let i = 0; i < MODULES.length; i++) { ui.setLoading(.32 + .34 * i / MODULES.length, ['Turning on the lights', 'Opening the gates', 'Cleaning the windows'][Math.floor(i / MODULES.length * 3)]); (await lib.loadModule(MODULES[i])).captureEnv(); await breath(); }
-  mark('rooms'); ui.setLoading(.68, 'Seating the passengers'); const people = await cast; mark('people'); await sky; mark('outside'); await breath(); ui.setLoading(.76, 'Printing the signs'); await signs.prepare(p => ui.setLoading(.76 + p * .08, 'Printing the signs')); mark('signs');
+  mark('rooms'); ui.setLoading(.68, 'Seating the passengers'); const people = await cast; mark('people'); await sky; mark('outside'); await breath(); ui.setLoading(.76, 'Printing the signs'); if (!params.has('fast')) await signs.prepare(p => ui.setLoading(.76 + p * .08, 'Printing the signs')); mark('signs');
   const input = new Input(canvas), game = new Game({ renderer, pipe, shared, lib, audio, ui, people, signs, outside, kit: { CrystalView, Machine, Portal }, rooms: ROOMS });
 
   // ---- picture size and quality
@@ -49,7 +49,7 @@ async function boot() {
   gov.set(guess.step); fit(true); for (const [k, v] of Object.entries(ui.getSettings())) if (k !== 'quality' || v !== 'auto') settings(k, v); addEventListener('resize', () => fit()); addEventListener('orientationchange', () => setTimeout(fit, 250));
 
   // ---- every shader once, behind the curtain, so that nothing stutters later
-  ui.setLoading(.86, 'Checking the time'); pipe.resize(320, 180, 1, 1); await game.warmUp(p => ui.setLoading(.86 + p * .09, 'Checking the time'), breath); fit(true); mark('shaders'); audio.prepare?.(() => {}, 6).catch?.(() => {});
+  ui.setLoading(.86, 'Checking the time'); pipe.resize(320, 180, 1, 1); if (!params.has('fast')) await game.warmUp(p => ui.setLoading(.86 + p * .09, 'Checking the time'), breath); fit(true); mark('shaders'); audio.prepare?.(() => {}, 6).catch?.(() => {});
   const newSeed = () => params.has('seed') ? +params.get('seed') | 0 || 1 : (crypto.getRandomValues(new Uint32Array(1))[0] % 999983) + 1; game.title(newSeed());
 
   // ---- state of the page: menu, playing or paused
@@ -69,10 +69,10 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });                    // the sound engine falls silent in hidden tabs by itself
   game.onEnd = stats => { input.enabled = false; input.unlock(); ui.showEnding(stats); }; input.touch = ui.touch;
 
-  const frame = now => {
+  let faults = 0; const frame = now => {
     requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (lost || raw <= 0 || globalThis.__hold) return; if (document.hidden) return; fit(); const dt = Math.min(raw, .05);
     if (mode === 'pause') { input.poll(dt); game.murmur(dt); if (dirty) { game.render(0); dirty = false; } return; }
-    input.poll(dt); game.update(dt, playing() && input.enabled ? input : null); game.render(dt); dirty = false; gov.sample(raw); if ((frame.n = (frame.n | 0) + 1) % 30 === 0) ui.setPerformance({ fps: gov.fps, quality: gov.tier });
+    input.poll(dt); try { game.update(dt, playing() && input.enabled ? input : null); } catch (e) { if (faults++ < 5) console.error(e); } game.render(dt); dirty = false; gov.sample(raw); if ((frame.n = (frame.n | 0) + 1) % 30 === 0) ui.setPerformance({ fps: gov.fps, quality: gov.tier });
   };
   ui.setLoading(1, 'Now boarding'); game.update(1 / 60, null); game.render(1 / 60); ui.setReady(); ui.fade('#000', 0, 0); last = performance.now(); requestAnimationFrame(frame);
   // a new version of the hosted page reloads it under the player's feet: carry the run across and wait for them in the pause menu

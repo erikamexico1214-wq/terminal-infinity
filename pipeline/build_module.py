@@ -106,7 +106,8 @@ def main():
     K.reset(); load_props(); mod=importlib.import_module('modules.'+a.name); m=mod.build(); assert m.name==a.name
     sc=bpy.context.scene; sc.render.engine='CYCLES'; c=sc.cycles; sc.render.threads_mode='FIXED' if a.threads else 'AUTO'; 
     if a.threads: sc.render.threads=a.threads
-    props=MD.instantiate(m); lights=make_lights(m)
+    props=MD.instantiate(m); lights=make_lights(m); always=[o for o in props if not o.get('group',0)]
+    for o in props: o.hide_render=bool(o.get('group',0)) and not a.ref     # what only some halls have must not leave its shadow in all of them
     for o in m.shell:
         at=o.data.attributes.new('dens','FLOAT','FACE'); at.data.foreach_set('value',np.full(len(o.data.polygons),o['dens'],np.float32))
     shell=K.join(m.shell,'SHELL'); detail=K.join(m.details,'DETAIL') if m.details else None
@@ -127,7 +128,7 @@ def main():
     if a.draft: res,spp=res//2,24
     if a.fast: res,spp=384,8
     MD.lightmap_uv(shell,res); log('light map UVs')
-    allobj=[shell]+([detail] if detail else [])+props; bvh,V,F=scene_bvh(allobj)
+    allobj=[shell]+([detail] if detail else [])+always; bvh,V,F=scene_bvh(allobj)
     meta=dict(name=m.name,axis=m.axis,half=list(m.half),height=m.height,anchors=m.anchors,extra={k:v for k,v in m.extra.items() if k not in('views',)}); arr={}
     def add_mesh(pre,o,lmuv):
         P,N,U,M,I=K.extract(o,weld_out=False)
@@ -145,7 +146,7 @@ def main():
     if m.glass: g=K.join(m.glass,'GLASS'); add_mesh_glass(g,arr,meta)
     names=sorted({p['prop'] for p in m.placed}); meta['props']=names; meta['place']=[[names.index(p['prop']),round(p['loc'][0],4),round(p['loc'][2],4),round(-p['loc'][1],4),round(math.radians(p['rot']),4),round(p['scale'],3),p['group']] for p in m.placed]
     log('geometry packed; verts',{k:meta[k]['verts'] for k in('shell','detail') if k in meta})
-    solid=[o for o in props if PL.solid(o['prop']) and o.get('group',0)==0]
+    solid=[o for o in always if PL.solid(o['prop'])]
     _,V2,F2=scene_bvh([shell]+([detail] if detail else [])+solid); w_=walkability(V2,F2,m); arr['walk']=w_.reshape(-1,2); meta['walk']=dict(w=w_.shape[1],h=w_.shape[0],cell=.1); log('walk field',w_.shape)
     meta['lights']=[[round(d['loc'][0],2),round(d['loc'][2],2),round(-d['loc'][1],2),d['group']] for d in m.lights if d['group'] in('own','flick')]
     # ---- light

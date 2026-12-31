@@ -8,6 +8,7 @@ import { buildMaterialTable, createSurfaceMaterial } from '../render/surface.js'
 import { createGlassMaterial } from '../render/glass.js';
 import { EnvCapture } from '../render/env.js';
 import { LAYER } from '../render/pipeline.js';
+import { contactMaterial } from './dynamic.js';
 
 // ------------------------------------------------------------------ images
 const MIME = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
@@ -134,6 +135,18 @@ export class Library {
   dispose() { for (const m of this.modules.values()) m.dispose(); }
 }
 
+/** Group 0 is always there; each cell of the building switches the others on or off for itself. */
+export const GROUPS = 7;
+/** What may or may not stand in a hall is not part of its walk field. It is felt as rotated boxes instead:
+ *  [group, x, z, cos, sin, x0, x1, z0, z1, bottom, top]. Things that do not reach the shins do not count. */
+export function footprints(meta, props) {
+  const out = []; for (const [pi, x, y, z, r, q, grp] of meta.place) {
+    const m = grp > 0 && props[meta.props[pi]]?.meta; if (!m || m.solid === false || y + m.hi[1] * q < .2) continue;
+    out.push([grp, x, z, Math.cos(r), Math.sin(r), m.lo[0] * q, m.hi[0] * q, m.lo[2] * q, m.hi[2] * q, y + m.lo[1] * q, y + m.hi[1] * q]);
+  }
+  return out;
+}
+
 export class ModuleDef {
   constructor(lib, name, { meta, arrays }, bitmaps) {
     this.lib = lib; this.name = name; this.meta = meta; this.anchors = meta.anchors; this.extra = meta.extra || {}; this.walk = { ...meta.walk, data: arrays.walk.data }; this.lights = meta.lights;
@@ -145,8 +158,9 @@ export class ModuleDef {
     const cut = (a, b) => { const q = new THREE.BufferGeometry(); for (const k in sg.attributes) q.setAttribute(k, sg.attributes[k]); q.setIndex(new THREE.BufferAttribute(s.i.slice(a, b), 1)); q.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.5, 0), Math.hypot(meta.half[0], meta.half[1], 4)); return q; };
     const F = meta.shell.floor; this.geoFloor = F ? cut(0, F) : null; this.geoShell = cut(F, s.i.length);
     // ---- details and props: merged per dressing group, near and far version
-    const D = unpackMesh(arrays, 'detail.', meta.detail), groups = [0, 1, 2, 3].map(() => [new Builder(), new Builder()]); groups[0][0].add(D); groups[0][1].add(D);
+    const D = unpackMesh(arrays, 'detail.', meta.detail), groups = Array.from({ length: GROUPS }, () => [new Builder(), new Builder()]); groups[0][0].add(D); groups[0][1].add(D);
     for (const [pi, x, y, z, r, q, grp] of meta.place) for (const lod of [0, 1]) { const p = lib.prop(meta.props[pi], lod); if (!p) { lib.missing ??= new Set(); lib.missing.add(meta.props[pi]); continue; } groups[grp][lod].add(p, [Math.cos(r), Math.sin(r), x, y, z, q]); }
+    this.litter = footprints(meta, lib.props);
     this.geoProps = groups.map(gs => gs[0].tris ? gs.map(b => b.build((P, Q, A, N) => g.shade(P, Q, A, N))) : null);
     this.tris = { shell: s.i.length / 3, near: groups.reduce((a, b) => a + b[0].tris, 0), far: groups.reduce((a, b) => a + b[1].tris, 0) };
     // ---- glass panes
@@ -168,10 +182,10 @@ export class ModuleDef {
   /** A new set of meshes for one cell. */
   createInstance() {
     const root = new THREE.Group(), add = (geo, mat, layer, order = 0) => { const m = new THREE.Mesh(geo, mat); m.layers.set(layer); m.matrixAutoUpdate = false; m.renderOrder = order; root.add(m); return m; }; root.matrixAutoUpdate = false;
-    const inst = { def: this, root, near: [], far: [], mirror: [] };
+    const inst = { def: this, root, near: [], far: [], mirror: [], contact: [] };
     if (this.geoFloor) add(this.geoFloor, this.matFloor, LAYER.WORLD, 2);
     add(this.geoShell, this.matShell, LAYER.WORLD, 1); add(this.geoShell, this.matShellM, LAYER.MIRROR, 1);
-    this.geoProps.forEach((g, k) => { if (!g) return; inst.near[k] = add(g[0], this.matProps, LAYER.WORLD); inst.far[k] = add(g[1], this.matProps, LAYER.WORLD); inst.mirror[k] = add(g[1], this.matPropsM, LAYER.MIRROR); });
+    this.geoProps.forEach((g, k) => { if (!g) return; inst.near[k] = add(g[0], this.matProps, LAYER.WORLD); inst.far[k] = add(g[1], this.matProps, LAYER.WORLD); inst.mirror[k] = add(g[1], this.matPropsM, LAYER.MIRROR); if (k) inst.contact[k] = add(g[1], contactMaterial, LAYER.CONTACT); });        // only what is always there has its shadow in the bake
     if (this.geoGlass) inst.glass = add(this.geoGlass, this.matGlass, LAYER.GLASS);
     return inst;
   }

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { hash, hash01, rng } from '../core/rng.js';
 import { CELL, CELL_TEX } from '../render/surface.js';
+import { GROUPS } from './library.js';
 
 export const PERIOD_X = 16, PERIOD_Z = 8;                       // in cells: 8 lattice steps in z = 2 piers + their bridges
 export const VIEW = 8;                                          // cells shown along a pier in each direction
@@ -33,7 +34,7 @@ export class World {
   }
   /** A new run: the five landmark rooms swap places. */
   setSeed(seed) {
-    this.seed = seed; const order = [0, 1, 2, 3, 4], r = rng(hash(seed, 77)); for (let i = 4; i > 0; i--) { const j = r.int(0, i); [order[i], order[j]] = [order[j], order[i]]; }
+    this.seed = seed; this.mood = 0; const order = [0, 1, 2, 3, 4], r = rng(hash(seed, 77)); for (let i = 4; i > 0; i--) { const j = r.int(0, i); [order[i], order[j]] = [order[j], order[i]]; }
     let k = 0; const fill = row => row.map(m => m === '*' ? LANDMARKS[order[k++]] : m); this.rows = [fill(ROW0), fill(ROW1)]; this.sig = null;
   }
   /** Drop every cell, for instance because the seed changed. They come back with the next update. */
@@ -121,16 +122,22 @@ export class World {
   update(camPos, dt) {
     this.time += dt; const x = camPos.x, z = camPos.z, sig = World.key(Math.round(x / CELL), Math.round(z / CELL)) * 4 + this.where(x, z, this._h).kind; if (sig !== this.sig) { this.sig = sig; this.restream(x, z); }
     for (const c of this.list) {
-      const near = Math.max(Math.abs(c.cx * CELL - x), Math.abs(c.cz * CELL - z)) < CELL * 1.6; if (near !== c.near) { c.near = near; for (let g = 0; g < 4; g++) { const on = c.dress >> g & 1; if (c.inst.near[g]) { c.inst.near[g].visible = on && near; c.inst.far[g].visible = on && !near; c.inst.mirror[g].visible = !!on; } } }
+      const near = Math.max(Math.abs(c.cx * CELL - x), Math.abs(c.cz * CELL - z)) < CELL * 1.6; if (near !== c.near) { c.near = near; for (let g = 0; g < GROUPS; g++) { const on = c.dress >> g & 1; if (c.inst.near[g]) { c.inst.near[g].visible = on && near; c.inst.far[g].visible = on && !near; c.inst.mirror[g].visible = !!on; if (g) c.inst.contact[g].visible = on && near; } } }
       this.cellLight(c);
     }
     this.tex.needsUpdate = true;
+  }
+  /** Which of the optional things lie about in a cell: one bit per group. The last group is for the strangest and is rare.
+   *  `mood` counts the crystals taken: a third of the halls are not quite as they were when you come back to them. */
+  dressOf(cx, cz) {
+    let h = hash(this.seed, cx, cz, 11); for (let k = 1; k <= this.mood; k++) if (hash(this.seed + k, cx, cz, 12) % 3 === 0) h = hash(this.seed + k, cx, cz, 11); const n = GROUPS - 1, rare = 1 << n - 1;
+    return 1 | (h & rare - 1 | ((h >>> 8) % 7 < 2 ? rare : 0)) << 1;
   }
   /** How a cell is turned. Ordinary halls are sometimes reversed so that no two in a row look the same. */
   turnOf(name, cx, cz) { return name === 'bridge' ? -Math.PI / 2 : name === 'jetway' ? Math.PI / 2 : ['gate_a', 'gate_b', 'transit'].includes(name) && Math.abs(cx) + Math.abs(cz) > 1 && hash(cx, cz, 3) & 1 ? Math.PI : 0; }
   spawn(cx, cz, def, name, key) {
     const list = this.pool.get(def) || this.pool.set(def, []).get(def), inst = list.pop() || def.createInstance();
-    const c = { key, cx, cz, name, def, inst, rot: this.turnOf(name, cx, cz), p: this.personality(cx, cz), near: null, dress: 1 | (hash(this.seed, cx, cz, 11) & 7) << 1, h: hash(this.seed, cx, cz, 1), lamp: hash(this.seed, cx, cz, 31), slot: ((cx & 31) + (cz & 31) * CELL_TEX) * 4, own: 1, fl: 1 };
+    const c = { key, cx, cz, name, def, inst, rot: this.turnOf(name, cx, cz), p: this.personality(cx, cz), near: null, dress: this.dressOf(cx, cz), h: hash(this.seed, cx, cz, 1), lamp: hash(this.seed, cx, cz, 31), slot: ((cx & 31) + (cz & 31) * CELL_TEX) * 4, own: 1, fl: 1 };
     c.cos = Math.round(Math.cos(c.rot)); c.sin = Math.round(Math.sin(c.rot)); inst.root.position.set(cx * CELL, 0, cz * CELL); inst.root.rotation.y = c.rot; inst.root.updateMatrix(); this.group.add(inst.root); inst.root.updateMatrixWorld(true); this.cells.set(key, c); this.list.push(c); this.cellLight(c); this.onCell?.(c); return c;
   }
   despawn(c) { this.offCell?.(c); this.group.remove(c.inst.root); this.pool.get(c.def).push(c.inst); this.cells.delete(c.key); this.list.splice(this.list.indexOf(c), 1); const N = CELL_TEX * CELL_TEX * 4; for (let r = 0; r < 3; r++) this.light.fill(0, r * N + c.slot, r * N + c.slot + 4); }
@@ -147,7 +154,12 @@ export class World {
   clearIn(c, x, z, crouch) {
     const l = this.toLocal(c, x, z, this._l), w = c.def.walk, hx = c.def.meta.half[0], hz = c.def.meta.half[1]; const fx = (l[0] + hx) / w.cell - .5, fz = (l[1] + hz) / w.cell - .5; if (fx < -.51 || fz < -.51 || fx > w.w - .49 || fz > w.h - .49) return 0;
     const x0 = Math.min(Math.max(Math.floor(fx), 0), w.w - 1), z0 = Math.min(Math.max(Math.floor(fz), 0), w.h - 1), x1 = Math.min(x0 + 1, w.w - 1), z1 = Math.min(z0 + 1, w.h - 1), u = Math.min(Math.max(fx - x0, 0), 1), v = Math.min(Math.max(fz - z0, 0), 1), D = w.data, at = (i, j) => D[(j * w.w + i) * 2 + crouch];
-    return ((at(x0, z0) * (1 - u) + at(x1, z0) * u) * (1 - v) + (at(x0, z1) * (1 - u) + at(x1, z1) * u) * v) / 100;
+    let d = ((at(x0, z0) * (1 - u) + at(x1, z0) * u) * (1 - v) + (at(x0, z1) * (1 - u) + at(x1, z1) * u) * v) / 100; const X = l[0], Z = l[1];
+    for (const b of c.def.litter) {                                // trolleys, suitcases and signs that only some halls have; negative inside, so that there is a way out
+      if (!(c.dress >> b[0] & 1) || b[9] > (crouch ? 1.02 : 1.78)) continue; const p = X - b[1], q = Z - b[2], lx = p * b[3] - q * b[4], lz = p * b[4] + q * b[3], ex = Math.max(b[5] - lx, lx - b[6]), ez = Math.max(b[7] - lz, lz - b[8]);
+      const e = ex > 0 && ez > 0 ? Math.sqrt(ex * ex + ez * ez) : Math.max(ex, ez); if (e < d) d = e;
+    }
+    return d;
   }
   /** Ambient cube (18 floats, world axes) at a point, including the current state of the lamps. */
   ambientAt(x, y, z, out) {

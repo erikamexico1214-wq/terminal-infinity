@@ -55,6 +55,10 @@ def build():
     m.put('coat_on_seat',(1.0,7.35,0),180,1); m.put('suitcase_hard',(2.4,8.1,0),200,1); m.put('newspaper',(-3.5,9.5,.45),190,1); m.put('cup_tipped',(8.4,8.4,0),30,1)
     m.put('duffel',(-1.7,6.6,0),70,2); m.put('phone_flat',(4.4,9.5,.45),20,2); m.put('shoes_pair',(8.6,6.7,0),180,2); m.put('magazine',(10.4,9.5,.45),160,2)
     m.put('sign_wet',(2.0,s*7.3,0),15,3); m.put('cleaning_cart',(3.9,s*8.3,0),100,3); m.put('trolley',(6.6,6.4,0),150,3); m.put('suitcase_vintage',(6.6,6.4,.24),150,3)
+    for x in (-8.7,-7.5): A.velvet(m,[(x,-4.95),(x,-6.45)],4)                                          # this way to the coffee
+    m.put('cup_paper',(-6.45,-5.05,0),0,4); m.put('cup_tipped',(-3.1,3.9,0),200,4); m.put('bottle_water',(4.55,8.3,0),0,4); A.on_seat(m,'newspaper_on_seat',(1.3,9.55,180),2,4)
+    A.on_seat(m,'coat_on_seat',(8.2,9.55,180),1,5); A.by_seat(m,'briefcase',(8.2,9.55,180),2,-.5,70,5); m.put('scarf_drop',(4.1,6.6,0),35,5); m.put('boardingpass',(-7.3,8.4,0),80,5); m.put('boardingpass',(-8.1,10.4,0),15,5); m.put('headphones',(-1.9,6.55,0),40,5); m.put('ladder_a',(10.4,-6.3,0),24,5)
+    A.exhibit(m,9.0,-6.7,'wheelchair',28,6,-5)                                                         # a chair behind ropes, turned to the wall
     A.neighbours(m); A.outside_glow(m,(1,)); m.anchor('way',(0,0,3.75),90,w=6.4,h=.56,two=True)
     m.extra['views']=[((-11.4,1.5,1.62),(8,-3.5,1.6),20),((9,-7.6,1.62),(-6,6,1.4),20)]
     return m

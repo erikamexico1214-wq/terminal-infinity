@@ -1,7 +1,7 @@
 // Shortest walk between two points of the whole endless building, whether or not it is streamed in: proof that a place can be reached.
 const CELL = 24;
 export function finder(world, step = .4, body = .3) {
-  const places = new Map(), place = (cx, cz) => { const k = cx * 65536 + cz; let c = places.get(k); if (c === undefined) { const name = world.moduleAt(cx, cz), def = name && world.lib.modules.get(name); c = null; if (def) { const rot = world.turnOf(name, cx, cz); c = { cx, cz, name, def, rot, cos: Math.round(Math.cos(rot)), sin: Math.round(Math.sin(rot)) }; } places.set(k, c); } return c; };
+  const places = new Map(), place = (cx, cz) => { const k = cx * 65536 + cz; let c = places.get(k); if (c === undefined) { const name = world.moduleAt(cx, cz), def = name && world.lib.modules.get(name); c = null; if (def) { const rot = world.turnOf(name, cx, cz); c = { cx, cz, name, def, rot, dress: world.cell(cx, cz)?.dress ?? world.dressOf(cx, cz), cos: Math.round(Math.cos(rot)), sin: Math.round(Math.sin(rot)) }; } places.set(k, c); } return c; };
   const clear = (x, z, low) => { const c = place(Math.round(x / CELL), Math.round(z / CELL)); return c ? world.clearIn(c, x, z, low) : 0; };
   /** @returns [[x, z, crouch], …] or null. `near`: how close to the target counts as there. */
   return function path(x0, z0, x1, z1, near = 1, limit = 900000) {

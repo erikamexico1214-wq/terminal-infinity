@@ -1,13 +1,18 @@
 // node tools/build.mjs            both builds
 //   dist/terminal-infinity.html   one file with everything inside: double-click it, no server, no network
 //   dist/site/                    the same game as a small set of files for a web server
-import { build } from 'esbuild'; import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises'; import path from 'node:path';
+// --out dir: somewhere else than dist. --standins: use test/standins for source files that do not exist yet.
+import { build } from 'esbuild'; import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises'; import { existsSync } from 'node:fs'; import path from 'node:path';
 const root = path.dirname(path.dirname(new URL(import.meta.url).pathname)), at = (...p) => path.join(root, ...p), kb = n => (n / 1024).toFixed(0) + ' KB';
 const walk = async (d, base = d) => (await Promise.all((await readdir(d, { withFileTypes: true })).map(e => e.isDirectory() ? walk(path.join(d, e.name), base) : path.relative(base, path.join(d, e.name))))).flat();
 const files = (await walk(at('assets'))).filter(f => !/LICENSE|\.md$|\.txt$/i.test(f)).sort(), html = await readFile(at('index.html'), 'utf8');
-const bundle = async minify => (await build({ entryPoints: [at('src/main.js')], bundle: true, format: 'esm', target: 'es2022', minify, legalComments: 'inline', write: false, logLevel: 'warning', charset: 'utf8' })).outputFiles[0].text;
+const arg = process.argv.slice(2), standins = { name: 'standins', setup(b) {
+  b.onResolve({ filter: /^\.\.?\// }, a => { const p = path.resolve(a.resolveDir, a.path); if (existsSync(p)) return null; const s = at('test/standins', p.endsWith('rooms/index.js') ? 'rooms.js' : path.basename(p)); return existsSync(s) ? { path: s } : null; });
+  b.onResolve({ filter: /^\/(test|src)\// }, a => ({ path: at(a.path) }));
+} };
+const bundle = async minify => (await build({ entryPoints: [at('src/main.js')], bundle: true, format: 'esm', target: 'es2022', minify, legalComments: 'inline', write: false, plugins: arg.includes('--standins') ? [standins] : [], logLevel: 'warning', charset: 'utf8' })).outputFiles[0].text;
 const strip = s => s.replace(/<script type="importmap">.*?<\/script>\n?/s, ''), tag = /<script type="module" src="\/src\/main\.js"><\/script>/, safe = s => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
-if (!tag.test(html)) throw new Error('index.html has no entry script'); const read = f => readFile(at('assets', f)), out = at('dist'), site = at('dist/site');
+if (!tag.test(html)) throw new Error('index.html has no entry script'); const read = f => readFile(at('assets', f)), out = arg.includes('--out') ? path.resolve(arg[arg.indexOf('--out') + 1]) : at('dist'), site = path.join(out, 'site');
 await rm(out, { recursive: true, force: true }); await mkdir(site, { recursive: true }); const notice = await readFile(at('CREDITS.md'), 'utf8').catch(() => '');
 
 // ---- one file

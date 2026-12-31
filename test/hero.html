@@ -1,39 +1,73 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>hero: crystals, machine, portal</title>
-<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}#ui{position:fixed;left:10px;bottom:10px;font:12px/1.6 monospace;color:#bbb;display:none}#ui button{font:inherit;color:#ddd;background:#1b1c1e;border:1px solid #444;margin:0 4px 4px 0;padding:3px 8px;cursor:pointer}</style>
-<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head><body><div id="ui"></div><script type="module">
-// Stage for the hero objects: gate_a with its tubes turned down (or the hub, once it is baked: ?mods=hub), the Machine, all five
-// crystals and the portal, in the real pipeline. Everything can be driven from globals (headless captures) or, with ?live, by hand.
-import * as THREE from 'three'; import { Library } from '/src/world/library.js'; import { World } from '/src/world/world.js'; import { Pipeline, createShared } from '/src/render/pipeline.js';
+<style>html,body{margin:0;background:#000;overflow:hidden;font:12px/1.6 monospace;color:#bbb}canvas{display:block}#ui{position:fixed;left:10px;bottom:10px;display:none}#ui button{font:inherit;color:#ddd;background:#1b1c1ecc;border:1px solid #444;margin:0 4px 4px 0;padding:3px 8px;cursor:pointer}#note{margin:4px 2px;opacity:.8;white-space:pre}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head><body><div id="ui"><div id="bar"></div><div id="note"></div></div><script type="module">
+// Stage for the hero objects: the Machine, all five crystals and the portal in the real rotunda and the real pipeline.
+//   ?mods=hub,gate_a   first module = the stage (without a Machine of its own it stands in the middle), the last one fills all other cells
+//   ?only=crystals,machine,portal   ?own=.3 ?acc=.8  light levels   ?fov=68   ?near=1  crystals excited   ?calm  reduced flashing   ?q=high  ?seed=1
+//   ?live              run by itself: WASD and mouse drag, E = insert or take, buttons for everything else
+// Headless captures drive it through globals, all in the Machine's own axes (x right, y up, z out of its front, metres):
+//   view(ex,ey,ez, tx,ty,tz)  step(frames, dt) draws   run(seconds, dt) lets time pass unseen   look(crystal, distance, dy, dx)
+//   give(id)  machine.transform()  portal.open(3.1)  crystals[i].collect(cam)
+import * as THREE from 'three'; import { Library } from '/src/world/library.js'; import { World } from '/src/world/world.js'; import { SoloWorld } from '/src/game/solo.js'; import { Pipeline, createShared } from '/src/render/pipeline.js';
 import { CrystalView, CRYSTALS } from '/src/game/crystals.js'; import { Machine } from '/src/game/machine.js';
-const { Portal } = await import('/src/game/portal.js').catch(e => (console.warn('no portal yet', e.message), {}));
-const q = new URLSearchParams(location.search), getAsset = async p => { const r = await fetch('/assets/' + p); if (!r.ok) throw new Error(r.status + ' ' + p); return r.arrayBuffer(); };
+const { Portal } = await import('/src/game/portal.js').catch(e => (console.warn('no portal:', e.message), {}));
+const q = new URLSearchParams(location.search), num = (k, d) => +(q.get(k) ?? d), getAsset = async p => { const r = await fetch('/assets/' + p); if (!r.ok) throw new Error(r.status + ' ' + p); return r.arrayBuffer(); };
 const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' }); document.body.prepend(renderer.domElement);
 renderer.debug.onShaderError = (gl, prog, vs, fs) => { const show = s => { const log = gl.getShaderInfoLog(s) || ''; if (!log.trim()) return ''; const n = +(log.match(/0:(\d+)/) || [])[1], src = gl.getShaderSource(s).split('\n'); return log.slice(0, 700) + '\n' + src.slice(Math.max(0, n - 3), n + 2).join('\n'); }; console.error('SHADER', gl.getProgramInfoLog(prog), show(vs), show(fs)); };
 const shared = createShared(), pipe = new Pipeline(renderer, shared), lib = new Library({ getAsset, renderer, shared }), T0 = performance.now(), log = window.__log = [], mark = n => log.push([n, Math.round(performance.now() - T0)]);
-await lib.load(); await lib.loadProps('hero'); mark('library'); const names = (q.get('mods') || 'gate_a').split(','); for (const n of names) (await lib.loadModule(n)).captureEnv(); mark('modules');
-const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; const world = new World({ library: lib, shared, seed: +(q.get('seed') || 1) }); world.fallback = names[0]; world.level[0] = +(q.get('own') || .32); world.level[1] = +(q.get('acc') || .8); scene.add(world.group);
-const spot = names[0] === 'gate_a' ? world.locate('gate_a', 0, 0) : world.locate(names[0], 0, 0) || [0, 0], O = new THREE.Vector3(spot[0] * 24, 0, spot[1] * 24);            // the middle of the first module is the stage
-const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 53.7), innerWidth / innerHeight, .05, 400), clear = new THREE.Color(.010, .014, .020), cc = new THREE.Vector3(), player = new THREE.Vector3(); let t = 0;
-const only = q.get('only') ? q.get('only').split(',') : ['crystals', 'machine', 'portal'], opt = { near: +(q.get('near') || 0), stage: 0, reduceFlashing: q.has('calm') }, ctx = { player, camera: cam, reduceFlashing: opt.reduceFlashing };
+await lib.load(); await lib.loadProps('hero'); mark('library'); const names = []; for (const n of (q.get('mods') || 'hub,gate_a').split(',')) try { (await lib.loadModule(n)).captureEnv(); names.push(n); } catch (e) { console.warn('module missing:', n, e.message); }
+const home = await lib.loadModule('home').then(d => (d.captureEnv(), true)).catch(() => false); mark('modules');
 
+// ---- the stage and its axes
+const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; const world = new World({ library: lib, shared, seed: num('seed', 1) }); world.fallback = names[names.length - 1]; world.level[0] = num('own', names[0] === 'hub' ? 1 : .32); world.level[1] = num('acc', 1); scene.add(world.group);
+const spot = world.locate(names[0], 0, 0) || [0, 0], anchors = lib.modules.get(names[0]).anchors, anchor = (t, p, r) => anchors.find(a => a.t === t && names[0] === 'hub') || { p, r }, A = anchor('machine', [0, 0, 0], 0), B = anchor('portal', [0, 0, 2.84], 0), O = new THREE.Vector3(spot[0] * 24 + A.p[0], A.p[1], spot[1] * 24 + A.p[2]), turn = A.r || 0, C = Math.cos(turn), S = Math.sin(turn);
+const at = (x, y, z, out = new THREE.Vector3()) => out.set(O.x + x * C + z * S, y, O.z - x * S + z * C);
+const cam = new THREE.PerspectiveCamera(num('fov', 68), innerWidth / innerHeight, .05, 400), clear = new THREE.Color(.010, .014, .020), cc = new THREE.Vector3(), player = new THREE.Vector3(); let t = 0; cam.rotation.order = 'YXZ';
+const only = q.get('only') ? q.get('only').split(',') : ['crystals', 'machine', 'portal'], calm = q.has('calm'), opt = { near: num('near', 0), stage: 0, reduceFlashing: calm }, ctx = { player, camera: cam, reduceFlashing: calm, world };
+
+// ---- the actors
 const alone = !only.includes('machine'), spotOf = i => alone ? [-2.2 + i * 1.1, 1.25, 1.2] : [[-3.9, -3.0, -2.1, 2.2, 3.1][i], 1.25, .4];
-const crystals = only.includes('crystals') ? CRYSTALS.map(c => new CrystalView(c.id, { lib, shared })) : []; crystals.forEach((c, i) => { const [x, y, z] = spotOf(i); c.object.position.set(O.x + x, y, O.z + z); scene.add(c.object); }); mark('crystals');
-const machine = alone ? null : new Machine({ lib, shared, renderer }); if (machine) { machine.group.position.copy(O); scene.add(machine.group); machine.onEvent = (name, d) => { (window.__events ||= []).push([+t.toFixed(3), name, d.index ?? d.id ?? '']); }; } mark('machine');
-const portal = Portal && only.includes('portal') ? new Portal({ shared, renderer, lib }) : null; if (portal) { portal.group.position.set(O.x, 0, O.z + 1.25); scene.add(portal.group); } mark('portal');
-const lights = []; let lit = null;                                                 // whoever is nearest to the camera gets one of the three point lights
-function assignLights() {
-  const src = [...(machine ? [machine.light] : []), ...(portal ? [portal.light] : []), ...crystals.filter(c => !c.done && c.object.visible).map(c => c.light)]; if (lit) src.unshift(...lit()); const reach = l => l.pos.distanceTo(cam.position) / (.05 + Math.max(l.color.x, l.color.y, l.color.z)); src.sort((a, b) => reach(a) - reach(b));
-  for (let i = 0; i < 3; i++) { const l = src[i], p = shared.uPt.value[i], c = shared.uPtCol.value[i]; if (l) { p.set(l.pos.x, l.pos.y, l.pos.z, 1 / l.radius); c.copy(l.color); } else p.w = 0; }
+const crystals = only.includes('crystals') ? CRYSTALS.map(c => new CrystalView(c.id, { lib, shared })) : []; crystals.forEach((c, i) => { at(...spotOf(i), c.object.position); c.object.rotation.y = turn; scene.add(c.object); }); mark('crystals');
+const machine = alone ? null : new Machine({ lib, shared, renderer }), events = window.__events = []; if (machine) { machine.group.position.copy(O); machine.group.rotation.y = turn; scene.add(machine.group); machine.onEvent = (name, d) => { events.push([+t.toFixed(3), name, d.index ?? d.id ?? '']); if (name === 'open') portal?.open(3.1); }; world.special.hub = machine.special; } mark('machine');
+const portal = Portal && only.includes('portal') ? new Portal({ shared, renderer }) : null; if (portal) { portal.group.position.set(spot[0] * 24 + B.p[0], B.p[1], spot[1] * 24 + B.p[2]); portal.group.rotation.y = B.r || 0; scene.add(portal.group); } mark('portal');
+
+// ---- the view into the hallway at home, as src/game/game.js makes it; a painted morning while that room does not exist
+let through = null; if (portal && home) {
+  const hs = new THREE.Scene(); hs.matrixWorldAutoUpdate = false; const hw = new SoloWorld({ library: lib, shared, host: world }, 'home', 4, 2); hs.add(hw.group); const eye = new THREE.Vector3(96, 0, 48); hw.update(eye, 0); const c = hw.list[0], a = c.def.anchors.find(k => k.t === 'arrive') || { p: [0, 0, 0], r: 0 }, yaw = a.r + c.rot, v = new THREE.PerspectiveCamera(), sky = new THREE.Color(.02, .03, .05), rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType }), M = new THREE.Matrix4(), I = new THREE.Matrix4(), pl = new THREE.Plane(), n = new THREE.Vector3(), p = new THREE.Vector3(), k = new THREE.Vector4(), w = new THREE.Vector4(); v.matrixAutoUpdate = v.matrixWorldAutoUpdate = false; portal.setView(rt.texture);
+  through = () => {
+    hw.time = t; hw.update(eye, 0); const o = hw.toWorld(c, a.p[0] - Math.sin(a.r) * .45, a.p[2] - Math.cos(a.r) * .45, [0, 0]); M.makeRotationY(yaw + Math.PI).setPosition(o[0], 0, o[1]).multiply(I.makeRotationY(portal.group.rotation.y).setPosition(portal.group.position).invert()); v.matrixWorld.multiplyMatrices(M, cam.matrixWorld); v.matrixWorldInverse.copy(v.matrixWorld).invert(); v.projectionMatrix.copy(cam.projectionMatrix);
+    n.set(Math.sin(yaw), 0, Math.cos(yaw)); pl.setFromNormalAndCoplanarPoint(n, p.copy(portal.group.position).applyMatrix4(M).addScaledVector(n, .06)).applyMatrix4(v.matrixWorldInverse); const P = v.projectionMatrix.elements; k.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant); if (pl.constant < -.12) { w.set((Math.sign(k.x) + P[8]) / P[0], (Math.sign(k.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]); k.multiplyScalar(2 / k.dot(w)); P[2] = k.x; P[6] = k.y; P[10] = k.z + 1; P[14] = k.w; }
+    v.projectionMatrixInverse.copy(v.projectionMatrix).invert(); rt.setSize(Math.round(pipe.size.x * .6), Math.round(pipe.size.y * .6)); hs.updateMatrixWorld(); pipe.view(hs, v, rt, sky);
+  };
+} else if (portal) {
+  const c = document.createElement('canvas'), W = c.width = 1024, H = c.height = 576, g = c.getContext('2d'), quad = (col, ...p) => { g.fillStyle = col; g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x * W, y * H)); g.fill(); }; quad('#8d6b47', [0, 0], [1, 0], [1, 1], [0, 1]); quad('#e8d6b4', [0, 0], [.40, .30], [.40, .72], [0, 1]); quad('#cdb48c', [1, 0], [.60, .30], [.60, .72], [1, 1]); quad('#f0e4cc', [0, 0], [1, 0], [.6, .3], [.4, .3]); quad('#9a6a3c', [0, 1], [.4, .72], [.6, .72], [1, 1]); quad('#e9c690', [.4, .3], [.6, .3], [.6, .72], [.4, .72]);
+  quad('#fff7df', [.44, .36], [.56, .36], [.56, .58], [.44, .58]); quad('#ffeec2', [.42, .74], [.55, .74], [.66, .98], [.30, .98]); for (let i = 1; i < 3; i++) quad('#b08a5a', [.44 + .04 * i - .002, .36], [.44 + .04 * i + .002, .36], [.44 + .04 * i + .002, .58], [.44 + .04 * i - .002, .58]); quad('#5f4630', [.12, .22], [.2, .28], [.2, .5], [.12, .5]); const T = new THREE.CanvasTexture(c); T.colorSpace = THREE.SRGBColorSpace; portal.setView(T);
 }
-const view = window.view = (ex, ey, ez, tx, ty, tz) => { cam.position.set(O.x + ex, ey, O.z + ez); cam.lookAt(O.x + tx, ty, O.z + tz); cam.updateMatrixWorld(); pipe.cut(); };          // metres from the middle of the stage
+
+// ---- light, clock, picture
+const lights = [], rank = l => (l.color.x + l.color.y + l.color.z) / (2 + l.pos.distanceToSquared(cam.position)); let extra = null;
+function assign() {
+  lights.length = 0; if (extra) lights.push(...extra()); if (machine) lights.push(machine.light); if (portal) lights.push(portal.light); for (const c of crystals) if (!c.done && c.object.visible) lights.push(c.light); lights.sort((a, b) => rank(b) - rank(a));
+  for (let i = 0; i < 3; i++) { const l = lights[i], p = shared.uPt.value[i], c = shared.uPtCol.value[i]; if (l && l.radius > 0 && rank(l) > 1e-4) { p.set(l.pos.x, l.pos.y, l.pos.z, 1 / l.radius); c.copy(l.color); } else p.w = 0; }
+}
+const e_ = new THREE.Vector3(), t_ = new THREE.Vector3(), view = window.view = (ex, ey, ez, tx, ty, tz) => { cam.position.copy(at(ex, ey, ez, e_)); cam.lookAt(at(tx, ty, tz, t_)); cam.updateMatrixWorld(); pipe.cut(); }; const hooks = [];
 view(0, 1.62, 3.4, 0, 1.15, 0); shared.uHaze.value.set(.05, .055, .052); pipe.setQuality(q.get('q') || 'high'); pipe.resize(innerWidth, innerHeight, 1);
-const hooks = [];
-window.tick = dt => { t += dt; shared.uTime.value = t; player.set(cam.position.x, 0, cam.position.z); world.update(cam.position, dt); for (const c of crystals) { c.relight(world); c.update(t, dt, opt); } if (machine) { machine.relight(world); machine.update(t, dt, ctx); } if (portal) { portal.relight?.(world); portal.update(t, dt, cam); } for (const h of hooks) h(t, dt); assignLights(); };
-window.step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { tick(dt); cc.set(cam.position.x, 0, cam.position.z); pipe.render(scene, cam, dt, { clear, contactCenter: cc }); } return renderer.info.render; };
-window.run = (seconds, dt = 1 / 60) => { for (let s = 0; s < seconds - 1e-9; s += dt) tick(Math.min(dt, seconds - s)); };          // time passes, nothing is drawn
+window.tick = dt => { t += dt; shared.uTime.value = t; player.set(cam.position.x, 0, cam.position.z); world.update(cam.position, dt); for (const c of crystals) { c.relight(world); c.update(t, dt, opt); } machine?.update(t, dt, ctx); portal?.update(t, dt, cam); for (const h of hooks) h(t, dt); assign(); };
+const draw = dt => { cc.set(cam.position.x, 0, cam.position.z); if (through && portal.openness > .001) through(); pipe.render(scene, cam, dt, { clear, contactCenter: cc }); };
+window.step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { tick(dt); draw(dt); } return { ...renderer.info.render, programs: renderer.info.programs.length }; };
+window.run = (seconds, dt = 1 / 60) => { for (let s = 0; s < seconds - 1e-9; s += dt) tick(Math.min(dt, seconds - s)); };
 window.look = (i, d = .42, dy = .10, dx = .18) => { const [x, y, z] = spotOf(i); view(x + d * dx, y + dy, z + d, x, y, z); };
-window.hand = () => new THREE.Vector3(.30, -.34, -.5).applyMatrix4(cam.matrixWorld);
-window.give = id => machine.insert(id, hand());
-Object.assign(window, { pipe, machine, portal, clear, lib, world, shared, cam, renderer, scene, THREE, crystals, O, opt, hooks, ctx, setLights: f => { lit = f; } });
-world.update(cam.position, 0); step(1); mark('first frame'); console.warn(JSON.stringify(log), JSON.stringify(renderer.info.render)); window.__ready = true;
+window.hand = () => new THREE.Vector3(.22, -.24, -.55).applyMatrix4(cam.matrixWorld); window.give = id => machine.insert(id, hand());
+Object.assign(window, { pipe, machine, portal, clear, lib, world, shared, cam, renderer, scene, THREE, crystals, O, at, opt, hooks, ctx, setLights: f => { extra = f; } });
+
+// ---- by hand
+if (q.has('live')) {
+  const ui = document.getElementById('ui'), bar = document.getElementById('bar'), note = document.getElementById('note'), keys = new Set(); ui.style.display = 'block'; let yaw = 0, pitch = 0, last = performance.now(), avg = 16; const f = new THREE.Vector3(); cam.getWorldDirection(f); yaw = Math.atan2(-f.x, -f.z);
+  const button = (name, act) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { act(); b.blur(); }; bar.append(b); };
+  const next = () => machine.inserted.findIndex(x => !x), use = () => { const near = crystals.findIndex(c => !c.taken && c.object.position.distanceTo(cam.position) < 1.7); if (machine?.canInteract(cam) && next() >= 0) give(next()); else if (near >= 0) crystals[near].collect(cam); };
+  if (machine) { button('insert next', () => next() >= 0 && give(next())); button('carry all', () => machine.setState({ carried: [1, 1, 1, 1, 1] })); button('transform', () => { machine.setState({ inserted: [1, 1, 1, 1, 1] }); machine.transform(); }); } if (portal) { button('portal', () => portal.open(3.1)); button('close', () => portal.close()); } if (crystals.length) button('take one', () => crystals.find(c => !c.taken)?.collect(cam)); button('calm on/off', () => { opt.reduceFlashing = ctx.reduceFlashing = !ctx.reduceFlashing; if (portal) portal.calm = ctx.reduceFlashing; }); button('start again', () => { machine?.reset(); portal?.reset(); crystals.forEach(c => c.reset()); events.length = 0; });
+  addEventListener('keydown', e => { if (e.code === 'KeyE' && !e.repeat) use(); keys.add(e.code); }); addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear()); renderer.domElement.addEventListener('pointerdown', e => renderer.domElement.setPointerCapture(e.pointerId)); renderer.domElement.addEventListener('pointermove', e => { if (e.buttons) { yaw -= e.movementX * .0032; pitch = Math.max(-1.3, Math.min(1.3, pitch - e.movementY * .0032)); } }); addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); pipe.resize(innerWidth, innerHeight, 1); });
+  cam.position.y = 1.62; const frame = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; avg += (dt * 1000 - avg) * .05; const v = (keys.has('ShiftLeft') ? 4 : 1.8) * dt, k = c => keys.has(c) ? v : 0, a = k('KeyW') - k('KeyS'), b = k('KeyD') - k('KeyA'); cam.position.x += -Math.sin(yaw) * a + Math.cos(yaw) * b; cam.position.z += -Math.cos(yaw) * a - Math.sin(yaw) * b; cam.rotation.set(pitch, yaw, 0); cam.updateMatrixWorld(); step(1, Math.max(dt, .001)); note.textContent = `${avg.toFixed(1)} ms  ${renderer.info.render.calls} draw calls in the last pass\n${events.slice(-4).map(e => e.join(' ')).join('   ')}`; requestAnimationFrame(frame); }; requestAnimationFrame(frame);
+}
+world.update(cam.position, 0); step(1); mark('first frame'); console.warn(JSON.stringify(log), JSON.stringify({ ...renderer.info.render, programs: renderer.info.programs.length })); window.__ready = true;
 </script></body></html>

@@ -83,7 +83,7 @@ export class Game {
   }
   /** Carry on from a snapshot. Returns false if it makes no sense. */
   restore(d) {
-    if (!d || d.v !== 1 || !(d.seed > 0) || !Array.isArray(d.at) || !d.at.every(Number.isFinite)) return false; this.reset(d.seed); const p = this.player; for (const i of d.order) { this.taken[i] = true; this.order.push(i); } this.carried = d.carried.slice(); this.deposited = d.deposited.slice(); this.payed = d.payed.slice(); this.clock = d.clock; this.gates = d.gates; this.passed = new Set(d.passed); this.travellers.noticed = d.noticed;
+    if (!d || d.v !== 1 || !(d.seed > 0) || !Array.isArray(d.at) || !d.at.every(Number.isFinite)) return false; this.reset(d.seed); const p = this.player; for (const i of d.order) { this.taken[i] = true; this.order.push(i); } this.carried = d.carried.slice(); this.deposited = d.deposited.slice(); this.payed = d.payed.slice(); this.world.mood = this.order.length; this.clock = d.clock; this.gates = d.gates; this.passed = new Set(d.passed); this.travellers.noticed = d.noticed;
     this.state = 'play'; p.frozen = false; p.place(...d.at); p.distance = d.distance; this.settle(); if (this.world.clearance(p.pos.x, p.pos.z) < .2) { const h = this.world.locate('hub', p.pos.x, p.pos.z); p.place(h[0] * CELL + 6, h[1] * CELL + 2, Math.PI / 2); this.settle(); } this.glow(); this.syncMachine(); this.resign(); return true;
   }
   /** Stream the surroundings in and forget the last picture. */
@@ -129,7 +129,7 @@ export class Game {
     if (this.state !== 'play') return; const u = this.find(); if (!u) return; if (u.kind === 'crystal') this.take(u.id); else if (u.kind === 'room') u.use.act(); else this.insert();
   }
   take(i) {
-    this.taken[i] = true; this.carried.push(i); this.order.push(i); this.collecting = i; this.busy = 1.3; this.crystals[i].object.position.copy(this.places[i]); this.crystals[i].collect(this.cam); this.audio?.play('pickup', { id: i }); this.director.breathe(.8, 1.1, 3.6); this.travellers.startle(1.1, 3.2 + this.stage * .6); this.glow(); this.syncMachine(); this.ui?.showCrystals?.(5); this.resign(); this.director.nextBlack = Math.min(this.director.nextBlack, 40);
+    this.taken[i] = true; this.carried.push(i); this.order.push(i); this.world.mood = this.order.length; this.collecting = i; this.busy = 1.3; this.crystals[i].object.position.copy(this.places[i]); this.crystals[i].collect(this.cam); this.audio?.play('pickup', { id: i }); this.director.breathe(.8, 1.1, 3.6); this.travellers.startle(1.1, 3.2 + this.stage * .6); this.glow(); this.syncMachine(); this.ui?.showCrystals?.(5); this.resign(); this.director.nextBlack = Math.min(this.director.nextBlack, 40);
   }
   insert() {
     if (this.busy > 0) return; const id = this.carried.shift(); this.deposited[id] = true; this.payed.push(id); this.busy = 2.7; const from = this.q.set(.22, -.24, -.55).applyMatrix4(this.cam.matrixWorld); this.machine.insert(id, from); this.syncMachine(); this.ui?.showCrystals?.(5); this.audio?.play('insert', { id, pos: this.machine.slot || this.machinePos }); this.last = this.deposited.every(Boolean);

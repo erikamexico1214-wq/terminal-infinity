@@ -151,6 +151,25 @@ def wall_cross(m, x, y0, y1, face, z1=HS, mat='laminate_white', dens=.7, skirtin
     y0,y1=min(y0,y1),max(y0,y1); m.add(K.quad(y1-y0,z1,(x,(y0+y1)/2,z1/2),(0,0,90 if face>0 else -90),mat),dens)
     if skirting: m.detail(K.box((.014,y1-y0,.12),(x+face*.006,(y0+y1)/2,.06),'steel',.002))
 
+# ------------------------------------------------------------------ things people leave behind
+SEAT_PITCH=.59
+def on_seat(m, item, bench, i, group=1, n=4):
+    """Something left on seat i of the bench (x, y, rot) with n seats. For the *_on_seat props, which are modelled on a seat."""
+    x,y,rot=bench; X=(i-(n-1)/2)*SEAT_PITCH; a=math.radians(rot); m.put(item,(x+X*math.cos(a),y+X*math.sin(a),0),rot,group)
+def by_seat(m, item, bench, i, dy=-.62, rot=0, group=1, n=4):
+    """Something on the floor in front of (dy < 0) seat i."""
+    x,y,r=bench; X=(i-(n-1)/2)*SEAT_PITCH; a=math.radians(r); m.put(item,(x+X*math.cos(a)-dy*math.sin(a),y+X*math.sin(a)+dy*math.cos(a),0),r+rot,group)
+def velvet(m, pts, group=1, closed=False):
+    """Brass posts joined by red rope. Neighbouring points have to be 1.5 m apart."""
+    n=len(pts); D=[math.degrees(math.atan2(pts[(i+1)%n][1]-pts[i][1],pts[(i+1)%n][0]-pts[i][0])) for i in range(n if closed else n-1)]
+    for i,(x,y) in enumerate(pts):
+        a=D[i-1] if (i or closed) else D[0]; b=D[i] if i<len(D) else a; m.put('stanchion_velvet',(x,y,0),a+((b-a+180)%360-180)/2,group)
+    for i,d in enumerate(D): p,q=pts[i],pts[(i+1)%n]; m.put('rope_velvet',((p[0]+q[0])/2,(p[1]+q[1])/2,0),d,group)
+def exhibit(m, x, y, item=None, rot=0, group=1, turn=0):
+    """A square of velvet rope around something that does not deserve it."""
+    a=math.radians(turn); c,s=math.cos(a)*.75,math.sin(a)*.75; velvet(m,[(x+u*c-v*s,y+u*s+v*c) for u,v in ((-1,-1),(1,-1),(1,1),(-1,1))],group,True)
+    if item: m.put(item,(x,y,0),rot,group)
+
 # ------------------------------------------------------------------ whole neighbours for the bake
 def lights_only(m, group, xo, off=(), on=None):
     """Lights of a standard cell centred at xo, assigned to one group."""

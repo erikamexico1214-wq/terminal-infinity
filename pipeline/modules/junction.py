@@ -39,6 +39,9 @@ def build():
     m.put('suitcase_soft',(-7.2,-6.9,0),24,1); m.put('cup_paper',(-9.3,-7.35,.44),0,1); m.put('newspaper',(8.35,7.5,.45),12,1)
     m.put('suitcase_vintage',(1.9,-1.5,0),-32,2); m.put('umbrella_folded',(9.0,7.2,0),10,2); m.put('coat_on_seat',(-8.0,-7.4,0),0,2)
     m.put('sign_wet',(-2.2,1.4,0),20,3); m.put('cleaning_cart',(-6.9,7.3,0),110,3); m.put('trolley',(4.4,9.6,0),-20,3); m.put('duffel',(4.4,9.6,.24),-20,3)
+    m.put('cup_paper',(6.42,4.74,0),0,4); m.put('cup_tipped',(3.4,-3.6,0),75,4); m.put('newspaper',(5.05,-6.6,0),40,4); m.put('bottle_water',(-6.3,-6.35,0),0,4); m.put('suitcase_hard',(9.4,6.75,0),-12,4)
+    m.put('wheelchair',(-2.6,10.3,0),165,5); m.put('trolley',(-10.6,2.9,0),96,5); m.put('duffel',(-10.6,2.9,.24),96,5); m.put('briefcase',(5.1,9.0,0),84,5); m.put('boardingpass',(-1.2,6.4,0),20,5); m.put('boardingpass',(-.4,8.1,0),-35,5)
+    A.exhibit(m,0,0,'shoes_pair',14,6,10)                                                              # in the middle of the star, where nobody has stood since
     for x,y,r in ((-3.2,2.6,200),(2.7,-3.0,40),(-7.9,9.7,0),(7.4,-9.2,180),(3.1,8.9,0)): m.anchor('stand',(x,y,0),r)
     A.neighbours(m); A.outside_glow(m)
     for s,g in ((1,'accent'),(-1,'accent')): m.light(g,(0,s*13.2,2.6),(6,1.6),70,(.75,.9,1.0),(s*62,0,0))        # a little of the bridges' own light
