@@ -122,7 +122,7 @@ export class World {
   update(camPos, dt) {
     this.time += dt; const x = camPos.x, z = camPos.z, sig = World.key(Math.round(x / CELL), Math.round(z / CELL)) * 4 + this.where(x, z, this._h).kind; if (sig !== this.sig) { this.sig = sig; this.restream(x, z); }
     for (const c of this.list) {
-      const near = Math.max(Math.abs(c.cx * CELL - x), Math.abs(c.cz * CELL - z)) < CELL * 1.6; if (near !== c.near) { c.near = near; for (let g = 0; g < GROUPS; g++) { const on = c.dress >> g & 1; if (c.inst.near[g]) { c.inst.near[g].visible = on && near; c.inst.far[g].visible = on && !near; c.inst.mirror[g].visible = !!on; if (g) c.inst.contact[g].visible = on && near; } } }
+      const near = Math.max(Math.abs(c.cx * CELL - x), Math.abs(c.cz * CELL - z)) < CELL * 1.6; if (near !== c.near) { c.near = near; for (let g = 0; g < GROUPS; g++) { const on = !!(c.dress >> g & 1); /* a real boolean: three skips `false`, not 0 */ if (c.inst.near[g]) { c.inst.near[g].visible = on && near; c.inst.far[g].visible = on && !near; c.inst.mirror[g].visible = !!on; if (g) c.inst.contact[g].visible = on && near; } } }
       this.cellLight(c);
     }
     this.tex.needsUpdate = true;

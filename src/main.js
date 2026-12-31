@@ -66,7 +66,7 @@ async function boot() {
   ui.addEventListener('sound', e => audio.play(...(SOUND[e.detail.name] || SOUND.press)));
   audio.on('caption', c => ui.caption(c.text, { seconds: c.seconds }));
   input.addEventListener('interact', () => { if (playing()) game.interact(); }); input.addEventListener('pause', pause); input.addEventListener('pass', () => { if (input.lastDevice === 'gamepad' && playing()) ui.togglePass(); });
-  input.addEventListener('lockrefused', () => ui.setPointerState('refused')); input.addEventListener('lock', e => { if (e.detail.locked) ui.setPointerState('locked'); else if (input.lockWanted && mode === 'play') { if (game.state === 'end') return; pause(); } });
+  input.addEventListener('lockrefused', () => ui.setPointerState('refused')); input.addEventListener('mouseback', () => ui.setPointerState('lost')); input.addEventListener('lock', e => { if (e.detail.locked) ui.setPointerState('locked'); else if (input.lockWanted && mode === 'play') { if (game.state === 'end') return; pause(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });                    // the sound engine falls silent in hidden tabs by itself
   game.onEnd = stats => { input.enabled = false; input.unlock(); ui.showEnding(stats); }; input.touch = ui.touch;
 
