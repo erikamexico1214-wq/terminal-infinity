@@ -1,0 +1,41 @@
+// The finished page in a real browser, from the loading bar to "Welcome Home" and back to the beginning.
+//   node test/e2e/run.mjs [page] [--shots dir] [--size 640x360] [--seed 7] [--q low]
+// Input goes through the same events a person would cause; only the long walks are played at high speed without drawing them.
+import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'; import path from 'node:path'; import { serve } from '../../tools/serve.mjs'; import { GL_ARGS } from '../../tools/gl.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright'), a = process.argv.slice(2), opt = { page: 'index.html', shots: '', size: '640x360', seed: '7', q: 'low', file: '' }; if (a[0] && !a[0].startsWith('--')) opt.page = a.shift(); while (a.length) opt[a.shift().slice(2)] = a.shift();
+const [w, h] = opt.size.split('x').map(Number), srv = await serve(), browser = await chromium.launch({ args: GL_ARGS }), ctx = await browser.newContext({ viewport: { width: w, height: h } }), page = await ctx.newPage(), problems = [], T0 = Date.now(), say = (...m) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1)}s]`, ...m); let shot = 0;
+page.on('console', m => { const t = m.text(); if (m.type() === 'error' || (m.type() === 'warning' && !/GPU stall|swiftshader|GroupMarkerNotSet/i.test(t))) problems.push(`${m.type()}: ${t.slice(0, 300)}`); }); page.on('pageerror', e => problems.push('pageerror: ' + (e.stack || e.message).slice(0, 700)));
+const snap = async name => { if (!opt.shots) return; mkdirSync(opt.shots, { recursive: true }); await page.screenshot({ path: path.join(opt.shots, `${String(shot++).padStart(2, '0')}-${name}.png`), timeout: 60000 }); }, ok = (c, m) => { if (!c) { problems.push('FAIL ' + m); say('FAIL', m); } else say('ok  ', m); };
+try {
+  const url = opt.file ? 'file://' + path.resolve(opt.file) : `http://127.0.0.1:${srv.port}/${opt.page}`; await page.goto(`${url}?debug&seed=${opt.seed}`); await page.waitForTimeout(300); await snap('loading'); await page.waitForFunction('globalThis.__ready', null, { timeout: 170000 }); say('ready');
+  await page.evaluate(q => { gov.setMode(q); }, opt.q); await page.waitForTimeout(600); await snap('title'); ok(await page.evaluate('mode()') === 'title', 'title screen');
+  const go = page.locator('[data-act=start], button').first(); await go.click({ timeout: 8000 }); await page.waitForFunction("mode() === 'play'", null, { timeout: 30000 }); ok(await page.evaluate("game.state") === 'wake', 'wakes up'); await snap('wake');
+  // from here on the page's own loop rests and the test turns the crank
+  await page.evaluate(() => {
+    globalThis.__hold = true; const g = game, dt = 1 / 30, keys = c => new KeyboardEvent('keydown', { code: c, bubbles: true }), up = c => new KeyboardEvent('keyup', { code: c, bubbles: true }), held = new Set(), hold = (c, on) => { if (on === held.has(c)) return; on ? held.add(c) : held.delete(c); dispatchEvent(on ? keys(c) : up(c)); }; let tm = 0, stuck = 0; const last = g.player.pos.clone();
+    const T = globalThis.T = {
+      tick(n = 1, draw = false) { for (let i = 0; i < n; i++) { input.enabled = true; input.poll(dt); g.update(dt, input); tm += dt; if (draw && i === n - 1) g.render(dt); } }, draw(n = 6) { for (let i = 0; i < n; i++) { g.update(1 / 60, input); g.render(1 / 60); } },
+      turn(yaw, pitch = 0) { const d = Math.atan2(Math.sin(yaw - g.player.yaw), Math.cos(yaw - g.player.yaw)); input.dx = -Math.max(-.12, Math.min(.12, d)); input.dy = Math.max(-.08, Math.min(.08, g.player.pitch - pitch)); }, stop() { for (const c of ['KeyW', 'ShiftLeft']) hold(c, false); },
+      walk(x, z, near, limit = 600) {
+        const r = [0, 0]; for (let k = 0; k < limit / dt; k++) {
+          const p = g.player.pos, d = Math.hypot(x - p.x, z - p.z); if (d < near) { T.stop(); return true; } if (d > 14) g.world.route(p.x, p.z, x, z, r); else { r[0] = (x - p.x) / d; r[1] = (z - p.z) / d; }
+          if (k % 15 === 0) { stuck = last.distanceTo(p) < .35 ? stuck + .5 : 0; last.copy(p); } T.turn(Math.atan2(-r[0], -r[1]) + (stuck > .6 ? Math.sin(tm * 1.7) * 1.4 : 0)); hold('KeyW', true); hold('ShiftLeft', d > 20 && g.player.stamina > .5); T.tick();
+        } T.stop(); return false;
+      },
+      use(at) { for (let k = 0; k < 160; k++) { const p = g.player.pos, t = at(); T.turn(Math.atan2(-(t.x - p.x), -(t.z - p.z)), Math.atan2(t.y - 1.62, Math.hypot(t.x - p.x, t.z - p.z))); T.tick(); if (g.prompt && k > 8) { const v = g.prompt; dispatchEvent(keys('KeyE')); dispatchEvent(up('KeyE')); T.tick(); return v; } } return null; },
+    };
+  });
+  await page.evaluate('T.tick(170)'); ok(await page.evaluate("game.state") === 'play', 'on their feet'); await page.evaluate('T.draw()'); await snap('first-hall');
+  for (const id of [0, 1, 2, 3, 4]) {
+    const reached = await page.evaluate(i => { const q = game.places[i]; T.tick(1); return T.walk(q.x, q.z, 9) && T.walk(game.places[i].x, game.places[i].z, 1.75, 60); }, id); if (reached) { await page.evaluate(i => { T.stop(); const p = game.player.pos, t = game.places[i]; for (let k = 0; k < 40; k++) { T.turn(Math.atan2(-(t.x - p.x), -(t.z - p.z)), Math.atan2(t.y - 1.62, Math.hypot(t.x - p.x, t.z - p.z))); T.tick(); } T.draw(); }, id); await snap('crystal-' + id); }
+    const verb = reached && await page.evaluate(i => T.use(() => game.places[i]), id); ok(reached && await page.evaluate(i => game.taken[i], id), `crystal ${id}: ${reached ? verb : 'cannot be reached'} (${await page.evaluate("game.player.pos.toArray().map(v => +v.toFixed(1)).join(' ')")})`); if (!reached) await page.evaluate(i => game.take(i), id); await page.evaluate('T.tick(50)');
+    if (id === 1 || id === 4) { ok(await page.evaluate('T.walk(game.machinePos.x, game.machinePos.z, 1.9)'), 'back at the Machine'); for (let n = await page.evaluate('game.carried.length'); n > 0; n--) { await page.evaluate("T.use(() => game.machinePos.clone().setY(1.4)); T.tick(30); T.draw()"); await snap('pay'); await page.evaluate('T.tick(70)'); } ok(await page.evaluate('game.deposited.filter(Boolean).length') === id + 1, `${id + 1}/5 deposited`); }
+  }
+  ok(await page.evaluate("game.state") === 'surge', 'the building answers'); for (const s of [60, 90, 40, 20]) { await page.evaluate(n => { T.tick(n); T.draw(); }, s); await snap('surge'); }
+  for (let k = 0; k < 12 && await page.evaluate("game.state") === 'surge'; k++) await page.evaluate('T.tick(30)'); ok(await page.evaluate("game.state") === 'open', 'the opening'); await page.evaluate('T.tick(100); T.draw()'); await snap('portal');
+  await page.evaluate(() => { const g = game.portal.group.position; T.walk(g.x, g.z, .9, 40); for (let k = 0; k < 220 && game.state === 'open'; k++) { const p = game.player.pos, d = Math.hypot(g.x - p.x, g.z - p.z); if (d > .25) T.turn(Math.atan2(-(g.x - p.x), -(g.z - p.z))); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); T.tick(); } T.stop(); }); ok(await page.evaluate("game.state") === 'home', 'through'); await page.evaluate('T.draw()'); await snap('home');
+  await page.evaluate('T.tick(160); T.draw()'); await snap('home-later'); for (let k = 0; k < 40 && await page.evaluate("game.state") !== 'end'; k++) await page.evaluate('T.tick(30)'); ok(await page.evaluate("game.state") === 'end', 'welcome home'); await page.evaluate('T.tick(230); T.draw()'); await page.waitForTimeout(2500); await snap('ending'); ok((await page.locator('body').innerText()).toLowerCase().includes('welcome home'), '"Welcome Home" can be read');
+  await page.evaluate('globalThis.__hold = false'); const again = page.getByRole('button', { name: /again|fly|replay/i }).first(); await again.click({ timeout: 8000 }); await page.waitForFunction("mode() === 'play' && game.stage === 0", null, { timeout: 30000 }); ok(await page.evaluate("game.deposited.every(v => !v) && game.carried.length === 0"), 'a fresh run');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(800); ok(await page.evaluate('mode()') === 'pause', 'Escape pauses'); await snap('pause');
+} catch (e) { problems.push('harness: ' + e.message.slice(0, 600)); await snap('broken').catch(() => {}); } finally { await browser.close(); srv.close(); }
+console.log(problems.length ? `${problems.length} problems\n` + [...new Set(problems)].slice(0, 40).join('\n') : 'e2e ok'); process.exit(problems.length ? 1 : 0);

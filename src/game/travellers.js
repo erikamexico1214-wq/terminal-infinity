@@ -26,7 +26,7 @@ export class Travellers {
    * @param audio   AudioEngine or null
    */
   constructor({ people, world, audio = null, shared, max = 28 }) {
-    Object.assign(this, { people, world, audio, shared, max }); this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.list = []; this.cells = new Map(); this.pool = []; this.has = new Set(people.accessories); this.seatCache = new Map();
+    Object.assign(this, { people, world, audio, shared, max }); this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.list = []; this.cells = new Map(); this.pool = []; this.has = new Set(people.accessories); this.cast = WARDROBE.filter(id => people.models?.has(id) ?? true); this.seatCache = new Map();
     this.noticed = 0; this.frozenCrowd = 0; this.stage = 0; this.target = null; this.focus = null; this.time = 0; this.frame = 0; this.companion = null; this.trail = []; this.flowAt = null; this.gathered = []; this.jolt = null; this._f = [0, 0]; this._r = [0, 0]; this._v = new THREE.Vector3(); this.fwd = new THREE.Vector3(); this.cosSeen = .5; this.quiet = 0; this.enabled = true;
     this.act = { sitter() {}, companion() {}, stander: t => this.stander(t), queuer: (t, dt) => this.queuer(t, dt), rider: (t, dt) => this.rider(t, dt), walker: (t, dt) => this.walker(t, dt) };
   }
@@ -81,7 +81,8 @@ export class Travellers {
 
   /** Bring a person into the world: from those who have just left, if possible, in the same clothes and with their own things. */
   enter(role, h, c, spec, x, z) {
-    const near = new Set(); for (const t of this.list) if (Math.hypot(t.x - x, t.z - z) < 70) near.add(t.who); const cast = WARDROBE.filter(id => id !== COMPANION && !near.has(id)), who = role === 'companion' ? COMPANION : cast.length ? cast[h % cast.length] : WARDROBE[h % WARDROBE.length], look = dress(role, who, h, this.has), P = this.pool;
+    if (!this.cast.length) return null;
+    const near = new Set(); for (const t of this.list) if (Math.hypot(t.x - x, t.z - z) < 70) near.add(t.who); const cast = this.cast.filter(id => id !== COMPANION && !near.has(id)), who = role === 'companion' && this.cast.includes(COMPANION) ? COMPANION : cast.length ? cast[h % cast.length] : this.cast[h % this.cast.length], look = dress(role, who, h, this.has), P = this.pool;
     let k = P.findIndex(t => t.key === look.key), t = null; if (k < 0) k = P.findIndex(t => t.who === who); if (k >= 0) { t = P.splice(k, 1)[0]; if (t.key !== look.key) t.h.setAccessories(look.list); }
     else { while (P.length && !this.people.free.length) P.shift().h.dispose(); if (!this.people.free.length) return null; t = new Traveller(role, this.people.create(who, { seed: h, accessories: look.list })); t.h.onFoot = foot => this.step(t, foot); }
     Object.assign(t, { role, key: look.key, who, kit: look, cell: c, h0: h, x, z, v: 0, want: 0, lane: z, eager: hash01(h, 9), offset: (hash01(h, 10) - .5) * .3, noticed: false, unseen: 9, stuck: 0, wait: 0, stare: 0, shy: 0, gaze: 0, awake: true, tracking: false, freezer: false, moving: false, gone: false, after: false, asked: null, at: null }); t.h.setTint(look.tint); this.group.add(t.o); this.list.push(t); return t;

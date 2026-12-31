@@ -69,7 +69,7 @@ async function boot() {
   game.onEnd = stats => { input.enabled = false; input.unlock(); ui.showEnding(stats); }; input.touch = ui.touch;
 
   const frame = now => {
-    requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (lost || raw <= 0) return; if (document.hidden) return; fit(); const dt = Math.min(raw, .05);
+    requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (lost || raw <= 0 || globalThis.__hold) return; if (document.hidden) return; fit(); const dt = Math.min(raw, .05);
     if (mode === 'pause') { input.poll(dt); if (dirty) { game.render(0); dirty = false; } return; }
     input.poll(dt); game.update(dt, playing() && input.enabled ? input : null); game.render(dt); dirty = false; gov.sample(raw); if ((frame.n = (frame.n | 0) + 1) % 30 === 0) ui.setPerformance({ fps: gov.fps, quality: gov.tier });
   };

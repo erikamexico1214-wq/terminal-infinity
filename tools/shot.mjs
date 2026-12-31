@@ -11,9 +11,9 @@ let fail = 0;
 try {
   const p = await b.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: dpr });
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' || m.type() === 'warning' || process.env.VERBOSE) console.log(`[${m.type()}]`, t.slice(0, 1500)); });
-  p.on('pageerror', e => { fail = 1; console.log('[pageerror]', e.stack?.slice(0, 1500) || e.message); });
+  let broken; const crash = new Promise((_, no) => { broken = no; }); crash.catch(() => {}); p.on('pageerror', e => { fail = 1; console.log('[pageerror]', e.stack?.slice(0, 1500) || e.message); if (process.env.FAIL_FAST) broken(new Error('page error, giving up')); });
   await p.goto(`http://127.0.0.1:${srv.port}/${page.replace(/^\//, '')}`);
-  await p.waitForFunction(wait, null, { timeout: timeout * 1000 });
+  await Promise.race([p.waitForFunction(wait, null, { timeout: timeout * 1000 }), crash]);
   for (const [k, v] of steps) { if (k === 'eval') { const r = await p.evaluate(v); if (r !== undefined) console.log('=>', typeof r === 'string' ? r : JSON.stringify(r)); } else { await p.screenshot({ path: v, timeout: timeout * 1000 }); console.log('saved', v); } }
 } catch (e) { fail = 1; console.log('[harness]', e.message.slice(0, 800)); } finally { await b.close(); srv.close(); }
 process.exit(fail);
