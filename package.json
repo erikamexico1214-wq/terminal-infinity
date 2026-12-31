@@ -1,0 +1,13 @@
+{
+  "name": "terminal-infinity",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "TERMINAL ∞ — a first-person liminal exploration game set in an endless airport at 3:14 AM",
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "build": "node tools/build.mjs"
+  },
+  "dependencies": { "three": "0.170.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}
