@@ -9,9 +9,9 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 export class Player {
   constructor(camera, world) {
     this.cam = camera; this.world = world; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.yaw = 0; this.pitch = 0; this.eye = EYE; this.crouching = false; this.stamina = 1; this.winded = false; this.rest = 0; this.phase = 0; this.foot = 0; this.speed = 0; this.sprinting = false; this.distance = 0; this.bob = 1; this.baseFov = 68; this.fov = 68; this.frozen = false;
-    this.off = new THREE.Vector3(); this.roll = 0; this.nod = 0; this.nodV = 0; this.breath = 0; this.sway = 0; this.time = 0; this.look = { x: 0, y: 0 }; this.lookLag = { x: 0, y: 0 }; this.onStep = null; this.forward = new THREE.Vector3(0, 0, -1); this.right = new THREE.Vector3(1, 0, 0); this.shake = 0; this.pull = null; this._e = new THREE.Euler(0, 0, 0, 'YXZ');
+    this.off = new THREE.Vector3(); this.roll = 0; this.nod = 0; this.nodV = 0; this.breath = 0; this.sway = 0; this.time = 0; this.look = { x: 0, y: 0 }; this.lookLag = { x: 0, y: 0 }; this.onStep = null; this.forward = new THREE.Vector3(0, 0, -1); this.right = new THREE.Vector3(1, 0, 0); this.shake = 0; this.pull = null; this.ride = { x: 0, z: 0 }; this._e = new THREE.Euler(0, 0, 0, 'YXZ');
   }
-  place(x, z, yaw, pitch = 0) { this.pos.set(x, 0, z); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = pitch; this.eye = EYE; this.crouching = false; this.speed = 0; this.phase = 0; }
+  place(x, z, yaw, pitch = 0) { this.pos.set(x, 0, z); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = pitch; this.eye = EYE; this.crouching = false; this.speed = 0; this.phase = 0; this.ride.x = this.ride.z = 0; }
   reset() { this.stamina = 1; this.winded = false; this.distance = 0; this.frozen = false; this.pull = null; this.shake = 0; this.rest = 0; }
 
   update(dt, input) {
@@ -20,11 +20,13 @@ export class Player {
     const mx = this.frozen ? 0 : input.move.x, my = this.frozen ? 0 : input.move.y, m = Math.hypot(mx, my), headroom = w.clearance(this.pos.x, this.pos.z, 0) >= RADIUS * .8;
     this.crouching = !this.frozen && (input.crouch || (this.crouching && !headroom)); this.sprinting = input.sprint && m > .5 && my > .2 && !this.crouching && !this.winded && this.stamina > 0;
     const top = this.crouching ? CROUCH : this.sprinting ? SPRINT : this.winded ? TIRED : WALK, back = my < 0 ? .72 : 1, sx = Math.sin(this.yaw), cx = Math.cos(this.yaw); this.forward.set(-sx, 0, -cx); this.right.set(cx, 0, -sx);
-    let vx = (this.forward.x * my + this.right.x * mx) * top * back, vz = (this.forward.z * my + this.right.z * mx) * top * back; if (this.pull) { vx += this.pull.x; vz += this.pull.z; }
+    const vx = (this.forward.x * my + this.right.x * mx) * top * back, vz = (this.forward.z * my + this.right.z * mx) * top * back;
     const k = m > .01 ? (this.sprinting ? 5.5 : 9) : 11; this.vel.x = damp(this.vel.x, vx, k, dt); this.vel.z = damp(this.vel.z, vz, k, dt);
+    // ---- a floor that moves carries the body but not the feet: no steps, no bob, only a small lurch when it catches hold
+    const r = this.ride, rx = r.x, rz = r.z; r.x = damp(rx, this.pull?.x || 0, 7, dt); r.z = damp(rz, this.pull?.z || 0, 7, dt); this.nodV += ((r.x - rx) * this.forward.x + (r.z - rz) * this.forward.z) * .55 * this.bob;
     // ---- walk, sliding along whatever is in the way
-    const x0 = this.pos.x, z0 = this.pos.z, n = Math.max(1, Math.ceil(Math.hypot(this.vel.x, this.vel.z) * dt / .1)); for (let i = 0; i < n; i++) this.step(this.vel.x * dt / n, this.vel.z * dt / n);
-    const moved = Math.hypot(this.pos.x - x0, this.pos.z - z0); if (dt > 0) { const v = moved / dt; this.speed = damp(this.speed, v, 14, dt); if (v < Math.hypot(this.vel.x, this.vel.z) * .6) { this.vel.x = (this.pos.x - x0) / dt; this.vel.z = (this.pos.z - z0) / dt; } } this.distance += moved;
+    const x0 = this.pos.x, z0 = this.pos.z, ax = this.vel.x + r.x, az = this.vel.z + r.z, n = Math.max(1, Math.ceil(Math.hypot(ax, az) * dt / .1)); for (let i = 0; i < n; i++) this.step(ax * dt / n, az * dt / n);
+    const ox = this.pos.x - x0 - r.x * dt, oz = this.pos.z - z0 - r.z * dt, want = Math.hypot(this.vel.x, this.vel.z), moved = Math.min(Math.hypot(ox, oz), want * dt * 1.02); if (dt > 0) { const v = moved / dt; this.speed = damp(this.speed, v, 14, dt); if (v < want * .6) { this.vel.x = ox / dt; this.vel.z = oz / dt; } } this.distance += moved;
     // ---- fatigue
     if (this.sprinting && this.speed > 3) { this.stamina = Math.max(0, this.stamina - dt / 8.5); this.rest = .9; if (this.stamina === 0) this.winded = true; } else { this.rest -= dt; if (this.rest <= 0) this.stamina = Math.min(1, this.stamina + dt / (this.speed > .5 ? 9 : 5.5)); if (this.winded && this.stamina > .38) this.winded = false; }
     const tired = 1 - this.stamina; this.breath += dt * (1.35 + 3.0 * tired);

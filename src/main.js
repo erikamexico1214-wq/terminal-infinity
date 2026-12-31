@@ -32,11 +32,12 @@ async function boot() {
   let lost = false; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; ui.setError('The picture has gone', 'The graphics driver took a break. Reload the page to carry on from the beginning.'); ui.showTitle(); });
 
   // ---- fetch and unpack, in an order that keeps the progress bar honest
-  const lib = new Library({ getAsset, renderer, shared, texScale: guess.small ? .5 : 1 }), audio = new AudioEngine({ getAsset }), signs = new SignSystem({ renderer, getAsset, layers: guess.small ? 3 : 4 }), outside = new Outside({ getAsset, renderer, shared });
+  const lib = new Library({ getAsset, renderer, shared, texScale: guess.small ? .5 : 1 }), audio = new AudioEngine({ getAsset }), signs = new SignSystem({ renderer, getAsset, shared, layers: guess.small ? 3 : 4 }), outside = new Outside({ getAsset, renderer, shared });
   const cast = loadHumans({ getAsset, renderer, capacity: 56, textureSize: guess.small ? 512 : 1024, uniforms: { uPt: shared.uPt, uPtCol: shared.uPtCol, uFrame: shared.uFrame } }), sky = outside.load(); cast.catch(() => {}); sky.catch(() => {});
+  let printing = false; const prints = params.has('fast') ? null : signs.prepare(p => { if (printing) ui.setLoading(.76 + p * .08); }); prints?.catch(() => {});                  // paints between the downloads
   await lib.load(p => ui.setLoading(.02 + p * .30, 'Laying the floors')); mark('materials'); await Promise.all(['hero', 'home'].map(n => lib.loadProps(n))); mark('props'); await breath();
   for (let i = 0; i < MODULES.length; i++) { ui.setLoading(.32 + .34 * i / MODULES.length, ['Turning on the lights', 'Opening the gates', 'Cleaning the windows'][Math.floor(i / MODULES.length * 3)]); (await lib.loadModule(MODULES[i])).captureEnv(); await breath(); }
-  mark('rooms'); ui.setLoading(.68, 'Seating the passengers'); const people = await cast; mark('people'); await sky; mark('outside'); await breath(); ui.setLoading(.76, 'Printing the signs'); if (!params.has('fast')) await signs.prepare(p => ui.setLoading(.76 + p * .08, 'Printing the signs')); mark('signs');
+  mark('rooms'); ui.setLoading(.68, 'Seating the passengers'); const people = await cast; mark('people'); await sky; mark('outside'); await breath(); printing = true; ui.setLoading(.76, 'Printing the signs'); await prints; mark('signs');
   const input = new Input(canvas), game = new Game({ renderer, pipe, shared, lib, audio, ui, people, signs, outside, kit: { CrystalView, Machine, Portal }, rooms: ROOMS });
 
   // ---- picture size and quality

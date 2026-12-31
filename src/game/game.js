@@ -29,7 +29,7 @@ export class Game {
   constructor(x) {
     Object.assign(this, x); const { shared, lib, renderer, pipe, audio } = x, { CrystalView, Machine, Portal } = x.kit; this.calm = false; this.state = 'title'; this.time = 0; this.seed = 1; this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = false; this.scene.matrixAutoUpdate = false;
     this.cam = new THREE.PerspectiveCamera(68, 16 / 9, .05, 420); this.cam.rotation.order = 'YXZ'; this.clear = new THREE.Color(.010, .014, .020); this.contact = new THREE.Vector3();
-    const world = this.world = new World({ library: lib, shared, seed: 1 }); world.fallback = 'gate_a'; this.scene.add(world.group); this.scene.add(this.outside.group);
+    const world = this.world = new World({ library: lib, shared, seed: 1 }); world.fallback = 'gate_a'; if (this.signs) this.signs.ambientAt = (a, b, c, o) => world.ambientAt(a, b, c, o); this.scene.add(world.group); this.scene.add(this.outside.group);
     this.director = new Director({ world, pipe, audio }); this.player = new Player(this.cam, world); this.player.onStep = s => this.step(s);
     this.travellers = new Travellers({ people: x.people, world, audio, shared, max: 28 }); this.scene.add(this.travellers.group);
     this.crystals = CRYSTALS.map(c => { const v = new CrystalView(c.id, { lib, shared }); this.scene.add(v.object); return v; });
