@@ -41,7 +41,7 @@ void main() {
   float j = ign(gl_FragCoord.xy, uFrame), trans = 1.; vec3 scat = vec3(0.); float prev = 0.;
   for (int i = 0; i < uSteps; i++) {
     float s = (float(i) + j) / float(uSteps), t = tmax * s * s * .35 + tmax * s * .65; vec3 p = uCam + rd * t; float inside; vec3 L = airLight(p, inside);
-    float drift = .82 + .18 * sin(p.x * .21 + uTime * .07 + sin(p.z * .33 - uTime * .05) * 1.7), dens = uFogDensity * inside * (1.25 - .16 * p.y) * drift, seg = t - prev; prev = t;
+    float drift = .82 + .18 * sin(p.x * .21 + uTime * .07 + sin(p.z * .33 - uTime * .05) * 1.7), dens = uFogDensity * inside * max(1.25 - .16 * p.y, 0.) * drift, seg = t - prev; prev = t;
     dens *= 1. + 9. * smoothstep(95., 175., t); float a = exp(-dens * seg); scat += trans * (1. - a) * L; trans *= a;
   }
   // light scattered around crystals, the machine and the portal: closed-form integral of 1/r^2 along the ray

@@ -15,6 +15,20 @@ export const QUALITY = {
   ultra:  { scale: 1.0, dpr: 2.0,  mirror: .6,  steps: 14, ssr: 28, taps: 7 },
 };
 
+/** Make the floor itself the near plane of the mirrored camera (Lengyel's oblique frustum). Whatever hangs below it, like the
+ *  girders of the bridges, would otherwise stand between that camera and the room. Picture positions do not change. */
+export function clipAtFloor(cam, y = -.01) {
+  const q = cam.projectionMatrix.elements, v = cam.matrixWorldInverse.elements, a = v[4], b = v[5], c = v[6], d = -(a * v[12] + b * v[13] + c * v[14]) - y;
+  const f = 2 / (a * (Math.sign(a) + q[8]) / q[0] + b * (Math.sign(b) + q[9]) / q[5] - c + d * (1 + q[10]) / q[14]);
+  q[2] = a * f; q[6] = b * f; q[10] = c * f + 1; q[14] = d * f; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+}
+/** The camera as the floor sees it: position and axes reflected in y = 0, then x negated to keep a rotation (the picture is mirrored; the lookup matrix knows). */
+export function mirrorPose(cam, m) {
+  const e = m.matrixWorld.elements, w = cam.matrixWorld.elements;
+  e[0] = -w[0]; e[1] = w[1]; e[2] = -w[2]; e[4] = w[4]; e[5] = -w[5]; e[6] = w[6]; e[8] = w[8]; e[9] = -w[9]; e[10] = w[10]; e[12] = w[12]; e[13] = -w[13]; e[14] = w[14]; e[3] = e[7] = e[11] = 0; e[15] = 1;
+  m.matrixWorldInverse.copy(m.matrixWorld).invert(); m.projectionMatrix.copy(cam.projectionMatrix); m.projectionMatrixInverse.copy(cam.projectionMatrixInverse); m.matrixWorldAutoUpdate = false;
+}
+
 export class Pipeline {
   constructor(renderer, shared) {
     this.r = renderer; this.shared = shared;               // shared = uniforms referenced by every surface material
@@ -68,11 +82,9 @@ export class Pipeline {
     // --- floor mirror: a camera reflected in y = 0, looking up through the floor
     const mir = this.camPos.y > .05 && s.uMirrorOn.value > .5;
     if (mir) {
-      const m = this.mirrorCam, e = m.matrixWorld.elements, w = cam.matrixWorld.elements;
-      // reflect position and axes in y, then negate x to keep the matrix a rotation (the image comes out mirrored, the lookup matrix knows)
-      e[0] = -w[0]; e[1] = w[1]; e[2] = -w[2]; e[4] = w[4]; e[5] = -w[5]; e[6] = w[6]; e[8] = w[8]; e[9] = -w[9]; e[10] = w[10]; e[12] = w[12]; e[13] = -w[13]; e[14] = w[14]; e[3] = e[7] = e[11] = 0; e[15] = 1;
-      m.matrixWorldInverse.copy(m.matrixWorld).invert(); m.projectionMatrix.copy(cam.projectionMatrix); m.projectionMatrixInverse.copy(cam.projectionMatrixInverse); m.matrixWorldAutoUpdate = false;
+      const m = this.mirrorCam; mirrorPose(cam, m);
       this.mirrorVP.multiplyMatrices(m.projectionMatrix, m.matrixWorldInverse); s.uMirrorVP.value.copy(this.mirrorVP);
+      clipAtFloor(m);
       r.setRenderTarget(this.rtMirror); r.setClearColor(env.clear, 1); r.getContext().clearColor(env.clear.r, env.clear.g, env.clear.b, 160); r.getContext().clear(16640); r.render(scene, m);
     }
     // --- contact shadows
