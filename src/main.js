@@ -32,7 +32,7 @@ async function boot() {
   let lost = false; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; ui.setError('The picture has gone', 'The graphics driver took a break. Reload the page to carry on from the beginning.'); ui.showTitle(); });
 
   // ---- fetch and unpack, in an order that keeps the progress bar honest
-  const lib = new Library({ getAsset, renderer, shared, texScale: guess.small ? .5 : 1 }), audio = new AudioEngine({ getAsset }), signs = new SignSystem({ renderer, getAsset, shared, layers: guess.small ? 3 : 4 }), outside = new Outside({ getAsset, renderer, shared });
+  const lib = new Library({ getAsset, renderer, shared, texScale: guess.small ? .5 : 1 }), audio = new AudioEngine({ getAsset }), signs = new SignSystem({ renderer, getAsset, shared, layers: guess.small ? 2 : 3 }), outside = new Outside({ getAsset, renderer, shared });
   const cast = loadHumans({ getAsset, renderer, capacity: 56, textureSize: guess.small ? 512 : 1024, uniforms: { uPt: shared.uPt, uPtCol: shared.uPtCol, uFrame: shared.uFrame } }), sky = outside.load(); cast.catch(() => {}); sky.catch(() => {});
   let printing = false; const prints = params.has('fast') ? null : signs.prepare(p => { if (printing) ui.setLoading(.76 + p * .08); }); prints?.catch(() => {});                  // paints between the downloads
   await lib.load(p => ui.setLoading(.02 + p * .30, 'Laying the floors')); mark('materials'); await Promise.all(['hero', 'home'].map(n => lib.loadProps(n))); mark('props'); await breath();
@@ -44,7 +44,7 @@ async function boot() {
   let W = 0, H = 0; const fit = force => { const w = Math.max(2, innerWidth), h = Math.max(2, innerHeight); if (!force && w === W && h === H) return; W = w; H = h; game.cam.aspect = w / h; game.cam.updateProjectionMatrix(); pipe.resize(w, h, devicePixelRatio || 1, gov.scale || 1); dirty = true; };
   const gov = new Governor((tier, scale) => { pipe.setQuality(tier); pipe.resize(Math.max(2, innerWidth), Math.max(2, innerHeight), devicePixelRatio || 1, scale); game.travellers.max = PEOPLE[tier]; dirty = true; }, guess.step); let dirty = true;
   const settings = (k, v) => {
-    if (k === 'sensitivity') input.sensitivity = v; else if (k === 'invertY') input.invertY = v; else if (k === 'fov') { game.player.baseFov = v; dirty = true; } else if (k === 'headBob') game.player.bob = v; else if (k === 'reduceFlashing') game.calm = game.world.reduceFlashing = game.director.calm = v;
+    if (k === 'sensitivity') input.sensitivity = v; else if (k === 'invertY') input.invertY = v; else if (k === 'fov') { game.player.baseFov = v; dirty = true; } else if (k === 'headBob') game.player.bob = v; else if (k === 'reduceFlashing') game.calm = game.world.reduceFlashing = game.director.calm = signs.calm = v;
     else if (k === 'quality') gov.setMode(v); else if (k === 'master' || k === 'ambience' || k === 'voice') audio.setVolumes({ [k]: v });
   };
   gov.set(guess.step); fit(true); for (const [k, v] of Object.entries(ui.getSettings())) if (k !== 'quality' || v !== 'auto') settings(k, v); addEventListener('resize', () => fit()); addEventListener('orientationchange', () => setTimeout(fit, 250));

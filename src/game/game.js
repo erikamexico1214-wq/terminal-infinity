@@ -21,6 +21,7 @@ const REACH = 2.15, SIGNED = new Set(['way', 'gate', 'fids', 'ad_v', 'ad_h', 'ex
 const WARM = [1.0, .62, .32], MORNING = [1.7, 1.42, 1.08], clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ease = x => x * x * (3 - 2 * x), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 
+const BARE = new Set(['hub', 'bridge', 'dutyfree', 'jetway', 'home']);          // rooms without the usual two lines of tubes, which signs would otherwise mirror
 export class Game {
   /**
    * @param x { renderer, pipe, shared, lib, audio, ui, people, signs, outside, kit: {CrystalView, Machine, Portal}, rooms: {single, many, home} }
@@ -94,7 +95,7 @@ export class Game {
 
   onCell(c) {
     this.travellers.attach(c); this.rooms.on(c); if (!this.signs) return; const anchors = c.signs ??= c.def.signs ??= c.def.anchors.filter(a => SIGNED.has(a.t)); if (!anchors.length) return;
-    const set = this.signs.acquire(c.key, anchors, { i: c.cx, row: Math.round(c.cz / 4), lap: 0, seed: this.seed, stage: this.stage, home: this.homeFor(c) }); set.mesh.layers.set(LAYER.WORLD); set.mesh.matrixAutoUpdate = false; c.inst.root.add(set.mesh); set.twin ??= new THREE.Mesh(set.mesh.geometry, set.mesh.material); set.twin.layers.set(LAYER.MIRROR); set.twin.matrixAutoUpdate = false; c.inst.root.add(set.twin); set.mesh.updateMatrixWorld(true); set.twin.updateMatrixWorld(true); this.signSets.set(c.key, set);
+    const set = this.signs.acquire(c.key, anchors, { i: c.cx, row: Math.round(c.cz / 4), lap: 0, seed: this.seed, stage: this.stage, home: this.homeFor(c), tubes: BARE.has(c.name) ? 0 : 1 }); set.mesh.layers.set(LAYER.WORLD); set.mesh.matrixAutoUpdate = false; c.inst.root.add(set.mesh); set.twin ??= new THREE.Mesh(set.mesh.geometry, set.mesh.material); set.twin.layers.set(LAYER.MIRROR); set.twin.matrixAutoUpdate = false; c.inst.root.add(set.twin); set.mesh.updateMatrixWorld(true); set.twin.updateMatrixWorld(true); this.signSets.set(c.key, set);
   }
   offCell(c) { this.travellers.detach(c); this.rooms.off(c); const s = this.signSets.get(c.key); if (s) { c.inst.root.remove(s.mesh, s.twin); this.signs.release(c.key); this.signSets.delete(c.key); } }
   /** What the overhead signs of a cell say about the way back: nothing until something has been found. */

@@ -21,7 +21,8 @@ def cafe(m, s):
     m.detail([K.tube([(-10.1,s*(WY-2.34),.18),(-3.9,s*(WY-2.34),.18)],.022,'brass',10)]+[K.tube([(x,s*(WY-2.26),.18),(x,s*(WY-2.34),.18)],.012,'brass',8) for x in (-9.9,-7,-4.1)])
     for x in (-9.0,-7.0,-5.0): m.detail([K.box((1.7,.06,.72),(x,s*(WY-.08),2.35),'laminate_dark',.006),K.box((1.62,.01,.64),(x,s*(WY-.115),2.35),'screen_black')])
 def build():
-    m=Module('gate_b'); A.floor_centre(m); A.ceiling_centre(m,off={(0,i) for i in range(16) if i not in (3,11)}|{(1,4),(1,5),(1,10),(1,11)},flick={(0,3),(0,11)});          # one run only: this hall is lit from the window side A.frames(m); A.columns(m); s=1
+    m=Module('gate_b'); A.floor_centre(m); A.ceiling_centre(m,off={(0,i) for i in range(16) if i not in (3,11)}|{(1,4),(1,5),(1,10),(1,11)},flick={(0,3),(0,11)})
+    A.frames(m); A.columns(m); s=1                          # one run of tubes only: this hall is lit from the window side
     # ---- window side
     A.floor_side(m,s); A.bulkhead(m,s); A.ceiling_side(m,s,on={(0,0),(1,3)},flick={(1,1)}); d=-8.4; A.window_wall(m,s,gaps=[(d-1.6,d+1.6)],blinds={7:.5,8:.5,9:.42})
     m.add(K.quad(3.2,A.HS,(d,s*11.99,A.HS/2),(0,0,0),'laminate_grey'),.6); m.put('door_jetbridge',(d,s*11.9,0),0)

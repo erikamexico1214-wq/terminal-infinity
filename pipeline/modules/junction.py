@@ -19,7 +19,9 @@ def compass(m, r=3.4):
         for q,mt in ((-1,'terrazzo_dark'),(1,'brass')):
             e=(math.cos(a+q*b)*r*.34,math.sin(a+q*b)*r*.34,.0016); v=[c0,e,t] if q<0 else [c0,t,e]; m.detail(K.from_data(v,[[0,1,2]],mt,[[(p[0],p[1]) for p in v]],'star',smooth=False))
 def build():
-    m=Module('junction'); A.floor_centre(m,joints=False); compass(m); A.ceiling_centre(m,off={(0,3),(1,12)},flick={(0,12)}); A.frames(m); A.columns(m)
+    # a pool of light over the star; the four ways out of it lie in the dusk
+    on={(l,i) for l in (0,1) for i in (6,7,8,9)}|{(1,1),(1,2),(0,13),(0,14),(0,12)}
+    m=Module('junction'); A.floor_centre(m,joints=False); compass(m); A.ceiling_centre(m,off={(l,i) for l in (0,1) for i in range(16)}-on,flick={(0,12)}); A.frames(m); A.columns(m)
     for s in (-1,1):
         A.bulkhead(m,s); A.ceiling_side(m,s,on={(0,1),(0,3),(1,2)} if s>0 else {(0,1),(0,3),(1,2),(0,4)},missing=None)
         # terrazzo runs through the arm, carpet fills the corners
