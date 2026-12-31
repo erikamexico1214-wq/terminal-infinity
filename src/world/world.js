@@ -21,9 +21,10 @@ const PLAIN_GLOW = new Float32Array([1, 1, 1]);
 const ROOM_TUBES = { baggage: .62, dutyfree: .30, lounge: .20, security: .85, gate_inf: .34, jetway: .8 };
 
 export class World {
-  constructor({ library, shared, seed = 1 }) {
+  /** @param host another world whose light table this one may use (see SoloWorld) */
+  constructor({ library, shared, seed = 1, host = null }) {
     this.lib = library; this.shared = shared; this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.cells = new Map(); this.list = []; this.pool = new Map(); this.reduceFlashing = false;
-    const data = this.light = new Float32Array(CELL_TEX * CELL_TEX * 3 * 4); this.tex = new THREE.DataTexture(data, CELL_TEX, CELL_TEX * 3, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true; shared.tCells.value = this.tex;
+    if (host) { this.light = host.light; this.tex = host.tex; } else { this.light = new Float32Array(CELL_TEX * CELL_TEX * 3 * 4); this.tex = new THREE.DataTexture(this.light, CELL_TEX, CELL_TEX * 3, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true; shared.tCells.value = this.tex; }
     this.pulse = null; this.time = 0; this.w = new Float32Array(8); this.ix = new Int32Array(8); this.level = [1, 1, 1, 1, 1];
     /** Room name → linear colour of its "special" light group: the Machine in the hub, a crystal in its room, black once that is gone. */
     this.special = {}; this.setSeed(seed); this.onCell = null; this.offCell = null; this._l = [0, 0]; this._a = {}; this._b = {}; this._h = {};

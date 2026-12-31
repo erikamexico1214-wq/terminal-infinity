@@ -103,6 +103,8 @@ export class Pipeline {
     u = this.mFinal.uniforms; u.tScene.value = h0.texture; u.tBloom.value = B[0].u.texture; u.tWide.value = B[3].u.texture; u.tExp.value = e0.texture; u.uExposure.value = L.exposure; u.uBloom.value = L.bloom; u.uGrain.value = L.grain; u.uVignette.value = L.vignette; u.uAberration.value = L.aberration; u.uStrain.value = L.strain; u.uFlash.value = L.flash; u.uWarp.value = L.warp; u.uSharp.value = L.sharp; u.uAuto.value = L.auto; this.pass(this.mFinal, null);
     this.reset = 0;
   }
+  /** A plain picture of another scene, for looking through an opening. The camera's matrices are taken as they are. */
+  view(scene, cam, target, clear) { const r = this.r, s = this.shared, on = s.uMirrorOn.value; s.uMirrorOn.value = 0; r.setRenderTarget(target); r.setClearColor(clear, 1); r.clear(); cam.layers.set(LAYER.WORLD); r.render(scene, cam); s.uMirrorOn.value = on; }
   cut() { this.reset = 1; }                                               // teleports must not smear
   dispose() { [...this.targets, ...(this.hist || []), ...this.contact, ...this.expo, ...(this.bloom || []).flatMap(b => [b.d, b.u])].forEach(t => t.dispose()); }
 }
