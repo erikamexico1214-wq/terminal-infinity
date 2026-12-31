@@ -110,3 +110,8 @@ Atlas materials (`decal`, `decal_emit`, `hero`, `hero_emit`) use 0..1 UVs.
 ## 8. Size budgets (download, whole game ≈ 14 MB)
 
 textures 3.2 MB · light maps 3.2 MB · modules + props geometry 2 MB · people 2.6 MB · voices 0.7 MB · hero 0.5 MB · outside 0.4 MB · fonts 0.12 MB · code 1 MB
+
+## 9. Fonts
+
+`src/core/fonts.js`: `await loadFonts(getAsset)`, then use `SANS` (Inter 500/700: wayfinding, UI) and `MONO` (B612 Mono 400/700, the Airbus cockpit face:
+boards, boarding pass, HUD). Missing glyphs (check ∞ and arrows) must be drawn as vector paths, never left as tofu.
