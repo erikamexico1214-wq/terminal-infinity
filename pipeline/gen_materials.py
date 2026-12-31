@@ -45,5 +45,7 @@ m('hero_emit','hero',(1,1,1),(1,0),nrm=0,emit=(1,1,1,2.2,'special')); m('decal_e
 m('em_tube','white',(.8,.8,.8),(0,.4),nrm=0,emit=(.90,1.0,.93,13.0,'own')); m('em_troffer','white',(.8,.8,.8),(0,.4),nrm=0,emit=(.90,1.0,.93,6.0,'own')); m('em_flick','white',(.8,.8,.8),(0,.4),nrm=0,emit=(.86,1.0,.92,13.0,'flick'))
 m('em_white','white',(.8,.8,.8),(0,.4),nrm=0,emit=(1,.97,.92,4.0,'accent')); m('em_shelf','white',(.8,.8,.8),(0,.4),nrm=0,emit=(1,.93,.84,3.0,'accent')); m('em_warm','white',(.8,.8,.8),(0,.4),nrm=0,emit=(1,.56,.22,7.0,'accent'))
 m('em_yellow','white',(.8,.8,.8),(0,.4),nrm=0,emit=(1,.62,.05,2.4,'accent')); m('em_exit','white',(.8,.8,.8),(0,.4),nrm=0,emit=(.06,1,.32,2.6,'accent')); m('em_red','white',(.8,.8,.8),(0,.4),nrm=0,emit=(1,.05,.02,5.0,'accent')); m('em_blue','white',(.8,.8,.8),(0,.4),nrm=0,emit=(.08,.25,1,5.0,'accent')); m('em_green','white',(.8,.8,.8),(0,.4),nrm=0,emit=(.08,1,.2,4.0,'accent')); m('em_amber','white',(.8,.8,.8),(0,.4),nrm=0,emit=(1,.42,.08,9.0,'accent')); m('em_screen','white',(.8,.8,.8),(0,.4),nrm=0,emit=(.35,.6,1,.7,'accent')); m('em_special','white',(.8,.8,.8),(0,.4),nrm=0,emit=(1,1,1,5.0,'special'))
-json.dump(dict(texL=TEX_L,texS=TEX_S,materials=M), open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'materials.json'),'w'), indent=0)
+here=os.path.dirname(os.path.abspath(__file__))
+for p in (os.path.join(here,'materials.json'),os.path.join(os.path.dirname(here),'assets','materials.json')):          # the second copy ships with the game
+    json.dump(dict(texL=TEX_L,texS=TEX_S,materials=M), open(p,'w'), indent=0)
 print(len(M),'materials')

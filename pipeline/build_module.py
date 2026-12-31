@@ -7,13 +7,14 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0]=[
 import numpy as np, bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-from kit import core as K, materials as MT, registry as R, module as MD
+from kit import core as K, materials as MT, registry as R, module as MD, proplib as PL
 import tpak
 from export_props import hemi, MODS
 T0=time.time()
 def log(*a): print(f'[{time.time()-T0:6.1f}s]',*a,flush=True)
 
 def load_props():
+    """Modelling functions are only needed for props that have not been exported yet."""
     for m in MODS:
         if os.path.exists(os.path.join(ROOT,'pipeline','kit',m+'.py')): importlib.import_module('kit.'+m)
 
@@ -101,7 +102,7 @@ def walkability(V,F,m,cell=.1):
     log('walkable area %.0f m2 standing, %.0f m2 crouching'%tuple((x>.24).sum()*cell*cell for x in fields)); return np.round(f*100).astype(np.uint8)
 
 def main():
-    ap=argparse.ArgumentParser(); ap.add_argument('name'); ap.add_argument('--res',type=int,default=0); ap.add_argument('--spp',type=int,default=96); ap.add_argument('--threads',type=int,default=0); ap.add_argument('--ref',default=''); ap.add_argument('--geo-only',action='store_true'); ap.add_argument('--draft',action='store_true'); ap.add_argument('--view',type=int,default=-1); a=ap.parse_args()
+    ap=argparse.ArgumentParser(); ap.add_argument('name'); ap.add_argument('--res',type=int,default=0); ap.add_argument('--spp',type=int,default=96); ap.add_argument('--threads',type=int,default=0); ap.add_argument('--ref',default=''); ap.add_argument('--geo-only',action='store_true'); ap.add_argument('--draft',action='store_true'); ap.add_argument('--fast',action='store_true'); ap.add_argument('--view',type=int,default=-1); a=ap.parse_args()
     K.reset(); load_props(); mod=importlib.import_module('modules.'+a.name); m=mod.build(); assert m.name==a.name
     sc=bpy.context.scene; sc.render.engine='CYCLES'; c=sc.cycles; sc.render.threads_mode='FIXED' if a.threads else 'AUTO'; 
     if a.threads: sc.render.threads=a.threads
@@ -124,6 +125,7 @@ def main():
         return
     res=a.res or m.lm; spp=a.spp
     if a.draft: res,spp=res//2,24
+    if a.fast: res,spp=384,8
     MD.lightmap_uv(shell,res); log('light map UVs')
     allobj=[shell]+([detail] if detail else [])+props; bvh,V,F=scene_bvh(allobj)
     meta=dict(name=m.name,axis=m.axis,half=list(m.half),height=m.height,anchors=m.anchors,extra={k:v for k,v in m.extra.items() if k not in('views',)}); arr={}
@@ -143,7 +145,7 @@ def main():
     if m.glass: g=K.join(m.glass,'GLASS'); add_mesh_glass(g,arr,meta)
     names=sorted({p['prop'] for p in m.placed}); meta['props']=names; meta['place']=[[names.index(p['prop']),round(p['loc'][0],4),round(p['loc'][2],4),round(-p['loc'][1],4),round(math.radians(p['rot']),4),round(p['scale'],3),p['group']] for p in m.placed]
     log('geometry packed; verts',{k:meta[k]['verts'] for k in('shell','detail') if k in meta})
-    solid=[o for o in props if o.name.split('.')[0][2:] in R.PROPS and R.PROPS[o.name.split('.')[0][2:]]['solid'] and o.get('group',0)==0]
+    solid=[o for o in props if PL.solid(o['prop']) and o.get('group',0)==0]
     _,V2,F2=scene_bvh([shell]+([detail] if detail else [])+solid); w_=walkability(V2,F2,m); arr['walk']=w_.reshape(-1,2); meta['walk']=dict(w=w_.shape[1],h=w_.shape[0],cell=.1); log('walk field',w_.shape)
     meta['lights']=[[round(d['loc'][0],2),round(d['loc'][2],2),round(-d['loc'][1],2),d['group']] for d in m.lights if d['group'] in('own','flick')]
     # ---- light
@@ -175,7 +177,7 @@ def main():
                     e=MT.TABLE[name]['emit']
                     if e and e[4]==g: b_=mt.node_tree.nodes['Principled BSDF']; b_.inputs['Emission Color'].default_value=tuple([1.0 if i==ch else 0.0 for i in range(3)]+[1]); b_.inputs['Emission Strength'].default_value=e[3]
         if not any(not o.hide_render for o in lights) and not (emit): return np.zeros((size,size,3),np.float32),np.zeros((len(PV),3),np.float32)
-        probes.hide_render=True; img=bpy.data.images.new('LM_'+tag,size,size,alpha=False,float_buffer=True); im=bake_image(shell,img,n); bpy.data.images.remove(img); probes.hide_render=False; pv=bake_verts(probes,max(96,n)); probes.hide_render=True; im=denoise(fill_holes(im)); log('bake',tag,'mean %.3f max %.2f'%(im.mean(),im.max())); return im,pv
+        probes.hide_render=True; img=bpy.data.images.new('LM_'+tag,size,size,alpha=False,float_buffer=True); im=bake_image(shell,img,n); bpy.data.images.remove(img); probes.hide_render=False; pv=bake_verts(probes,32 if a.fast else max(96,n)); probes.hide_render=True; im=denoise(fill_holes(im)); log('bake',tag,'mean %.3f max %.2f'%(im.mean(),im.max())); return im,pv
     A,pa=run('own',{'own':None},(),False,res,spp); B,pb=run('accent',{'accent':None},('accent',),False,res,spp)
     C,pc=run('spill',{'left':0,'right':1,'flick':2},{},True,res//2,spp); D,pd=run('special',{'special':0,'flash':1},{'special':0},True,res//2,spp)
     from PIL import Image

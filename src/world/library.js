@@ -129,6 +129,8 @@ export class Library {
     const [pack, A, B, M] = await Promise.all([this.getAsset(`mod/${name}.tpk`).then(readTpak), decodeImage(this.getAsset, `mod/${name}_a.webp`), decodeImage(this.getAsset, `mod/${name}_b.webp`), decodeImage(this.getAsset, `mod/${name}_m.jpg`)]);
     const def = new ModuleDef(this, name, pack, [A, B, M]); this.modules.set(name, def); return def;
   }
+  /** Environment uniforms of whichever module is loaded: a safe default until an object knows its room. */
+  anyEnv() { return this.modules.values().next().value.envU; }
   dispose() { for (const m of this.modules.values()) m.dispose(); }
 }
 

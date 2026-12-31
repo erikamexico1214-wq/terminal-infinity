@@ -10,6 +10,8 @@ const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 53.7), innerWidth / in
 const view = window.view = (ex, ey, ez, tx, ty, tz) => { cam.position.set(ex, ey, ez); cam.lookAt(tx, ty, tz); cam.updateMatrixWorld(); pipe.cut(); };
 view(-11.4, 1.62, -.5, 12, 1.75, .2); shared.uHaze.value.set(.05, .055, .052);
 pipe.setQuality(q.get('q') || 'high'); pipe.resize(innerWidth, innerHeight, 1);
+// show('hub', [x,y,z], [x,y,z]): stand inside the nearest cell of that type, in the module's own three.js coordinates
+window.show = (name, eye, at, n = 16) => { const p = world.locate(name, 0, 0) || [0, 0]; view(p[0] * 24, 1.6, p[1] * 24, p[0] * 24 + 1, 1.6, p[1] * 24); world.update(cam.position, 0); const c = world.cells.get((p[0] + 512) * 1024 + p[1] + 512), a = world.toWorld(c, eye[0], eye[2], []), b = world.toWorld(c, at[0], at[2], []); view(a[0], eye[1], a[1], b[0], at[1], b[1]); return step(n); };
 window.step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { t += dt; shared.uTime.value = t; world.update(cam.position, dt); cc.set(cam.position.x, 0, cam.position.z); pipe.render(scene, cam, dt, { clear, contactCenter: cc }); } return renderer.info.render; };
-Object.assign(window, { pipe, lib, world, shared, cam, renderer, scene, THREE }); step(1); mark('first frame'); step(+(q.get('n') || 12)); mark('settled'); console.warn(JSON.stringify(log), JSON.stringify(renderer.info.render), JSON.stringify(lib.modules.get(names[0]).tris)); window.__ready = true;
+Object.assign(window, { pipe, clear, lib, world, shared, cam, renderer, scene, THREE }); step(1); mark('first frame'); step(+(q.get('n') || 12)); mark('settled'); console.warn(JSON.stringify(log), JSON.stringify(renderer.info.render), JSON.stringify(lib.modules.get(names[0]).tris)); window.__ready = true;
 </script></body></html>

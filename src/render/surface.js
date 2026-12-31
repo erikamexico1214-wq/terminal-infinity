@@ -52,7 +52,7 @@ out vec2 vLm;
 out vec3 vLight; out float vAo;
 #endif
 #ifdef DYNAMIC
-in float ao; out float vAo; uniform vec3 uCellPos; uniform vec2 uAxis;
+in float ao; out float vAo; uniform vec3 uCellPos; uniform vec2 uAxis; uniform vec2 uUvOff;
 #endif
 ${CELL_GLSL}
 void main() {
@@ -77,7 +77,7 @@ void main() {
   vAo = vl2.w;
 #endif
 #ifdef DYNAMIC
-  vAo = ao;
+  vAo = ao; vUv += uUvOff;                                                               // conveyor belts and handrails scroll their texture
 #endif
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;

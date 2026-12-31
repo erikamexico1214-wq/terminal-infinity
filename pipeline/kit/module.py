@@ -11,7 +11,7 @@ Module axes in Blender: x along the concourse, y across it, z up. (three.js z = 
 import bpy, math, sys, os, importlib
 import numpy as np
 from mathutils import Vector, Matrix, Euler
-from . import core as K, materials as MT, registry as R
+from . import core as K, materials as MT, registry as R, proplib as PL
 
 class Module:
     def __init__(self, name, lm=1024, half=(12.0,12.0), height=5.2, axis='pier'):
@@ -29,7 +29,7 @@ class Module:
         return o
     def put(self, prop, loc, rot=0.0, group=0, scale=1.0, tint=None):
         """Place a library prop. rot = degrees around z. group 0 = always there; 1,2,3 = optional dressing the runtime toggles per cell."""
-        if prop not in R.PROPS:
+        if not PL.has(prop):
             if os.environ.get('STRICT_PROPS'): raise KeyError(f'prop "{prop}" is not registered')
             print('WARNING: prop not registered yet, skipped:',prop); return None
         self.placed.append(dict(prop=prop,loc=tuple(map(float,loc)),rot=float(rot),group=int(group),scale=float(scale),tint=tint)); return self.placed[-1]
@@ -57,10 +57,9 @@ def instantiate(m):
     """Real mesh copies of all placed props (joined per prop build, cached), for baking and collision."""
     cache={}; out=[]
     for pl in m.placed:
-        if pl['prop'] not in cache:
-            src=R.PROPS[pl['prop']]['fn'](); src.hide_render=True; src.name='SRC_'+pl['prop']; cache[pl['prop']]=src
+        if pl['prop'] not in cache: cache[pl['prop']]=PL.mesh(pl['prop'])
         o=bpy.data.objects.new('P_'+pl['prop'],cache[pl['prop']].data); bpy.context.scene.collection.objects.link(o)
-        o.matrix_world=Matrix.Translation(pl['loc'])@Euler((0,0,math.radians(pl['rot']))).to_matrix().to_4x4()@Matrix.Scale(pl['scale'],4); o['group']=pl['group']; out.append(o)
+        o.matrix_world=Matrix.Translation(pl['loc'])@Euler((0,0,math.radians(pl['rot']))).to_matrix().to_4x4()@Matrix.Scale(pl['scale'],4); o['group']=pl['group']; o['prop']=pl['prop']; out.append(o)
     for s in cache.values(): bpy.data.objects.remove(s)
     return out
 
