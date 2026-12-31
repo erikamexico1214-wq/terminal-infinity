@@ -62,6 +62,12 @@ def sheet(us, vs, fn, mat, back='paper', uv=None, sharp=80, t=.0004):
     if back not in ('decal', 'decal_emit'): K.uv_box(b)         # an atlas back keeps the artwork's UVs
     return K.join([a, b])
 
+def slim(o, ratio, sharp=100):
+    """Fewer triangles for cloth: edge collapse spends them where the folds are instead of evenly along a grid. Open edges
+    stay exactly as they are, so that whatever is sewn to them still fits."""
+    bm = K.bmesh.new(); bm.from_mesh(o.data); inner = [v.index for v in bm.verts if not v.is_boundary]; bm.free(); o.vertex_groups.new(name='inner').add(inner, 1, 'REPLACE')
+    m = o.modifiers.new('slim', 'DECIMATE'); m.ratio = ratio; m.use_collapse_triangulate = True; m.vertex_group = 'inner'; K.apply(o); o.vertex_groups.clear(); return K.shade(o, sharp)
+
 def outward(o, sharp=None):
     bm = K.bmesh.new(); bm.from_mesh(o.data); K.bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free(); o.data.update()
     return K.shade(o, sharp) if sharp else o
@@ -795,7 +801,7 @@ def headphones():
     out.append(strap(pad, [(-x, -(y-.012), 0) for x, y, z in pad], .022, .006, 'leather_black', sharp=70))
     for s in (-1, 1):
         shell = K.lathe([(.0375, .001), (.0385, .006), (.0370, .014), (.028, .0195), (0, .021)], 'plastic_black', 12, sharp=60); cush = K.lathe([(.0385, .001), (.0395, -.007), (.0365, -.0150), (.029, -.0160), (.022, -.006)], 'leather_black', 12, sharp=80); cush.data.flip_normals()
-        ring = K.lathe([(.0398, .0015), (.0402, .0060), (.0383, .0072)], 'alu', 12); mesh = K.cyl(.0225, .001, (0, 0, -.0070), 'fabric_black', 8)
+        ring = K.lathe([(.0398, .0015), (.0402, .0062)], 'alu', 12); mesh = K.lathe([(0, -.0068), (.0225, -.0066)], 'fabric_black', 8)
         cup = K.xform(K.join([shell, cush, ring, mesh]), (s*.066, -.026, hz+.0005), (0, s*90, s*9)); out.append(cup); out.append(strap([(s*.0725, -.016, hz), (s*.083, -.018, hz), (s*.0895, -.026, hz)], (s*.6, .8, 0), .014, .0035, 'alu', sharp=50))
     C = [(-.088, -.050, .022), (-.098, -.075, .0025), (-.060, -.125, .0022), (.030, -.105, .0022), (.080, -.145, .0022), (.030, -.190, .0022), (-.040, -.170, .0022), (-.075, -.200, .0022)]; out.append(K.tube(C, .0014, 'rubber_black', 3, corner=.05, cseg=3)); out.append(K.cyl(.0032, .024, (-.075, -.200, .0032), 'plastic_black', 6, rot=(90, 0, -28))); return K.join(out)
 
@@ -860,7 +866,7 @@ def umbrella_folded():
         for i in range(n): a = 2*math.pi*i/n-tw*2.6; q = r*(1.0 if i % 2 == 0 else .70); ring.append((x, q*math.cos(a), q*math.sin(a)+.0285))
         rings.append(ring)
     cloth = loft(rings, 'fabric_black', sharp=75); shaft = K.tube([(-.42, 0, .0285), (-.29, 0, .0285)], .0050, 'steel_dark', 7, caps=False); tip = K.xform(K.lathe([(.0065, 0), (.0062, .038), (.0040, .072), (.0030, .078), (0, .079)], 'steel', 8), (.333, 0, .0285), (0, 90, 0))
-    hook = lengthways(K.tube([(-.395, 0, .0285), (-.500, 0, .0285), (-.548, .010, .0285), (-.560, .048, .0285), (-.535, .082, .0285), (-.490, .078, .0285)], .0105, 'wood_walnut', 8, corner=.032, cseg=3)); ferr = K.xform(K.lathe([(.0110, 0), (.0118, .002), (.0118, .017)], 'brass', 9), (-.412, 0, .0285), (0, 90, 0))
+    hook = lengthways(K.tube([(-.395, 0, .0285), (-.500, 0, .0285), (-.548, .010, .0285), (-.560, .048, .0285), (-.535, .082, .0285), (-.490, .078, .0285)], .0105, 'wood_walnut', 7, corner=.032, cseg=2)); ferr = K.xform(K.lathe([(.0110, 0), (.0118, .002), (.0118, .017)], 'brass', 9), (-.412, 0, .0285), (0, 90, 0))
     band = K.xform(K.lathe([(.0250, -.008), (.0285, -.006), (.0285, .006), (.0250, .008)], 'fabric_black', 12), (-.13, 0, .0285), (0, 90, 0)); return K.join([cloth, shaft, tip, hook, ferr, band, K.cyl(.005, .003, (-.13, -.0280, .0320), 'chrome', 8, rot=(90, 0, 0))])
 
 @prop('toy_plane', lod=.5, ao=.12, solid=False)
@@ -871,8 +877,8 @@ def toy_plane():
     for s in (-1, 1): out.append(patch([-.066, -.010, .040], [0, 30], lambda u, v: (s*(q := dict(((-.066, .0137), (-.010, .0140), (.040, .0132)))[u])*math.cos(math.radians(v)), u, .0006*(u > 0)+q*1.04*math.sin(math.radians(v))), 'decal', art('toywin'), flip=s < 0, sharp=80))          # window band on the upper side facet
     wing = [(.006, -.022), (.034, -.006), (.098, .030), (.098, .040), (.034, .018), (.006, .022)]; tail = [(.003, .066), (.036, .084), (.036, .092), (.003, .086)]
     for s in (-1, 1):
-        for P, t, z, up in ((wing, .0034, -.006, 7), (tail, .0022, .006, 5)): Q = [(s*x, y) for x, y in P]; o = K.extrude(Q, t, 'alu' if P is wing else 'paint_white', bev=.0008); out.append(K.xform(o, (0, 0, z), (0, -s*up, 0)))
-        out += [K.lathe([(.0038, -.008), (.0056, -.010), (.0058, .005), (.0028, .013), (0, .0125)], 'paint_red', 8, (s*.036, -.004, -.0120), (90, 0, 0)), K.box((.002, .014, .005), (s*.036, .002, -.0062), 'alu')]
+        for P, t, z, up in ((wing, .0034, -.006, 7), (tail, .0022, .006, 5)): Q = [(s*x, y) for x, y in P]; o = K.extrude(Q, t, 'alu' if P is wing else 'paint_white', bev=.0008*(P is wing)); out.append(K.xform(o, (0, 0, z), (0, -s*up, 0)))
+        out += [K.lathe([(0, -.0075), (.0038, -.008), (.0056, -.010), (.0058, .005), (.0028, .013), (0, .0125)], 'paint_red', 7, (s*.036, -.004, -.0120), (90, 0, 0)), K.box((.002, .014, .005), (s*.036, .002, -.0062), 'alu')]
     fin = profile_yz([(.062, .006), (.082, .040), (.093, .040), (.090, .008)], .0024, 'paint_red', 0, .0007); out += [fin, K.box((.0142, .006, .0052), (0, -.0835, .0060), 'screen_black', .001, rot=(28, 0, 0))]
     return rest(K.xform(K.join(out), rot=(1.5, 5.5, 22)))
 
@@ -880,7 +886,7 @@ def toy_plane():
 def glasses():
     """Reading glasses standing open on their rims, lenses towards -Y."""
     out = []; O = [(.0252, .0095), (.0245, -.0040), (.0185, -.0155), (.0050, -.0200), (-.0110, -.0180), (-.0205, -.0090), (-.0240, .0040), (-.0215, .0145), (-.0100, .0187), (.0050, .0190), (.0195, .0168)]          # panto shape, outer side at +x
-    L = [(p.x, p.y) for p in _curve([(*q, 0) for q in O+O[:1]], 20, .012)[:-1]]
+    L = [(p.x, p.y) for p in _curve([(*q, 0) for q in O+O[:1]], 16, .012)[:-1]]
     for s in (-1, 1):
         R = [Vector((s*(.0335+x), .0010+.0022*(x/.025)**2, y+.0216)) for x, y in L]; out.append(K.tube(R, .0021, 'plastic_black', 4, closed=True)); f = list(range(len(L))); q = K.from_data(R, [f if s > 0 else f[::-1]], 'glass_clear', None, smooth=False)
         if q.data.polygons[0].normal.y > 0: q.data.flip_normals()
@@ -1029,6 +1035,7 @@ def coat_on_seat():
         return o, G
     B, nu, nv = C['back']; o, G0 = cloth(B, nu, nv, lining); back = o
     F, mu, _ = C['front']; panels = [cloth(F, mu, nv, wool, k*mu*nv) for k in (0, 1)]
+    for o, G in panels: slim(o, .64, 180)
     # turned edge down each front: a rolled strip that gives the wool its thickness, then the facing that disappears inside
     def at(k, w, b):                                            # point and normal on front k, w metres in from its open edge, b metres below the neck
         G = panels[k][1]; j = max(0, min(nv-2, next((i for i in range(1, nv) if rows[i] >= b-1e-9), nv-1)-1)); f = (b-rows[j])/(rows[j+1]-rows[j]); s = -1 if k == 0 else 1; t = max(0, min(1, 1-w/(wide(b, s)+.012)))*(mu-1); i = min(mu-2, int(t)); g = t-i
@@ -1046,7 +1053,7 @@ def coat_on_seat():
         def flap(u, v): a, b, h = lerp(.075, .195, u), .655+[0, .006, .055, .058][int(v)]+.012*u, [.001, .0065, .0055, .0005][int(v)]; p, n = at(k, a if k == 0 else a*.92, b); return p+n*h
         q = patch(3, range(4), flap, wool, sharp=60); q.data.flip_normals() if sum(f.normal.dot(UP) for f in q.data.polygons) < 0 else None; out.append(q)
     for b in (.425, .535, .645):                                 # buttons on the wearer's right front
-        p, n = at(0, .030, b); q = K.lathe([(.0128, 0), (.0122, .0038), (0, .0030)], 'plastic_black', 9, sharp=60); q.data.transform(Matrix.Translation(p+n*.001) @ Vector((0, 0, 1)).rotation_difference(n).to_matrix().to_4x4()); out.append(q)
+        p, n = at(0, .030, b); q = K.lathe([(.0128, 0), (.0122, .0038), (0, .0030)], 'plastic_black', 7, sharp=60); q.data.transform(Matrix.Translation(p+n*.001) @ Vector((0, 0, 1)).rotation_difference(n).to_matrix().to_4x4()); out.append(q)
     # collar: stands behind the neck, folds over and falls on the shoulders
     def edge(k, w, b, h): p, n = at(k, w, b); return p+n*h
     c0 = lambda k, s: [[edge(k, .004, .085, .004), edge(k, .010, .085, .0165), edge(k, .050, .088, .0150), edge(k, .092, .088, .0125), edge(k, .094, .088, .002)], [edge(k, .002, .020, .006), edge(k, .004, .012, .0260), edge(k, .045, .020, .0230), edge(k, .088, .042, .0145), edge(k, .088, .044, .004)]]
@@ -1058,9 +1065,12 @@ def coat_on_seat():
     # sleeves, each closed inside the cuff
     S, ru, rv, r_at = C['sleeve']
     for k in (0, 1):
-        o, G = cloth(S, ru, rv, wool, k*ru*rv, True); out.append(o); c = sum(G[-1], Vector())/ru; c1 = sum(G[-2], Vector())/ru; d = c1-c; well = loft([[c+(p-c)*1.0 for p in G[-1]], [c+(p-c)*.93-d*.06 for p in G[-1]], [c+(p-c)*.84+d*.05 for p in G[-1]], [c1+(p-c)*.70+d*.5 for p in G[-1]]], lining, caps=(0, 1), sharp=100); well.data.flip_normals() if well.data.polygons[-1].normal.dot(d) > 0 else None; K.set_mat(well, wool, range(ru)); out.append(well)          # one looks into it
+        o, G = cloth(S, ru, rv, wool, k*ru*rv, True); out.append(slim(o, .70, 180)); c = sum(G[-1], Vector())/ru; c1 = sum(G[-2], Vector())/ru; d = c1-c; well = loft([[c+(p-c)*1.0 for p in G[-1]], [c+(p-c)*.93-d*.06 for p in G[-1]], [c+(p-c)*.84+d*.05 for p in G[-1]], [c1+(p-c)*.70+d*.5 for p in G[-1]]], lining, caps=(0, 1), sharp=100); well.data.flip_normals() if well.data.polygons[-1].normal.dot(d) > 0 else None; K.set_mat(well, wool, range(ru)); out.append(well)          # one looks into it
     keep(back, lambda c: abs(c.x-.02) < .12 or c.z > .80); nape = K.copy(back); nape.data.flip_normals(); keep(nape, lambda c: c.z > .77); K.xform(nape, (0, .003, -.003)); K.set_mat(nape, wool); out += [back, nape]+[p[0] for p in panels]
-    for o, G in panels: q = K.copy(o); q.data.flip_normals(); K.set_mat(q, lining); out.append(keep(q, lambda c: c.z > .815))          # what shows of the inside over the top of the seat back
+    for o, G in panels:                                         # what shows of the inside over the top of the seat back
+        q = keep(K.copy(o), lambda c: c.z > .815); N = [v.normal.copy() for v in q.data.vertices]; K.set_mat(q, lining)
+        for v, n in zip(q.data.vertices, N): v.co -= n*.0025
+        q.data.flip_normals(); out.append(q)
     return K.join(out)
 
 def _curve(points, n, bends=0):
@@ -1080,16 +1090,18 @@ def _curve(points, n, bends=0):
 
 @prop('scarf_drop', lod=.5, ao=.15, solid=False)
 def scarf_drop():
-    """Red wool scarf lying where it slid off somebody's shoulders, .70 x .45 m."""
-    C = _curve([(-.335, .120, 0), (-.215, .175, 0), (-.075, .150, 0), (.040, .045, 0), (.030, -.095, 0), (-.085, -.150, 0), (-.165, -.060, 0), (-.095, .075, 0), (.045, .165, 0), (.180, .150, 0), (.270, .045, 0), (.262, -.095, 0), (.330, -.190, 0)], 36, .10); n = len(C); rings = []; nz = lambda t, k: noise.noise(Vector((t*11, k*3.1, 2.7)))
-    for i, c in enumerate(C):                                   # flat on the floor, two or three ridges that wander along the length on top
-        t = i/(n-1); d = (C[min(i+1, n-1)]-C[max(i-1, 0)]).normalized(); s = Vector((-d.y, d.x, 0)); end = 1-smooth(t/.07)+smooth((t-.93)/.07); w = .118+.045*nz(t, 1)+.022*end; h = lerp(.031+.020*nz(t, 2), .010, end); over = .026*smooth((t-.545)/.06)*(1-smooth((t-.70)/.07)); q = []
-        for x, z in ((-.48, .0), (.48, .0), (.50, .22), (.37+.10*nz(t, 6), .78+.45*nz(t, 3)), (.21+.10*nz(t, 6), .30+.25*nz(t, 8)), (.03+.13*nz(t, 4), 1.0+.3*nz(t*1.7, 5)), (-.15+.10*nz(t, 7), .28+.25*nz(t, 9)), (-.33+.10*nz(t, 7), .85+.45*nz(t, 10)), (-.50, .20)): q.append(c+s*(x*w)+Vector((0, 0, .0012+over+h*max(0, z))))
+    """Red wool scarf lying where it slid off somebody's shoulders, .72 x .45 m. Folded lengthways into two flat layers: the
+    edge of the upper one wanders along it, and that line is what makes it cloth and not a hose."""
+    C = _curve([(-.335, .120, 0), (-.215, .175, 0), (-.075, .150, 0), (.040, .045, 0), (.030, -.095, 0), (-.085, -.150, 0), (-.165, -.060, 0), (-.095, .075, 0), (.045, .165, 0), (.180, .150, 0), (.270, .045, 0), (.262, -.095, 0), (.330, -.190, 0)], 35, .13); n = len(C); rings = []; nz = lambda t, k: noise.noise(Vector((t*13, k*3.1, 2.7)))
+    for i, c in enumerate(C):
+        t = i/(n-1); d = (C[min(i+1, n-1)]-C[max(i-1, 0)]).normalized(); s = Vector((-d.y, d.x, 0)); end = 1-smooth(t/.10)+smooth((t-.90)/.10); w = .138+.050*nz(t, 1)+.030*end; h = lerp(.0215+.012*nz(t*1.6, 2), .0085, end)
+        over = .021*smooth((t-.535)/.07)*(1-smooth((t-.69)/.08)); f = lerp(.10+.42*nz(t*.8, 6), .30, end); e0, e1 = .07*nz(t*1.7, 8)*(1-end), .07*nz(t*1.5, 9)*(1-end); q = []          # over: where it crosses itself; f: the edge of the upper layer
+        for x, z in ((-.500+e0, 0), (-.500+e0, .46), (-.40, .84+.35*nz(t*2, 3)), (lerp(-.41, f, .55), .64+.60*nz(t*2.3, 4)), (f, .94+.30*nz(t*2, 5)), (f-.012, .36), (lerp(f, .47, .70), .44+.50*nz(t*2.4, 7)), (.495+e1, .28), (.500+e1, 0)): q.append(c+s*(x*w)+Vector((0, 0, .0008+(over+h*max(.12, z) if z else 0))))
         rings.append(q)
-    out = [loft(rings, 'fabric_red', sharp=100)]; rng = random.Random(3)
+    out = [patch(range(9), range(n), lambda u, v: rings[int(v)][int(u)], 'fabric_red', sharp=66)]; out[0].data.flip_normals() if sum(f.normal.z for f in out[0].data.polygons) < 0 else None; rng = random.Random(3)
     for e, c in ((0, C[0]), (-1, C[-1])):                        # knotted fringe
-        d = (C[e]-C[1 if e == 0 else -2]).normalized(); s = Vector((-d.y, d.x, 0)); w = .125
-        for k in range(9): a = c+s*w*((k+.5)/9-.5)+Vector((0, 0, .009)); b = a+(d+s*rng.uniform(-.35, .35)).normalized()*rng.uniform(.035, .050)-Vector((0, 0, .0078)); p = s*.0045; out.append(K.from_data([a-p, a+p, b+p*.7, b-p*.7], [[0, 1, 2, 3], [3, 2, 1, 0]], 'fabric_red', None, 'fringe', smooth=False))
+        d = (C[e]-C[1 if e == 0 else -2]).normalized(); s = Vector((-d.y, d.x, 0)); w = .155
+        for k in range(9): a = c+s*w*((k+.5)/9-.5)+Vector((0, 0, .0062)); b = a+(d+s*rng.uniform(-.35, .35)).normalized()*rng.uniform(.035, .050)-Vector((0, 0, .0050)); p = s*.0045; out.append(K.from_data([a-p, a+p, b+p*.7, b-p*.7], [[0, 1, 2, 3], [3, 2, 1, 0]], 'fabric_red', None, 'fringe', smooth=False))
     return K.join(out)
 
 # ================================================================== left on a seat
@@ -1215,14 +1227,14 @@ def speaker_ceiling():
 @prop('sprinkler', lod=1, ao=.06, ground=False, solid=False)
 def sprinkler():
     """Pendent sprinkler: chrome rose, frame arms, red bulb, toothed deflector."""
-    rose = K.lathe([(.0082, -.0108), (.016, -.0085), (.033, -.0030), (.0355, 0)], 'chrome', 12, sharp=60); body = K.lathe([(0, -.0220), (.0085, -.0220), (.0085, -.0105)], 'chrome', 6)
+    rose = K.lathe([(.0082, -.0108), (.016, -.0085), (.0355, 0)], 'chrome', 12, sharp=60); body = K.lathe([(0, -.0220), (.0085, -.0220), (.0085, -.0105)], 'chrome', 6)
     arms = [K.tube([(s*.0070, 0, -.0215), (s*.0125, 0, -.0330), (s*.0020, 0, -.0490)], .0019, 'chrome', 4, caps=False) for s in (-1, 1)]; bulb = K.tube([(0, 0, -.0220), (0, 0, -.0460)], .0021, 'glass_rose', 5, caps=False)
     T = [((.0155 if i % 2 else .0118)*math.cos(math.pi*i/8), (.0155 if i % 2 else .0118)*math.sin(math.pi*i/8)) for i in range(16)]; defl = K.extrude(T, .0010, 'chrome', (0, 0, -.0510)); return K.join([rose, body, *arms, bulb, defl])
 
 @prop('smoke_detector', lod=1, ao=.08, ground=False, solid=False)
 def smoke_detector():
     """Optical smoke detector, 104 mm, status light on."""
-    b = K.lathe([(0, -.0480), (.022, -.0475), (.030, -.0440), (.034, -.0400)], 'plastic_white', 14, sharp=35); v = K.lathe([(.032, -.0400), (.032, -.0290)], 'void_black', 14); c = K.lathe([(.0315, -.0288), (.036, -.0290), (.0480, -.0230), (.0520, -.0120), (.0520, 0)], 'plastic_white', 14, sharp=50)
+    b = K.lathe([(0, -.0480), (.027, -.0462), (.034, -.0400)], 'plastic_white', 12, sharp=35); v = K.lathe([(.032, -.0400), (.032, -.0290)], 'void_black', 12); c = K.lathe([(.0315, -.0289), (.0460, -.0245), (.0520, -.0120), (.0520, 0)], 'plastic_white', 12, sharp=50)
     f = [K.box((.0015, .0060, .0110), (.0335*math.cos(a), .0335*math.sin(a), -.0345), 'plastic_white', rot=(0, 0, math.degrees(a)-90)) for a in [math.pi*(k+.5)/2 for k in range(4)]]; return K.join([b, v, c, *f, K.box((.0030, .0030, .0016), (.020, -.026, -.0452), 'em_red')])
 
 @prop('exit_box', lod=1, ao=.1, ground=False, solid=False)
@@ -1247,14 +1259,14 @@ def vent_diffuser():
 def fire_ext():
     """Foam extinguisher on a floor stand with its sign, 1.38 m tall. Origin at the back edge, so y = 0 can touch a wall."""
     r = .078; y = -.03; z = .055
-    body = K.lathe([(r, z+.030), (r, z+.405), (r*.93, z+.440), (r*.70, z+.468), (.026, z+.487), (.021, z+.502)], 'paint_red', 20, (0, y, 0), sharp=60); out = [body]
-    out += [K.lathe([(r-.004, z), (r+.0030, z+.004), (r+.0030, z+.030), (r+.0002, z+.034)], 'plastic_black', 20, (0, y, 0)), wrap(art('extlabel'), r+.0007, z+.165, z+.348, -56, 56, 8, loc=(0, y, 0))]
+    body = K.lathe([(r, z+.030), (r, z+.405), (r*.93, z+.440), (r*.70, z+.468), (.026, z+.487), (.021, z+.502)], 'paint_red', 18, (0, y, 0), sharp=60); out = [body]
+    out += [K.lathe([(r-.004, z), (r+.0030, z+.004), (r+.0030, z+.030), (r+.0002, z+.034)], 'plastic_black', 18, (0, y, 0)), wrap(art('extlabel'), r+.0007, z+.165, z+.348, -56, 56, 8, loc=(0, y, 0))]
     out += [K.cyl(.0165, .046, (0, y, z+.500), 'chrome', 10), K.xform(K.cyl(.0135, .010, (0, 0, 0), 'chrome', 10, caps=False), (0, y-.016, z+.520), (90, 0, 0)), K.xform(sticker('gauge', circle(.0130, 10)), (0, y-.0264, z+.520))]                 # valve and gauge
     grip = [(-.004, .543), (.052, .556), (.102, .541), (.104, .549), (.056, .568), (-.006, .557)]; lever = [(-.004, .566), (.050, .592), (.106, .590), (.107, .597), (.048, .603), (-.006, .580)]
     for P, w in ((grip, .020), (lever, .016)): o = profile_yz([(a, z+b-.012) for a, b in P], w, 'plastic_black' if P is lever else 'steel', 0, .0015); out.append(K.xform(o, (0, y, 0), (0, 0, 128)))
     out.append(K.tube([(.010*math.cos(a)-.012, y-.022, z+.556+.010*math.sin(a)) for a in [math.pi/3*k for k in range(6)]], .0016, 'steel', 3, closed=True)); out.append(K.box((.010, .002, .018), (-.012, y-.024, z+.536), 'plastic_yellow'))
-    out.append(K.tube([(-.012, y, z+.518), (-.062, y-.010, z+.512), (-.106, y-.016, z+.430), (-.098, y-.018, z+.240), (-.090, y-.020, z+.150)], .0082, 'rubber_black', 6, corner=.075, cseg=4)); out.append(K.lathe([(.0105, 0), (.0110, .040), (.0085, .060)], 'plastic_black', 8, (-.0885, y-.0205, z+.095), (0, -3, 0)))
-    out += [puck((.32, .30, .05, 3), [(0, 0), (.004, .012)], 'paint_dark', caps=(0, 1), loc=(0, .015, 0)), K.cyl(.014, 1.20, (0, .100, .010), 'steel', 12, caps=False), K.box((.13, .11, .012), (0, y, .050), 'steel', .003), K.tube([(0, .100, .040), (0, y, .040)], .010, 'steel', 6)]
+    out.append(K.tube([(-.012, y, z+.518), (-.062, y-.010, z+.512), (-.106, y-.016, z+.430), (-.098, y-.018, z+.240), (-.090, y-.020, z+.150)], .0082, 'rubber_black', 6, corner=.075, cseg=3)); out.append(K.lathe([(.0105, 0), (.0110, .040), (.0085, .060)], 'plastic_black', 8, (-.0885, y-.0205, z+.095), (0, -3, 0)))
+    out += [puck((.32, .30, .05, 3), [(0, 0), (.004, .012)], 'paint_dark', caps=(0, 1), loc=(0, .015, 0)), K.cyl(.014, 1.20, (0, .100, .010), 'steel', 8, caps=False), K.box((.13, .11, .012), (0, y, .050), 'steel', .003), K.tube([(0, .100, .040), (0, y, .040)], .010, 'steel', 6)]
     out.append(girdle(r*2+.004, r*2+.004, r+.002, .014, .003, 'steel', 3, plane='xy', at=z+.375, centre=(0, y))); out += [K.box((.022, .034, .014), (0, .072, z+.375), 'steel'), plate(K.rrect(.212, .212, .012, 2), .004, 'paint_white', (0, .086, 1.270), (90, 0, 0), .001), label('extsign', .200, .200, (0, .0817, 1.270)), K.cyl(.0155, .010, (0, .100, 1.205), 'plastic_black', 10)]
     return K.xform(K.join(out), (0, -.166, 0))
 

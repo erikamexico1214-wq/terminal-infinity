@@ -1,0 +1,355 @@
+// Behaviour of the sound engine rather than its sound: starting, stopping, surviving without audio, and not leaking.
+//   node tools/audio-life.mjs [minutes of simulated play, default 12]
+// Ends with 1 if anything is not as it should be.
+import { createRequire } from 'node:module';
+import { serve } from './serve.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const minutes = Math.max(4, +(process.argv[2] ?? 12));
+const server = await serve();
+const browser = await chromium.launch({ args: ['--mute-audio'] }); // autoplay is blocked, as for a real visitor
+const page = await browser.newPage();
+const complaints = [];
+page.on('console', m => m.type() === 'error' && complaints.push(m.text()));
+page.on('pageerror', e => complaints.push(e.stack ?? e.message));
+let failed = 0;
+const check = (name, ok, detail = '') => {
+  if (!ok) failed++;
+  console.log(ok ? 'ok  ' : 'FAIL', name, detail);
+};
+
+// --- no AudioContext at all --------------------------------------------------------------------------------------------------
+async function withoutSound() {
+  const got = await page.evaluate(async () => {
+    const { AudioContext } = window;
+    window.AudioContext = window.webkitAudioContext = undefined;
+    const e = new bench.AudioEngine({ getAsset: () => Promise.reject(new Error('offline')) }), captions = [];
+    e.on('caption', c => captions.push(c.text));
+    const unlocked = await e.unlock(), pos = { x: 0, y: 1, z: 0 };
+    e.loop('m', 'machine', { pos }).set({ gain: 0.5 });
+    const said = e.announce({ stage: 2 }), marks = e.play('insert', { id: 1 });
+    e.footstep({ surface: 'metal' });
+    e.npcStep(pos);
+    const state = {
+      stage: 2,
+      space: 'hub',
+      machine: { pos, dist: 2, inserted: 1 },
+      tubes: [{ pos, level: 1, failing: true }],
+      crystal: { id: 1, pos, strength: 0.7 },
+    };
+    for (let i = 0; i < 300; i++) e.update(0.1, state);
+    const clocks = [e.beat, e.breath];
+    await e.suspend();
+    await e.resume();
+    e.dispose();
+    e.update(0.1, {});
+    window.AudioContext = AudioContext;
+    return { unlocked, said, marks, captions, clocks };
+  });
+  check('without WebAudio unlock() resolves to false', got.unlocked === false);
+  check('without WebAudio announcements still produce captions', got.captions[0] === got.said.text, got.captions[0]);
+  check('without WebAudio play() still returns its timing', got.marks.bloom === 2.12 && got.marks.duration === 8);
+  check('without WebAudio there is no beat to follow', got.clocks.every(v => v === null));
+}
+
+// --- a real context, unlocked by a real click, with calls made before, during and after -----------------------------------------
+async function lifeCycle() {
+  await page.evaluate(() => {
+    const e = (window.e = new bench.AudioEngine({ getAsset: async path => (await fetch(`../assets/${path}`)).arrayBuffer() }));
+    e.loop('early', 'carousel', { pos: { x: 2, y: 0, z: 0 } });
+    e.play('uiHover');
+    const b = document.createElement('button');
+    b.id = 'go';
+    b.style.cssText = 'position:fixed;inset:0;z-index:9';
+    b.onclick = () => (window.unlocked = Promise.all([e.unlock(), e.unlock()]).then(async both => [...both, await e.unlock()]));
+    document.body.append(b);
+  });
+  await page.click('#go');
+  const got = await page.evaluate(async () => {
+    const results = await unlocked, { ctx } = e, got = { results };
+    const frames = n => {
+      for (let i = 0; i < n; i++) e.update(1 / 60, { space: 'concourse', stage: 0 });
+    };
+    const hide = value => {
+      Object.defineProperty(document, 'hidden', { value, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    let from = ctx.currentTime;
+    frames(5);
+    await bench.sleep(400);
+    frames(5);
+    got.ran = ctx.currentTime - from;
+    got.early = e.loops.get('early').spot !== null;
+
+    await e.suspend();
+    got.paused = ctx.state;
+    from = ctx.currentTime;
+    await bench.sleep(250);
+    got.still = ctx.currentTime - from;
+    await e.resume();
+    got.again = ctx.state;
+
+    const undecided = e.suspend(); // and thinking better of it at once
+    await e.resume();
+    await undecided;
+    got.undecided = ctx.state;
+
+    hide(true);
+    await bench.sleep(300);
+    got.hidden = ctx.state;
+    hide(false);
+    await bench.sleep(300);
+    got.back = ctx.state;
+    e.suspend();
+    hide(true);
+    hide(false);
+    await bench.sleep(300);
+    got.stillPaused = ctx.state;
+    await e.resume();
+
+    await ctx.suspend(); // not by us: a telephone call, the operating system. Meanwhile the player walks on
+    for (let i = 0; i < 100; i++) e.footstep();
+    got.waiting = e.shots;
+    for (let i = 0; i < 25 && ctx.state !== 'running'; i++) {
+      e.update(0.1, {});
+      await bench.sleep(10);
+    }
+    await bench.sleep(100);
+    got.recovered = ctx.state;
+
+    e.dispose();
+    e.dispose();
+    await bench.sleep(50);
+    e.update(0.1, {});
+    e.footstep({});
+    got.closed = ctx.state;
+    got.after = await e.unlock();
+    document.getElementById('go').remove();
+    return got;
+  });
+  check('three calls to unlock(), two of them at once, all succeed', got.results.length === 3 && got.results.every(v => v === true));
+  check('time runs after a click', got.ran > 0.2, `${got.ran.toFixed(2)} s`);
+  check('a loop asked for before the click is heard after it', got.early);
+  check('suspend() stops the clock, resume() starts it', got.paused === 'suspended' && got.still === 0 && got.again === 'running');
+  check('suspend() and resume() at once end up running', got.undecided === 'running');
+  check('a hidden tab falls silent and comes back', got.hidden === 'suspended' && got.back === 'running');
+  check('coming back to a paused game leaves it paused', got.stillPaused === 'suspended');
+  check('a clock that was stopped by somebody else is started again', got.recovered === 'running');
+  check('and what was started in the meantime has not piled up', got.waiting <= 8, `${got.waiting} sounds waiting after 100 steps`);
+  check('dispose() closes the context, twice is fine, later calls are harmless', got.closed === 'closed' && got.after === false);
+}
+
+// --- stopping: a telephone is picked up in mid-ring; a new run begins in the middle of the ending of the last one ----------------
+async function silence() {
+  const got = await page.evaluate(async () => {
+    const pos = { x: 0, y: 1, z: -2 };
+    const most = ({ L, R }, from, to, of) => {
+      let top = 0;
+      for (let i = Math.round(from * 48000); i < to * 48000; i++) top = Math.max(top, of(L, i), of(R, i));
+      return top;
+    };
+    const level = (x, i) => Math.abs(x[i]), jump = (x, i) => Math.abs(x[i] - x[i - 1]);
+    let ring, before, after, pads, parts;
+
+    const phone = await bench.render({
+      seconds: 3, solo: ['tone'],
+      frame(e, s, t, i) {
+        if (i === 6) ring = e.shot('phone', { pos, group: 'tone', wet: 0 });
+        if (i !== 30) return;
+        ring.stop();
+        ring.stop();
+      },
+    });
+    const ending = await bench.render({
+      seconds: 20, solo: ['tone', 'voice'], state: { stage: 5, machine: { pos, dist: 2, inserted: 4 } },
+      frame(e, s, t, i) {
+        if (i === 29) before = e.live;
+        if (i === 30) {
+          e.play('insert', { id: 4 });
+          s.machine.inserted = 5;
+        }
+        if (i === 270) e.play('surge');
+        if (i === 720) {
+          e.play('portalOpen', { pos });
+          e.play('portalEnter');
+        }
+        if (i === 780) {
+          e.reset();
+          s.stage = s.machine.inserted = 0;
+        }
+        if (i === 1140) after = e.live;
+      },
+    });
+    await bench.render({
+      seconds: 11, solo: ['tone'], state: { stage: 2, machine: { pos, dist: 2, inserted: 0 } },
+      frame(e, s, t, i) {
+        const { player } = e.loop('m', 'machine', { pos });
+        if (i === 30) for (const id of [0, 1]) {
+          e.play('insert', { id });
+          s.machine.inserted++;
+        }
+        if (i === 480) pads = player.pads.size;
+        if (i === 500) s.stage = s.machine.inserted = 0;
+        if (i === 600) parts = player.pads.size + player.parts.size;
+      },
+    });
+    return {
+      ringing: most(phone, 0.2, 0.5, level), stopped: most(phone, 0.56, 3, level),
+      usual: most(phone, 0.2, 0.5, jump), cut: most(phone, 0.5, 0.56, jump),
+      loud: most(ending, 12, 13, level), silent: most(ending, 18, 20, level),
+      before, after, pads, parts,
+    };
+  });
+  check('a one-shot can be stopped, without a click', got.ringing > 0.01 && got.stopped < got.ringing * 0.02 && got.cut <= got.usual,
+    `peak ${got.ringing.toFixed(3)} ringing, ${got.stopped.toFixed(5)} after stop()`);
+  check('a new run silences the ending of the last one', got.loud > 0.1 && got.silent < 0.003 && got.after <= got.before + 4,
+    `peak ${got.loud.toFixed(3)} before, ${got.silent.toFixed(5)} after; ${got.before} nodes at the start, ${got.after} after`);
+  check('the Machine forgets the chord of the last run', got.pads === 2 && got.parts <= 2, `${got.pads} notes, then ${got.parts} parts left`);
+}
+
+// --- the picture gets stuck for eight seconds: what was missed must not all come at the end ------------------------------------------
+async function stuck() {
+  const got = await page.evaluate(async () => {
+    const pos = { x: 0, y: 1.5, z: -1.2 }, near = id => ({ crystal: { id, pos, dist: 1, strength: 0.8 } });
+    const peak = ({ L, R }, from, to) => {
+      let top = 0;
+      for (let i = Math.round(from * 48000); i < to * 48000; i++) top = Math.max(top, Math.abs(L[i]), Math.abs(R[i]));
+      return top;
+    };
+    const cases = {
+      heart: { state: near(1) }, bells: { state: near(4) }, breath: { state: { stamina: 0.05 }, solo: ['body'] },
+      machine: { loop: 'machine' }, piano: { loop: 'piano' }, home: { loop: 'home' },
+    };
+    const rise = {};
+    for (const [name, { state, loop, solo = ['tone'] }] of Object.entries(cases)) {
+      const r = await bench.render({
+        seconds: 24, solo, state,
+        frame(e, s, t) {
+          if (loop) e.loop('x', loop, { pos });
+          return t < 10 || t > 18;
+        },
+      });
+      rise[name] = peak(r, 18, 21) / peak(r, 2, 10);
+    }
+    return rise;
+  });
+  check('nothing piles up while the picture is stuck', Object.values(got).every(k => k < 1.35),
+    `loudest moment after it, against before: ${Object.entries(got).map(([name, k]) => `${name} ${k.toFixed(2)}`).join(', ')}`);
+}
+
+// --- pictures can follow the heart of crystal 1 and the breath of crystal 2 --------------------------------------------------------
+async function inTime() {
+  const got = await page.evaluate(async () => {
+    const near = id => ({ seconds: 14, solo: ['tone'], state: { crystal: { id, pos: { x: 0, y: 1.6, z: -1 }, dist: 1, strength: 0.8 } } });
+    const beats = [], swells = [];
+    let last = 99;
+    const heart = await bench.render({
+      ...near(1),
+      frame(e, s, t) {
+        if (e.beat === null) return;
+        if (e.beat < last && t > 2) beats.push(t - e.beat);
+        last = e.beat;
+      },
+    });
+    const reed = await bench.render({
+      ...near(2),
+      frame(e, s, t) {
+        if (e.breath !== null) swells[0] ??= t - e.breath % 6.2;
+      },
+    });
+    const power = (x, from, to) => {
+      let sum = 0;
+      for (let i = Math.round(from * 48000); i < to * 48000; i++) sum += x[i] * x[i];
+      return Math.sqrt(sum / (to - from) / 48000);
+    };
+    return {
+      gaps: beats.slice(1).map((b, i) => b - beats[i]),
+      attack: beats.map(at => power(heart.L, at + 0.01, at + 0.06) / power(heart.L, at - 0.06, at - 0.01)), // loud after, quiet before
+      held: power(reed.L, swells[0] + 6.2 + 1, swells[0] + 6.2 + 2), // breathing in …
+      turn: power(reed.L, swells[0] + 6.2 - 0.1, swells[0] + 6.2 + 0.2), // … and the moment between two breaths
+    };
+  });
+  const apart = got.gaps.slice(0, 5).map(g => g.toFixed(2)).join(' '), rise = Math.min(...got.attack);
+  check('beat tells when the heart strikes', got.gaps.length > 8 && rise > 2.5 && got.gaps.every(g => g > 0.7 && g < 0.85),
+    `${got.gaps.length + 1} beats, ${apart} … s apart, at least ${rise.toFixed(1)} times louder after than before`);
+  check('breath tells when the reed breathes in', got.held > 2 * got.turn, `${(got.held / got.turn).toFixed(1)} times louder in mid-breath`);
+}
+
+// --- many minutes of play in one go: nodes must come and go, announcements must keep their distance ----------------------------------
+async function longPlay() {
+  const got = await page.evaluate(async minutes => {
+    const FPS = 12, nodes = [], events = [], machine = { x: 300, y: 1, z: -2 }, up = { x: 0, y: 1, z: 0 };
+    const spaces = ['concourse', 'hub', 'carpeted', 'bridge', 'tunnel'];
+    const r = await bench.render({
+      seconds: minutes * 60, fps: FPS, seed: 7, state: { machine: { pos: machine, dist: 99, inserted: 0 } },
+      frame(e, s, t, i) {
+        const x = 150 + 150 * Math.sin(t * 0.021), moving = t % 40 < 30, cell = Math.round(x / 6) * 6;
+        s.speed = moving ? 1.8 : 0;
+        s.stamina = 0.6 + 0.4 * Math.cos(t * 0.05);
+        s.space = spaces[Math.floor(t / 37) % 5];
+        s.frozenCrowd = t % 97 > 90 ? 1 : 0;
+        s.machine.dist = Math.abs(machine.x - x);
+        s.tubes = [0, 6, -6].map((d, k) => ({ pos: { x: cell + d, y: 5, z: 2.2 }, level: k === 1 && e.r() < 0.2 ? 0 : 1, failing: k === 1 }));
+        e.setListener({ x, y: 1.62, z: 0 }, { x: 1, y: 0, z: 0 }, up);
+
+        // Every 110 seconds a crystal: found, taken after 80 of them, given to the Machine after 100.
+        const id = Math.floor(t / 110), near = (t % 110) / 80;
+        s.crystal = id < 5 && near < 1 ? { id, pos: { x: x + 40 * (1 - near), y: 1, z: 3 }, dist: 40, strength: near ** 2 } : null;
+        if (id < 5 && i === (id * 110 + 80) * FPS) {
+          e.play('pickup', { id });
+          s.stage = id + 1;
+          events.push(t);
+        }
+        if (id < 5 && i === (id * 110 + 100) * FPS) {
+          e.play('insert', { id });
+          s.machine.inserted = id + 1;
+          events.push(t);
+        }
+
+        if (moving && i % 6 === 0) e.footstep({ speed: 1.8 });
+        if (i % 7 === 0) e.npcStep({ x: x + 5, y: 0, z: 2 });
+        e.loop('m', 'machine', { pos: machine });
+        e.loop('c', 'carousel', { pos: { x: 80, y: 0, z: 9 } });
+        e.loop('p', 'piano', { pos: { x: 200, y: 1, z: 5 } });
+        const bag = Math.floor(t / 20);
+        e.loop(`bag${bag}`, 'rollerbag', { pos: { x: x + 4, y: 0, z: 3 }, rate: t % 20 < 12 ? 1 : 0 });
+        if (i % (20 * FPS) === 0) e.loop(`bag${bag - 1}`, 'rollerbag').stop(0.2);
+        if (i % FPS === 0) nodes.push(e.live);
+      },
+    });
+    let peak = 0;
+    for (const v of r.L) peak = Math.max(peak, Math.abs(v));
+    return { nodes, events, peak, captions: r.captions, stats: r.stats };
+  }, minutes);
+  const mean = a => a.reduce((sum, v) => sum + v, 0) / a.length, { captions, nodes } = got;
+  const early = mean(nodes.slice(60, 180)), late = mean(nodes.slice(-60)), most = Math.max(...nodes);
+  check(`${minutes} minutes of play leak no nodes`, late < early * 1.35 + 10 && most < 420,
+    `mean ${early.toFixed(0)} early, ${late.toFixed(0)} at the end, ${most} at most`);
+  check('the limiter holds', got.peak < 0.97, `peak ${got.peak.toFixed(3)}`);
+  const gaps = captions.slice(1).map((c, i) => c.at - captions[i].at - captions[i].seconds);
+  check('announcements keep their distance', gaps.every(g => g > 5),
+    `${captions.length} in ${minutes} min; silences ${gaps.map(g => g.toFixed(0)).join(' ')} s`);
+  const clash = captions.filter(c => got.events.some(t => c.at > t && c.at < t + 7));
+  check('and never talk over a crystal', clash.length === 0, clash.map(c => c.id).join(' '));
+  console.log('    ', captions.map(c => `${c.at.toFixed(0)}:${c.id}`).join('  '));
+  console.log('    ', JSON.stringify(got.stats));
+}
+
+try {
+  await page.goto(`http://127.0.0.1:${server.port}/test/audio.html`);
+  await page.waitForFunction('window.__ready');
+  await withoutSound();
+  await lifeCycle();
+  await silence();
+  await stuck();
+  await inTime();
+  await longPlay();
+  check('no errors in the console', complaints.length === 0, complaints.slice(0, 3).join('\n'));
+} catch (e) {
+  failed++;
+  console.log('FAIL', e.stack);
+} finally {
+  await browser.close();
+  server.close();
+}
+process.exit(failed ? 1 : 0);

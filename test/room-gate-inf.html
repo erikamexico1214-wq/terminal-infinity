@@ -33,7 +33,7 @@ if (!outside) {
 }
 
 /* -------- signs, travellers, crystal, runtime part -------- */
-const signs = q.get('signs') === '0' ? null : await attempt('signs', async () => { const { SignSystem } = await import('/src/world/signs.js'), s = new SignSystem({ renderer, getAsset, layers: 2 }); await s.ready; return s; }), sets = new Map();
+const signs = q.get('signs') === '0' ? null : await attempt('signs', async () => { const { SignSystem } = await import('/src/world/signs.js'), s = new SignSystem({ renderer, getAsset, shared, layers: 2, ambientAt: (a, b, c, o) => world.ambientAt(a, b, c, o) }); await s.ready; return s; }), sets = new Map();
 const { CRYSTALS, CrystalView } = await attempt('crystals', () => import('/src/game/crystals.js')) || {}, colour = CRYSTALS?.[4].color || [.15, 1, .45], glow = new Float32Array(colour); world.special.jetway = world.special.gate_inf = glow;
 const quiet = { calls: [], play(n, o) { this.calls.push([+t.toFixed(2), n, o?.pos ? [o.pos.x, o.pos.y, o.pos.z].map(v => +v.toFixed(2)) : null, o?.gain]); return { duration: 1 }; }, loop(id, n) { this.calls.push([+t.toFixed(2), 'loop ' + id, n]); return { set() { return this; }, stop() {} }; } };
 const room = q.get('room') === '0' ? null : await attempt('runtime part', async () => { const { default: Jetway } = await import('/src/world/rooms/jetway.js'); return new Jetway({ lib, shared, world, audio: q.has('mute') ? null : quiet, renderer }); });

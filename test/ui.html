@@ -55,6 +55,7 @@ const STATES = {
   'everything': () => { walk(); gems([T, F, T, F, F], [F, T, F, F, F]); ui.setStamina(.38); ui.setPrompt('Open the shutter'); ui.setGuide({ bearing: -.3, distance: 86, label: 'Machine' }); ui.caption('It is now three ▒▒▒▒▒▒▒▒. It is now three fourteen.', { seconds: 600 }); },
   'pass-0': () => pass([0, 0, 0, 0, 0], null),
   'pass-3': () => pass([1, 2, 0, 1, 0], { bearing: -.62, distance: 143 }),
+  'pass-words': () => { pass([1, 2, 0, 1, 0], { bearing: -.62, distance: 143 }); ui.setPrompt('Take the crystal'); ui.caption('Final call for passenger ▒▒▒▒, travelling to ▒▒▒▒▒▒. Please proceed to gate ▒▒.', { seconds: 600 }); },
   'pass-5': () => pass([2, 2, 1, 1, 1], { bearing: .18, distance: 24 }),
   'pass-dark': () => { ui.setPassLight(.42, .47, .50); pass([1, 0, 0, 1, 0], { bearing: 1.9, distance: 412 }); },
   'pointer-lost': () => { walk(); ui.setPointerState('lost'); },

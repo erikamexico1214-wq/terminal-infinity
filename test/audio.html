@@ -1,89 +1,273 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<title>TERMINAL ∞ — sound bench</title>
+<title>TERMINAL ∞: sound bench</title>
 <style>
   :root { color-scheme: dark; --line: #2a2f31; --ink: #d9dcd6; --dim: #8a918f; --lamp: #ffb43c; }
   body { margin: 0; background: #0c0f10; color: var(--ink); font: 13px/1.45 'B612 Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace; }
   main { max-width: 1180px; margin: 0 auto; padding: 22px 24px 60px; display: grid; grid-template-columns: 1fr 340px; gap: 22px; }
-  h1 { font-size: 15px; font-weight: 700; margin: 0; } h2 { font-size: 12px; font-weight: 700; color: var(--lamp); margin: 20px 0 8px; }
-  button { font: inherit; color: var(--ink); background: #15191a; border: 1px solid var(--line); border-radius: 3px; padding: 5px 9px; margin: 0 5px 6px 0; cursor: pointer; }
-  button:hover { border-color: #56605f; } button[aria-pressed=true] { background: var(--lamp); color: #14100a; border-color: var(--lamp); } button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 1px; }
-  label { display: grid; grid-template-columns: 112px 1fr 40px; gap: 8px; align-items: center; margin-bottom: 4px; color: var(--dim); } input[type=range] { accent-color: var(--lamp); width: 100%; } output { color: var(--ink); text-align: right; }
-  select { font: inherit; background: #15191a; color: var(--ink); border: 1px solid var(--line); padding: 3px; } canvas { display: block; width: 100%; background: #060808; border: 1px solid var(--line); }
-  #caption { min-height: 62px; padding: 10px 12px; border: 1px solid var(--line); font-size: 15px; } pre { color: var(--dim); white-space: pre-wrap; margin: 0; } aside { position: sticky; top: 18px; align-self: start; } header { grid-column: 1 / -1; display: flex; gap: 16px; align-items: center; }
+  header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  aside { position: sticky; top: 18px; align-self: start; }
+  h1 { font-size: 15px; margin: 0 8px 0 0; }
+  h2 { font-size: 12px; color: var(--lamp); margin: 20px 0 8px; }
+  button { font: inherit; color: var(--ink); background: #15191a; border: 1px solid var(--line); border-radius: 3px; }
+  button { padding: 5px 9px; margin: 0 5px 6px 0; cursor: pointer; }
+  button:hover { border-color: #56605f; }
+  button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 1px; }
+  button[aria-pressed=true] { background: var(--lamp); color: #14100a; border-color: var(--lamp); }
+  label { display: grid; grid-template-columns: 112px 1fr 40px; gap: 8px; align-items: center; margin-bottom: 4px; color: var(--dim); }
+  input[type=range] { accent-color: var(--lamp); width: 100%; }
+  output { color: var(--ink); text-align: right; }
+  select { font: inherit; background: #15191a; color: var(--ink); border: 1px solid var(--line); padding: 3px; }
+  canvas { display: block; width: 100%; background: #060808; border: 1px solid var(--line); }
+  #caption { min-height: 62px; padding: 10px 12px; border: 1px solid var(--line); font-size: 15px; }
+  pre { color: var(--dim); white-space: pre-wrap; margin: 0; }
 </style>
 <main>
-  <header><h1>Sound bench</h1><button id="unlock">Unlock audio</button><button id="walk" aria-pressed="false">Walk</button><button id="run" aria-pressed="false">Run</button><button id="crouch" aria-pressed="false">Crouch</button><button id="frozen" aria-pressed="false">Everyone stops</button><button id="paused" aria-pressed="false">Pause</button></header>
+  <header>
+    <h1>Sound bench</h1>
+    <button id="unlock">Unlock audio</button>
+    <button id="walk" aria-pressed="false">Walk</button>
+    <button id="run" aria-pressed="false">Run</button>
+    <button id="crouch" aria-pressed="false">Crouch</button>
+    <button id="frozen" aria-pressed="false">Everyone stops</button>
+    <button id="paused" aria-pressed="false">Pause</button>
+  </header>
   <section>
     <div id="caption" role="status"></div>
-    <h2>Once</h2><div id="shots"></div><h2>Going on</h2><div id="loops"></div><h2>Said</h2><div id="lines"></div>
+    <h2>Once</h2><div id="shots"></div>
+    <h2>Going on</h2><div id="loops"></div>
+    <h2>Said</h2><div id="lines"></div>
   </section>
   <aside>
     <canvas id="scope" width="340" height="190"></canvas>
     <h2>Where you are</h2>
-    <label>space<select id="space"></select><span></span></label><label>surface<select id="surface"></select><span></span></label>
-    <div id="sliders"></div><h2>Engine</h2><pre id="stats"></pre>
+    <label>space<select id="space"></select><span></span></label>
+    <label>surface<select id="surface"></select><span></span></label>
+    <div id="sliders"></div>
+    <h2>Engine</h2><pre id="stats"></pre>
   </aside>
 </main>
 <script type="module">
-import { AudioEngine, ONE_SHOTS, LINES, SURGE } from '../src/audio/audio.js';
+import { AudioEngine, ONE_SHOTS, LOOPS, LINES } from '../src/audio/audio.js';
 import { SPACES } from '../src/audio/spaces.js';
 import { SURFACES } from '../src/audio/steps.js';
-import { RECIPES, Bank } from '../src/audio/bank.js';
+import { Bank, RECIPES } from '../src/audio/bank.js';
 
-const getAsset = async path => { const r = await fetch(`../assets/${path}`); if (!r.ok) throw new Error(`${path}: ${r.status}`); return r.arrayBuffer(); };
 const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+const getAsset = async path => {
+  const r = await fetch(`../assets/${path}`);
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  return r.arrayBuffer();
+};
+const stateOfTheWorld = () => ({
+  speed: 0, sprinting: false, crouching: false, stamina: 1, space: 'concourse', nearWindow: 0.2, crystal: null, machine: null, tubes: [],
+  darkness: 0, stage: 0, frozenCrowd: 0, paused: false,
+});
 
-// --- headless: render any situation faster than real time ------------------------------------------------------------
-// The engine runs unchanged on an OfflineAudioContext that stops at every video frame, so what is measured is what is
-// played: same graph, same automation, same scheduling. frame(engine, state, t, i) may change the state or trigger things.
+/* ---- window.bench: any situation, rendered as fast as the machine can (tools/audio-bench.mjs, tools/audio-life.mjs) ----
+   The engine runs unchanged on an OfflineAudioContext that stops at every video frame, so what is measured is what is
+   played: same graph, same automation, same scheduling. frame(engine, state, t, i) may change the state or trigger things;
+   if it returns false the picture has got stuck: that frame never happens. solo: only these groups are connected. */
 async function render({ seconds, fps = 60, seed = 314, frame = () => {}, state = {}, options = {}, solo = null }) {
-  const rate = 48000, ctx = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate), engine = new AudioEngine({ getAsset, context: ctx, seed, ...options }), captions = []; let time = 0;
-  engine.on('caption', c => captions.push({ at: +time.toFixed(2), ...c })); engine.setVolumes({ master: 1 });
-  const s = { speed: 0, sprinting: false, crouching: false, stamina: 1, space: 'concourse', nearWindow: .2, crystal: null, machine: null, tubes: [], darkness: 0, stage: 0, frozenCrowd: 0, paused: false, ...state };
-  await engine.unlock(); if (solo) for (const g in engine.groups) if (!solo.includes(g)) { engine.groups[g].bus.disconnect(); engine.groups[g].sendBus.disconnect(); }
-  const updates = []; let peakNodes = 0, i = 0; const step = 1 / fps;
-  const tick = async () => { time = i * step; frame(engine, s, time, i); const t0 = performance.now(); engine.update(step, s); updates.push(performance.now() - t0); peakNodes = Math.max(peakNodes, engine.live); i++; for (let k = 0; engine.pa.current && !engine.pa.current.ready; k++) { await sleep(4); if (k === 2000) { console.warn(`${engine.pa.current.line.id} is still not ready`); break; } } if (i % 30 === 0) await sleep(0); };
-  const arm = () => { const at = Math.ceil(i * step * rate / 128) * 128 / rate; if (at < seconds - .01) ctx.suspend(at).then(async () => { try { await tick(); } catch (e) { console.error(e.stack); } arm(); return ctx.resume(); }).catch(e => console.error('stepping stopped:', e.message)); };
-  window.benchAt = () => `${time.toFixed(2)} s, ${ctx.state}, PA ${engine.pa.current ? `${engine.pa.current.line.id} ready=${engine.pa.current.ready}` : 'idle'}`;
-  await tick(); arm(); const t = performance.now(), out = await ctx.startRendering(), took = (performance.now() - t) / 1000, sorted = [...updates].sort((a, b) => a - b);
-  return { L: out.getChannelData(0), R: out.getChannelData(1), captions, stats: { ...engine.stats(), peakNodes, took: +took.toFixed(2), realtime: +(took / seconds).toFixed(3), updateMedianMs: +sorted[sorted.length >> 1].toFixed(3), updateP99Ms: +sorted[Math.floor(sorted.length * .99)].toFixed(2) } };
+  const RATE = 48000, step = 1 / fps, ctx = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE);
+  const engine = new AudioEngine({ getAsset, context: ctx, seed, ...options }), world = { ...stateOfTheWorld(), ...state };
+  const captions = [], updates = [];
+  let time = 0, frames = 0, peakNodes = 0;
+  window.benchAt = () => {
+    const job = engine.pa.current;
+    return `${time.toFixed(2)} s, ${ctx.state}, ${job ? `saying ${job.line.id}, ready: ${job.ready}` : 'nobody speaking'}`;
+  };
+
+  engine.on('caption', c => captions.push({ at: +time.toFixed(2), ...c }));
+  engine.setVolumes({ master: 1 });
+  await engine.unlock();
+  for (const [name, group] of Object.entries(engine.groups)) {
+    if (!solo || solo.includes(name)) continue;
+    group.bus.disconnect();
+    group.sendBus.disconnect();
+  }
+
+  const oneFrame = async () => {
+    time = frames * step;
+    if (frame(engine, world, time, frames) === false) return void frames++;
+    const began = performance.now();
+    engine.update(step, world);
+    updates.push(performance.now() - began);
+    peakNodes = Math.max(peakNodes, engine.live);
+    frames++;
+    // An announcement is rendered in real time, which this is not: wait for it.
+    for (let k = 0; engine.pa.current && !engine.pa.current.ready; k++) {
+      if (k === 2000) {
+        console.warn(`${engine.pa.current.line.id} is still not ready`);
+        break;
+      }
+      await sleep(4);
+    }
+    if (frames % 30 === 0) await sleep(0);
+  };
+  const stopAtNextFrame = () => {
+    const at = Math.ceil(frames * step * RATE / 128) * 128 / RATE;
+    if (at >= seconds - 0.01) return;
+    ctx.suspend(at).then(async () => {
+      try {
+        await oneFrame();
+      } catch (e) {
+        console.error(e.stack);
+      }
+      stopAtNextFrame();
+      return ctx.resume();
+    }).catch(e => console.error('stepping stopped:', e.message));
+  };
+  await oneFrame();
+  stopAtNextFrame();
+  const began = performance.now(), out = await ctx.startRendering(), took = (performance.now() - began) / 1000;
+  updates.sort((a, b) => a - b);
+  return {
+    L: out.getChannelData(0),
+    R: out.getChannelData(1),
+    captions,
+    stats: {
+      ...engine.stats(),
+      peakNodes,
+      took: +took.toFixed(2),
+      realtime: +(took / seconds).toFixed(3), // 1 = as long as it lasts, frame stops and baking included
+      updateMedianMs: +updates[updates.length >> 1].toFixed(3),
+      updateP99Ms: +updates[Math.floor(updates.length * 0.99)].toFixed(2),
+    },
+  };
 }
-/** Raw audio thread cost, without the frame stops: the same scene rendered with a coarse 20 Hz update. */
-const b64 = f => { const u = new Uint8Array(f.buffer, f.byteOffset, f.byteLength); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+const base64 = floats => {
+  const bytes = new Uint8Array(floats.buffer, floats.byteOffset, floats.byteLength);
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+  return btoa(s);
+};
 const bank = new Bank();
 window.bench = {
-  render, AudioEngine, SURGE, ONE_SHOTS, LINES, SPACES, SURFACES, recipes: Object.keys(RECIPES), sleep,
-  async pcm(spec, solo = '') { const f = (0, eval)(`(${spec})`)(), r = await render(solo ? { ...f, solo: solo.split(',') } : f); return { L: b64(r.L), R: b64(r.R), captions: r.captions, stats: r.stats }; },
-  baked(name) { const b = bank.get(name); return { rate: b.sampleRate, ch: Array.from({ length: b.numberOfChannels }, (_, c) => b64(b.getChannelData(c))) }; },
+  AudioEngine,
+  render,
+  sleep,
+  recipes: Object.keys(RECIPES),
+  /** text: an expression that evaluates to the arguments of render(). */
+  async pcm(text, solo = '') {
+    const situation = (0, eval)(text), r = await render(solo ? { ...situation, solo: solo.split(',') } : situation);
+    return { L: base64(r.L), R: base64(r.R), captions: r.captions, stats: r.stats };
+  },
+  baked(name) {
+    const b = bank.get(name);
+    return { rate: b.sampleRate, ch: Array.from({ length: b.numberOfChannels }, (_, c) => base64(b.getChannelData(c))) };
+  },
 };
 
-// --- by hand ---------------------------------------------------------------------------------------------------------
-const $ = id => document.getElementById(id), engine = new AudioEngine({ getAsset }); window.engine = engine;
-const state = { speed: 0, sprinting: false, crouching: false, stamina: 1, space: 'concourse', nearWindow: .3, crystal: null, machine: { pos: { x: 6, y: 1, z: -3 }, dist: 6.7, inserted: 0 }, tubes: [], darkness: 0, stage: 0, frozenCrowd: 0, paused: false };
-const tune = { nearWindow: .3, stamina: 1, darkness: 0, crystal: 0, 'crystal id': 0, 'turn (deg)': 0, 'tube level': 1, failing: 0, master: .9, ambience: 1, voice: 1 };
-for (const k in tune) { const l = document.createElement('label'), i = document.createElement('input'), o = document.createElement('output'), whole = k === 'crystal id' || k.startsWith('turn'); Object.assign(i, { type: 'range', min: 0, max: k === 'crystal id' ? 4 : k.startsWith('turn') ? 360 : 1, step: whole ? 1 : .01, value: tune[k] }); o.textContent = tune[k]; i.oninput = () => { tune[k] = +i.value; o.textContent = i.value; if (['master', 'ambience', 'voice'].includes(k)) engine.setVolumes({ [k]: tune[k] }); }; l.append(k, i, o); $('sliders').append(l); }
-for (const s in SPACES) $('space').add(new Option(s)); for (const s in SURFACES) $('surface').add(new Option(s)); $('space').onchange = e => state.space = e.target.value;
-const button = (where, text, fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => fn(b); $(where).append(b); return b; };
-const toggle = (id, fn) => { $(id).onclick = () => { const on = $(id).getAttribute('aria-pressed') !== 'true'; $(id).setAttribute('aria-pressed', on); fn(on); }; };
-let pace = 0; toggle('walk', on => pace = on ? 1.8 : 0); toggle('run', on => pace = on ? 5 : 0); toggle('crouch', on => state.crouching = on); toggle('frozen', on => state.frozenCrowd = +on); toggle('paused', on => state.paused = on);
-const here = { x: 3, y: 1.2, z: -2 };
-for (const n in ONE_SHOTS) if (n === 'pickup' || n === 'insert') for (let i = 0; i < 5; i++) button('shots', `${n} ${i}`, () => engine.play(n, { id: i, pos: here })); else button('shots', n, () => engine.play(n, { pos: here, count: 40 }));
-for (const n of ['machine', 'carousel', 'xray', 'travelator', 'rollerbag', 'piano', 'portal', 'home', 'boardIdle']) button('loops', n, b => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); on ? engine.loop(n, n, { pos: n === 'home' ? null : here }) : engine.loop(n, n).stop(.5); });
-for (const l of LINES) button('lines', l.id, () => engine.announce({ id: l.id, force: true }));
-engine.on('caption', c => { $('caption').textContent = c.text; clearTimeout(engine.cap); engine.cap = setTimeout(() => $('caption').textContent = '', c.seconds * 1000); });
-let meter = null; $('unlock').onclick = async () => { const ok = await engine.unlock(); $('unlock').textContent = ok ? 'Running' : 'No audio'; if (ok && !meter) { meter = engine.ctx.createAnalyser(); meter.fftSize = 4096; engine.mix.connect(meter); } };
-const g = $('scope').getContext('2d'); let last = performance.now(), phase = 0, shown = 0;
-(function loop(now) {
-  const dt = Math.min(.1, (now - last) / 1000); last = now; Object.assign(state, { speed: pace, stamina: tune.stamina, nearWindow: tune.nearWindow, darkness: tune.darkness });
-  state.crystal = tune.crystal > 0 ? { id: tune['crystal id'], pos: { x: 4, y: 1.4, z: -6 }, dist: 7, strength: tune.crystal } : null;
-  state.tubes = [{ pos: { x: 1, y: 5, z: 2.2 }, level: tune.failing > .5 ? (Math.sin(now * .021) * Math.sin(now * .0053) > -.2 ? 1 : 0) : tune['tube level'], failing: tune.failing > .5 }];
-  const a = tune['turn (deg)'] * Math.PI / 180; engine.setListener({ x: 0, y: 1.62, z: 0 }, { x: Math.sin(a), y: 0, z: -Math.cos(a) }, { x: 0, y: 1, z: 0 });
-  if (pace && !state.paused) { phase += dt * (pace > 3 ? 2.9 : 1.85); if (phase >= 1) { phase -= 1; engine.footstep({ surface: $('surface').value, speed: pace, crouch: state.crouching }); } } engine.update(dt, state);
-  if (meter && now - shown > 40) { shown = now; const f = new Uint8Array(meter.frequencyBinCount); meter.getByteFrequencyData(f); g.drawImage($('scope'), -2, 0); for (let y = 0; y < 190; y++) { const v = f[Math.min(f.length - 1, Math.round(3 * 2 ** (y / 190 * 9.4)))]; g.fillStyle = `hsl(${40 - v * .1} ${v * .35}% ${v * .27}%)`; g.fillRect(338, 189 - y, 2, 1); } $('stats').textContent = JSON.stringify(engine.stats(), null, 1).replace(/[{}"]/g, ''); }
+/* ---- by hand ----------------------------------------------------------------------------------------------------------- */
+const $ = id => document.getElementById(id);
+const engine = (window.engine = new AudioEngine({ getAsset }));
+const here = { x: 3, y: 1.2, z: -2 }, machine = { pos: { x: 6, y: 1, z: -3 }, dist: 6.7, inserted: 0 };
+const state = { ...stateOfTheWorld(), machine };
+let pace = 0; // m/s
+
+// name: [value, highest, whole steps?]
+const sliders = {
+  nearWindow: [0.3], stamina: [1], darkness: [0], crystal: [0], 'crystal id': [0, 4, true], 'turn (deg)': [0, 360, true],
+  'tube level': [1], failing: [0],
+  master: [0.9], ambience: [1], voice: [1],
+};
+const set = Object.fromEntries(Object.entries(sliders).map(([name, [value]]) => [name, value]));
+for (const [name, [value, max = 1, whole = false]] of Object.entries(sliders)) {
+  const label = document.createElement('label'), input = document.createElement('input'), output = document.createElement('output');
+  Object.assign(input, { type: 'range', min: 0, max, step: whole ? 1 : 0.01, value });
+  output.textContent = value;
+  input.oninput = () => {
+    set[name] = +input.value;
+    output.textContent = input.value;
+    if (name in engine.volumes) engine.setVolumes({ [name]: set[name] });
+  };
+  label.append(name, input, output);
+  $('sliders').append(label);
+}
+for (const name in SPACES) $('space').add(new Option(name));
+for (const name in SURFACES) $('surface').add(new Option(name));
+$('space').onchange = () => (state.space = $('space').value);
+
+const button = (where, text, onclick) => {
+  const b = Object.assign(document.createElement('button'), { textContent: text, onclick });
+  $(where).append(b);
+  return b;
+};
+const toggle = (b, fn) => {
+  b.setAttribute('aria-pressed', false);
+  b.onclick = () => {
+    const on = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', on);
+    fn(on);
+  };
+};
+toggle($('walk'), on => (pace = on ? 1.8 : 0));
+toggle($('run'), on => (pace = on ? 5 : 0));
+toggle($('crouch'), on => (state.crouching = on));
+toggle($('frozen'), on => (state.frozenCrowd = on ? 1 : 0));
+toggle($('paused'), on => (state.paused = on));
+for (const name in ONE_SHOTS) {
+  if (name === 'pickup' || name === 'insert') for (let id = 0; id < 5; id++) {
+    button('shots', `${name} ${id}`, () => engine.play(name, { id, pos: here }));
+  }
+  else button('shots', name, () => engine.play(name, { pos: here, count: 40 }));
+}
+for (const name in LOOPS) {
+  const pos = name === 'home' ? null : here;
+  toggle(button('loops', name), on => (on ? engine.loop(name, name, { pos }) : engine.loop(name, name).stop(0.5)));
+}
+for (const { id } of LINES) button('lines', id, () => engine.announce({ id, force: true }));
+
+let forget = 0;
+engine.on('caption', ({ text, seconds }) => {
+  $('caption').textContent = text;
+  clearTimeout(forget);
+  forget = setTimeout(() => ($('caption').textContent = ''), seconds * 1000);
+});
+let meter = null;
+$('unlock').onclick = async () => {
+  const running = await engine.unlock();
+  $('unlock').textContent = running ? 'Running' : 'No audio';
+  if (!running || meter) return;
+  meter = engine.ctx.createAnalyser();
+  meter.fftSize = 4096;
+  engine.mix.connect(meter);
+};
+
+const g = $('scope').getContext('2d');
+function scroll() {
+  const bins = new Uint8Array(meter.frequencyBinCount);
+  meter.getByteFrequencyData(bins);
+  g.drawImage($('scope'), -2, 0);
+  for (let y = 0; y < 190; y++) {
+    const v = bins[Math.min(bins.length - 1, Math.round(3 * 2 ** (y / 190 * 9.4)))];
+    g.fillStyle = `hsl(${40 - v * 0.1} ${v * 0.35}% ${v * 0.27}%)`;
+    g.fillRect(338, 189 - y, 2, 1);
+  }
+}
+let last = performance.now(), stride = 0, shown = 0;
+requestAnimationFrame(function loop(now) {
+  const dt = Math.min(0.1, Math.max(0, now - last) / 1000), turn = set['turn (deg)'] * Math.PI / 180, failing = set.failing > 0.5;
+  last = now;
+  Object.assign(state, { speed: pace, stamina: set.stamina, nearWindow: set.nearWindow, darkness: set.darkness });
+  state.crystal = set.crystal > 0 ? { id: set['crystal id'], pos: { x: 4, y: 1.4, z: -6 }, dist: 7, strength: set.crystal } : null;
+  const flicker = Math.sin(now * 0.021) * Math.sin(now * 0.0053) > -0.2 ? 1 : 0;
+  state.tubes = [{ pos: { x: 1, y: 5, z: 2.2 }, level: failing ? flicker : set['tube level'], failing }];
+  engine.setListener({ x: 0, y: 1.62, z: 0 }, { x: Math.sin(turn), y: 0, z: -Math.cos(turn) }, { x: 0, y: 1, z: 0 });
+  if (pace && !state.paused && (stride += dt * (pace > 3 ? 2.9 : 1.85)) >= 1) {
+    stride -= 1;
+    engine.footstep({ surface: $('surface').value, speed: pace, crouch: state.crouching });
+  }
+  engine.update(dt, state);
+  if (meter && now - shown > 40) {
+    shown = now;
+    scroll();
+    $('stats').textContent = JSON.stringify(engine.stats(), null, 1).replace(/[{}"]/g, '');
+  }
   requestAnimationFrame(loop);
-})(last);
+});
 window.__ready = true;
 </script>
 </html>

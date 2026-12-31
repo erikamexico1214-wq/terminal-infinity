@@ -1,0 +1,296 @@
+// The situations that audio-bench.mjs renders. Each is a function that runs inside test/audio.html and returns what
+// bench.render() takes: { seconds, state, options, solo, frame(engine, state, t, i) }, with frame called sixty times a second.
+// They are sent over as source text, so a function here may use its own arguments and nothing else.
+import { LINES } from '../src/audio/lines.js';
+
+const machineFront = { x: 0, y: 1.1, z: -1.2 };
+
+/** One one-shot, a third of a second in, without the room tone. */
+const once = (name, seconds, options = {}) => [({ name, seconds, options }) => ({
+  seconds,
+  solo: ['body', 'tone', 'set', 'voice'],
+  frame(e, s, t, i) {
+    if (i === 18) e.play(name, options);
+  },
+}), { name, seconds, options }];
+
+const loop = (name, seconds) => [({ name, seconds }) => ({
+  seconds,
+  solo: ['tone', 'set'],
+  frame(e, s, t, i) {
+    if (i === 0) e.loop('a', name, { pos: { x: 1, y: 1.1, z: -2 } });
+  },
+}), { name, seconds }];
+
+/** Four seconds of walking, four of running, four of creeping. */
+const steps = (surface, space) => [({ surface, space }) => {
+  let next = 0.3;
+  return {
+    seconds: 13,
+    solo: ['body'],
+    state: { space },
+    frame(e, s, t, i) {
+      if (i === 0) e.setReverb(space, true);
+      if (t < next) return;
+      const [speed, gap, crouch] = t < 5 ? [1.8, 0.54, false] : t < 9 ? [5, 0.345, false] : [0.9, 0.86, true];
+      e.footstep({ surface, speed, crouch });
+      next += gap;
+    },
+  };
+}, { surface, space }];
+
+/** Walking up to a crystal, turning the head on the way. */
+const crystal = id => [({ id }) => ({
+  seconds: 26,
+  solo: ['tone'],
+  frame(e, s, t) {
+    const k = Math.min(1, t / 20), metres = 40 * (1 - k) + 1;
+    s.crystal = { id, strength: k * k, dist: metres, pos: { x: 2, y: 1.4, z: -metres } };
+    e.setListener({ x: 0, y: 1.62, z: 0 }, { x: Math.sin(t * 0.5) * 0.6, y: 0, z: -1 }, { x: 0, y: 1, z: 0 });
+  },
+}), { id }];
+
+const announcement = id => [({ id }) => ({
+  seconds: 13,
+  solo: ['voice'],
+  state: { machine: { pos: { x: 0, y: 1.2, z: -1.5 }, dist: 1.5, inserted: 1 } },
+  frame(e, s, t, i) {
+    if (i === 3) e.announce({ id });
+  },
+}), { id }];
+
+/** Every space for eight seconds, half of it away from the window and half right at it. */
+const everySpace = [() => {
+  const order = ['concourse', 'hub', 'carpeted', 'bridge', 'tunnel'];
+  return {
+    seconds: 40,
+    solo: ['air'],
+    frame(e, s, t) {
+      s.space = order[Math.min(4, Math.floor(t / 8))];
+      s.nearWindow = t % 8 > 4 ? 1 : 0.1;
+    },
+  };
+}];
+
+const everyoneStops = [() => ({
+  seconds: 16,
+  solo: ['air', 'set', 'tone'],
+  state: { tubes: [{ pos: { x: 1, y: 5, z: 2.2 }, level: 1, failing: false }] },
+  frame(e, s, t) {
+    s.frozenCrowd = t > 5 && t < 10 ? 1 : 0;
+  },
+})];
+
+/** A tube flickers for eight seconds, goes out, and is struck again; its neighbour is well. */
+const failingTube = [() => {
+  const bad = { pos: { x: 1, y: 5, z: -1.2 }, level: 1, failing: true }, good = { pos: { x: -3, y: 5, z: 2.2 }, level: 0.9, failing: false };
+  return {
+    seconds: 12,
+    solo: ['set'],
+    state: { tubes: [bad, good] },
+    frame(e, s, t, i) {
+      if (t > 1 && t < 9 && i % 3 === 0) bad.level = e.r() < 0.7 ? 1 : 0.08;
+      if (t >= 9) bad.level = t > 9.8 ? 0 : 1;
+      if (i === 588) e.play('tubeRestrike', { pos: bad.pos });
+    },
+  };
+}];
+
+/** Ten seconds until exhaustion, and the time it takes to get over it. */
+const outOfBreath = [() => ({
+  seconds: 30,
+  solo: ['body'],
+  frame(e, s, t) {
+    s.stamina = t < 10 ? 1 - t / 10 : Math.min(1, (t - 10) / 14);
+  },
+})];
+
+const suitcaseStops = [() => ({
+  seconds: 6,
+  solo: ['set'],
+  frame(e, s, t, i) {
+    if (i === 0) this.bag = e.loop('a', 'rollerbag', { pos: { x: 1, y: 0.2, z: -2 } });
+    if (i === 150) this.bag.set({ rate: 0 });
+    if (i === 240) this.bag.set({ rate: 1 });
+  },
+})];
+
+/** All five crystals, one after another, so that the chord can be heard growing. */
+const allFive = [({ pos }) => ({
+  seconds: 62,
+  solo: ['tone'],
+  state: { machine: { pos, dist: 1.3, inserted: 0 } },
+  frame(e, s, t, i) {
+    if (i % 660 !== 30 || t > 50) return;
+    const n = Math.floor(t / 11);
+    e.play('insert', { id: [2, 0, 3, 1, 4][n], pos });
+    s.stage = s.machine.inserted = n + 1;
+  },
+}), { pos: machineFront }];
+
+/** A pure tone and a turning head: anything but the tone in the result is the panner stepping from angle to angle. */
+const turningHead = [() => ({
+  seconds: 6,
+  solo: ['tone'],
+  frame(e, s, t, i) {
+    if (i === 0) {
+      const tone = e.make('Oscillator'), level = e.make('Gain');
+      tone.frequency.value = 440;
+      level.gain.value = 0.2;
+      tone.connect(level).connect(e.panner({ x: 3, y: 1.6, z: 0 })).connect(e.groups.tone.dry);
+      tone.start();
+    }
+    e.setListener({ x: 0, y: 1.6, z: 0 }, { x: Math.sin(t * 3), y: 0, z: -Math.cos(t * 3) }, { x: 0, y: 1, z: 0 });
+  },
+})];
+
+/** A minute of play: walk past a failing tube and somebody with a suitcase, run, creep, stand in front of a crystal, take it,
+ *  meet a crowd that has stopped moving, come back to the Machine and give it up. */
+const walkthrough = [() => {
+  const me = { x: -30, z: 0 }, machine = { x: 62, y: 1.2, z: -2 }, frame60 = seconds => Math.round(seconds * 60);
+  let nextStep = 0.5, nextOther = 1, lamp = 1, bag = null;
+  return {
+    seconds: 62,
+    options: { seed: 41 },
+    state: { machine: { pos: machine, dist: 90, inserted: 0 } },
+    frame(e, s, t, i) {
+      const running = t > 14 && t < 21, creeping = t > 23 && t < 25.5, standing = (t > 25.5 && t < 30) || t > 50, frozen = t > 33 && t < 39;
+      // the player
+      s.speed = standing ? 0 : running ? 5 : creeping ? 0.9 : 1.8;
+      s.sprinting = running;
+      s.crouching = creeping;
+      s.stamina = t < 14 ? 1 : running ? Math.max(0.12, 1 - (t - 14) / 7) : Math.min(1, 0.12 + (t - 21) / 12);
+      me.x += s.speed / 60;
+      me.z = 3 * Math.sin(t * 0.2);
+      if (i === frame60(40)) {
+        me.x = 55; // the way back is long and nothing happens on it
+        nextStep = t + 0.3;
+      }
+      e.setListener({ x: me.x, y: creeping ? 0.95 : 1.62, z: me.z }, { x: 1, y: 0, z: 0.4 * Math.sin(t * 0.7) }, { x: 0, y: 1, z: 0 });
+      if (!standing && t >= nextStep) {
+        e.footstep({ surface: 'terrazzo', speed: s.speed, crouch: creeping });
+        nextStep = t + (running ? 0.345 : creeping ? 0.86 : 0.54);
+      }
+      // somebody else, who stops when everybody stops
+      const other = { x: me.x + 6 * Math.cos(t * 0.3), y: 0, z: -4 };
+      if (!frozen && t >= nextOther) {
+        e.npcStep(other, 'terrazzo', 1);
+        nextOther += 0.57;
+      }
+      bag ??= e.loop('bag', 'rollerbag', { pos: other });
+      bag.set({ pos: other, rate: frozen ? 0 : 1 });
+      s.frozenCrowd = frozen ? 1 : 0;
+      // the building
+      const cell = Math.round(me.x / 6) * 6, failing = cell === -6;
+      if (i % 4 === 0) lamp = e.r() < 0.75 ? 1 : 0.1;
+      s.tubes = [
+        { pos: { x: cell, y: 5, z: 2.2 }, level: 1, failing: false },
+        { pos: { x: cell, y: 5, z: -2.2 }, level: failing ? lamp : 1, failing },
+        { pos: { x: cell + 6, y: 5, z: 2.2 }, level: 1, failing: false },
+      ];
+      s.nearWindow = 0.5 + 0.5 * Math.sin(t * 0.2);
+      s.space = me.x > 48 ? 'hub' : 'concourse';
+      if (i === frame60(45)) e.play('flap', { count: 40, pos: { x: 58, y: 3, z: -7 } });
+      // the story
+      const metres = t > 16 && t < 28.5 ? Math.max(1.2, (28 - t) * 3 + 1.2) : 0;
+      s.crystal = metres ? { id: 1, pos: { x: me.x + metres, y: 1, z: -2 }, dist: metres, strength: Math.max(0, 1 - metres / 36) ** 1.5 } : null;
+      if (i === 0) e.loop('m', 'machine', { pos: machine });
+      s.machine.dist = Math.hypot(machine.x - me.x, 2);
+      if (i === frame60(28.5)) {
+        e.play('pickup', { id: 1 });
+        s.stage = 1;
+      }
+      if (i === frame60(51)) {
+        e.play('insert', { id: 1, pos: machine });
+        s.machine.inserted = 1;
+      }
+    },
+  };
+}];
+
+/** The ending: the surge, the glass, the portal, through it, and home. */
+const ending = [() => {
+  const pos = { x: 0, y: 1.2, z: -2 }, events = {
+    2: e => e.play('surge'),
+    8.8: e => e.play('glassBurst', { pos }),
+    10.5: e => e.play('portalOpen', { pos }),
+    13.67: e => e.loop('p', 'portal', { pos }),
+    23: e => {
+      e.play('portalEnter');
+      e.loop('p', 'portal').stop(1.2);
+    },
+    27: (e, s) => {
+      s.space = 'home';
+      e.play('homeArrive');
+      e.loop('h', 'home');
+    },
+  }, byFrame = new Map(Object.entries(events).map(([t, fn]) => [Math.round(t * 60), fn]));
+  return {
+    seconds: 38,
+    state: { space: 'hub', stage: 5, machine: { pos, dist: 2, inserted: 5 }, tubes: [{ pos: { x: 1, y: 5, z: 2.2 }, level: 1, failing: false }] },
+    frame(e, s, t, i) {
+      if (i === 0) {
+        e.setReverb('hub', true);
+        e.loop('m', 'machine', { pos });
+      }
+      byFrame.get(i)?.(e, s);
+    },
+  };
+}];
+
+const five = [0, 1, 2, 3, 4];
+const all = (names, fn) => Object.fromEntries(names.map(name => fn(name)));
+/** name → [function, its argument] */
+const SITUATIONS = {
+  ...all(five, id => [`pickup.${id}`, once('pickup', 6, { id })]),
+  ...all(five, id => [`insert.${id}`, once('insert', 11, { id, pos: machineFront })]),
+  insertDeny: once('insertDeny', 2.5, { pos: machineFront }),
+  paChime: once('paChime', 6),
+  flap: once('flap', 5, { count: 60, pos: { x: 2, y: 3, z: -5 } }),
+  flapFew: once('flap', 4, { count: 3, pos: { x: 1, y: 2.4, z: -3 } }),
+  tubeTick: once('tubeTick', 1.5, { pos: { x: 1, y: 5, z: -1 } }),
+  tubeRestrike: once('tubeRestrike', 2.5, { pos: { x: 1, y: 5, z: -1 } }),
+  uiHover: once('uiHover', 0.8),
+  uiClick: once('uiClick', 0.9),
+  ticketUp: once('ticket', 1.4, { up: true }),
+  ticketDown: once('ticket', 1.4, { up: false }),
+  surge: once('surge', 14, { voice: false }),
+  glassCrack: once('glassCrack', 3, { pos: { x: 0, y: 1.2, z: -2.5 } }),
+  glassBurst: once('glassBurst', 5, { pos: { x: 0, y: 1.2, z: -2.5 } }),
+  portalOpen: once('portalOpen', 8, { pos: { x: 0, y: 1.4, z: -3 } }),
+  portalEnter: once('portalEnter', 7),
+  homeArrive: once('homeArrive', 12),
+  phoneRing: once('phoneRing', 5, { pos: { x: 3, y: 1.1, z: -2 } }),
+  doorLatch: once('doorLatch', 2.5, { pos: { x: 0, y: 1, z: -1.4 } }),
+  gasp: once('gasp', 1.6),
+  ...all(['machine', 'piano'], name => [`loop.${name}`, loop(name, 40)]),
+  ...all(['carousel', 'xray', 'travelator', 'rollerbag', 'portal', 'boardIdle'], name => [`loop.${name}`, loop(name, 20)]),
+  'loop.home': [() => ({
+    seconds: 40,
+    state: { space: 'home' },
+    frame(e, s, t, i) {
+      if (i > 0) return;
+      e.setReverb('home', true);
+      e.loop('a', 'home');
+    },
+  })],
+  'loop.rollerbag.stops': suitcaseStops,
+  'steps.terrazzo': steps('terrazzo', 'concourse'),
+  'steps.carpet': steps('carpet', 'carpeted'),
+  'steps.metal': steps('metal', 'tunnel'),
+  'steps.rubber': steps('rubber', 'tunnel'),
+  'steps.wood': steps('wood', 'home'),
+  ...all(five, id => [`crystal.${id}`, crystal(id)]),
+  'bed.spaces': everySpace,
+  'bed.frozen': everyoneStops,
+  'bed.failing': failingTube,
+  breath: outOfBreath,
+  ...all(LINES, ({ id }) => [`pa.${id}`, announcement(id)]),
+  'insert.all': allFive,
+  'pan.turning': turningHead,
+  scene: walkthrough,
+  'scene.surge': ending,
+};
+/** name → source text for bench.pcm(). */
+const source = ([name, [make, argument = {}]]) => [name, `(${make})(${JSON.stringify(argument)})`];
+export const SCENES = Object.fromEntries(Object.entries(SITUATIONS).map(source));

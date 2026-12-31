@@ -49,7 +49,7 @@ const W = -5.88, cells = [
 ];
 window.sets = {};
 await signs.prepare();
-const board = window.board = new FlipBoard({ getAsset }); await board.ready; board.mesh.position.set(-43, 2.95, W); board.setAmbient([.40, .43, .41]); scene.add(board.mesh); board.setRows(lore.boardRows({ i: 0, row: 0, lap: 0, seed: 7, stage: 0 }), { instant: true });
+const board = window.board = new FlipBoard({ getAsset, lamp: true }); await board.ready; board.mesh.position.set(-43, 2.95, W); board.setAmbient([.40, .43, .41]); scene.add(board.mesh); board.setRows(lore.boardRows({ i: 0, row: 0, lap: 0, seed: 7, stage: 0 }), { instant: true });
 for (const c of cells) { c.anchors.forEach(housing); const s = signs.acquire(c.key, c.anchors, c.ctx); scene.add(s.mesh); sets[c.key] = s; }
 signs.flush();
 
@@ -83,7 +83,7 @@ window.stations = {
   screens: () => at(-12.3, 1.62, W + 2.9, -12.3, 1.75, W), hung: () => at(-28.6, 1.62, .4, -33, 2.9, .2), hungback: () => at(-38, 1.62, .6, -33, 2.9, .4), hungfar: () => at(-18, 1.62, 0, -33, 2.9, 0, 40), desk: () => at(-29.9, 1.62, W + 2.6, -29.6, 2.4, W), board: () => at(-43, 1.62, W + 4.4, -43, 2.7, W, 66), boardfar: () => at(-42, 1.62, W + 15, -43, 2.6, W, 34),
 };
 window.view = (name, t = 0) => { stations[name](); frame(t); signs.flush(); frame(t); return name; };      // the first frame shows the signs where their reader stands
-window.signs = signs; window.camera = camera; window.frame = frame; window.THREE = THREE; window.scene = scene; window.renderer = renderer;
+window.lore = lore; window.signs = signs; window.camera = camera; window.frame = frame; window.THREE = THREE; window.scene = scene; window.renderer = renderer;
 
 if (!navigator.webdriver) {                                                       // interactive only when a person is looking
   const keys = {}, hud = document.getElementById('hud'); let yaw = 0, pitch = 0, turns = 0, away = 0; addEventListener('keydown', e => { keys[e.code] = 1; const k = +e.key; if (e.code === 'KeyB') board.setRows(++turns % 4 ? lore.boardRows({ i: turns * 3, row: 0, lap: turns, seed: 7, stage: turns % 5 }) : lore.boardPhrase(turns / 4)); if (e.code === 'KeyG') board.glitch(); if (e.code === 'KeyL') away = 30; if (k) { Object.values(stations)[k - 1]?.(); yaw = camera.rotation.y; pitch = camera.rotation.x; } }); addEventListener('keyup', e => { keys[e.code] = 0; });
