@@ -22,15 +22,15 @@ export class Pipeline {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
     this.fsMesh = new THREE.Mesh(g); this.fsMesh.frustumCulled = false; this.fsScene = new THREE.Scene(); this.fsScene.add(this.fsMesh);
     this.frame = 0; this.reset = 1; this.size = new THREE.Vector2(); this.quality = { ...QUALITY.high }; this.renderScale = 1; this.targets = [];
-    this.jitter = new THREE.Vector2(); this.vp = new THREE.Matrix4(); this.prevVP = new THREE.Matrix4(); this.invVP = new THREE.Matrix4(); this.camPos = new THREE.Vector3();
+    this.jitter = new THREE.Vector2(); this.vp = new THREE.Matrix4(); this.prevVP = new THREE.Matrix4(); this.invVP = new THREE.Matrix4(); this.invRel = new THREE.Matrix4(); this.prevRel = new THREE.Matrix4(); this._m = new THREE.Matrix4(); this.camPos = new THREE.Vector3();
     this.mirrorCam = new THREE.PerspectiveCamera(); this.mirrorCam.layers.set(LAYER.MIRROR); this.mirrorCam.matrixAutoUpdate = false; this.mirrorVP = new THREE.Matrix4();
     this.contactCam = new THREE.OrthographicCamera(-14, 14, 14, -14, 0, 2.2); this.contactCam.layers.set(LAYER.CONTACT); this.contactCam.up.set(0, 0, -1);
     this.glassCam = new THREE.PerspectiveCamera(); this.glassCam.layers.set(LAYER.GLASS); this.glassCam.matrixAutoUpdate = false;
     // look: everything gameplay may animate
     this.look = { exposure: 1.0, bloom: .075, grain: .8, vignette: .42, aberration: .0014, strain: 0, tint: new THREE.Vector3(1, 1, 1), flash: 0, fade: new THREE.Vector4(0, 0, 0, 0), warp: 0, sharp: .55, auto: 1, glow: .012 };
-    const u = v => ({ value: v }), depth = () => ({ tDepth: u(null), uInvVP: u(this.invVP), uCam: u(this.camPos) });
+    const u = v => ({ value: v }), depth = () => ({ tDepth: u(null), uInvRel: u(this.invRel), uCam: u(this.camPos) });
     this.mHaze = this.mat(P.HAZE_FRAG, { ...depth(), tColor: u(null), tCells: shared.tCells, uFrame: u(0), uFogDensity: shared.uFogDensity, uTime: shared.uTime, uSteps: u(10), uPt: shared.uPt, uPtCol: shared.uPtCol, uGlow: u(.01) });
-    this.mTaa = this.mat(P.TAA_FRAG, { ...depth(), tCur: u(null), tHist: u(null), uCurSize: u(new THREE.Vector2()), uOutSize: u(this.size), uJitter: u(this.jitter), uPrevVP: u(this.prevVP), uReset: u(1), uBlend: u(.085) });
+    this.mTaa = this.mat(P.TAA_FRAG, { ...depth(), tCur: u(null), tHist: u(null), uCurSize: u(new THREE.Vector2()), uOutSize: u(this.size), uJitter: u(this.jitter), uPrevRel: u(this.prevRel), uReset: u(1), uBlend: u(.085) });
     this.mDown = this.mat(P.BLOOM_DOWN, { tSrc: u(null), uTexel: u(new THREE.Vector2()), uFirst: u(1) });
     this.mUp = this.mat(P.BLOOM_UP, { tSrc: u(null), tAdd: u(null), uTexel: u(new THREE.Vector2()), uMix: u(.5) });
     this.mExp = this.mat(P.EXPOSE_FRAG, { tSrc: u(null), tPrev: u(null), uRate: u(.05), uReset: u(1) });
@@ -81,6 +81,7 @@ export class Pipeline {
     // --- opaque
     const iw = this.rtMain.width, ih = this.rtMain.height, j = JITTER[this.frame % JITTER.length], pe = cam.projectionMatrix.elements, ox = pe[8], oy = pe[9];
     this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.invVP.copy(this.vp).invert(); this.jitter.set(j[0], j[1]);
+    const M = this._m.makeTranslation(this.camPos.x, this.camPos.y, this.camPos.z); this.prevRel.multiplyMatrices(this.prevVP, M); this.invRel.multiplyMatrices(this.vp, M).invert();
     pe[8] -= 2 * j[0] / iw; pe[9] -= 2 * j[1] / ih; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     r.setRenderTarget(this.rtMain); r.setClearColor(env.clear, 1); r.clear(); cam.layers.set(LAYER.WORLD); r.render(scene, cam);
     // --- haze

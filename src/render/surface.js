@@ -79,7 +79,7 @@ void main() {
 #ifdef DYNAMIC
   vAo = ao; vUv += uUvOff;                                                               // conveyor belts and handrails scroll their texture
 #endif
-  gl_Position = projectionMatrix * viewMatrix * w;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);                   // three multiplies this pair in doubles: no jitter far from the origin
 }`;
 
 const FRAG = /* glsl */`

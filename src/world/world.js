@@ -2,7 +2,8 @@
 //
 // The lattice repeats every 16 cells along the concourse and every 2 piers across it, so walking far enough in any direction
 // brings the player back to the Machine. Everything that is not architecture (gate numbers, lamps, people, litter) is seeded
-// from absolute coordinates instead and never repeats.
+// from the cell's own coordinates instead and never repeats. Positions stay in one absolute frame; the shaders work relative to
+// the camera where precision matters, so a walk of many kilometres needs no re-centring.
 import * as THREE from 'three';
 import { hash, hash01, rng } from '../core/rng.js';
 import { CELL, CELL_TEX } from '../render/surface.js';
@@ -13,92 +14,123 @@ const ROW0 = ['hub', 'gate_a', 'transit', '*', 'gate_a', 'gate_b', 'gate_a', 'tr
 const ROW1 = ['junction', 'gate_b', 'gate_a', '*', 'transit', 'gate_a', 'gate_b', 'transit', 'junction', 'gate_a', 'transit', '*', 'gate_b', 'gate_a', '*', 'transit'];
 export const LANDMARKS = ['baggage', 'dutyfree', 'lounge', 'security', 'gate_inf'];        // index = crystal id
 const mod = (a, n) => ((a % n) + n) % n;
+export const PIER = CELL * 4, BRIDGES = CELL * 8;                 // metres between piers, and between bridges along a pier
+
+/** Colour of the "special" light group for rooms the game has not said anything about (see World.special). */
+const PLAIN_GLOW = new Float32Array([1, 1, 1]);
+const ROOM_TUBES = { baggage: .62, dutyfree: .30, lounge: .20, security: .85, gate_inf: .34, jetway: .8 };
 
 export class World {
   constructor({ library, shared, seed = 1 }) {
-    this.lib = library; this.shared = shared; this.group = new THREE.Group(); this.group.matrixWorldAutoUpdate = false; this.cells = new Map(); this.pool = new Map(); this.reduceFlashing = false;
+    this.lib = library; this.shared = shared; this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.cells = new Map(); this.list = []; this.pool = new Map(); this.reduceFlashing = false;
     const data = this.light = new Float32Array(CELL_TEX * CELL_TEX * 3 * 4); this.tex = new THREE.DataTexture(data, CELL_TEX, CELL_TEX * 3, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true; shared.tCells.value = this.tex;
-    this.surge = 0; this.pulse = null; this.lapX = 0; this.lapZ = 0; this.time = 0; this.w = new Float32Array(8); this.ix = new Int32Array(8); this.level = [1, 1, 1, 1, 1]; this.setSeed(seed); this.onCell = null; this.offCell = null;
+    this.pulse = null; this.time = 0; this.w = new Float32Array(8); this.ix = new Int32Array(8); this.level = [1, 1, 1, 1, 1];
+    /** Room name → linear colour of its "special" light group: the Machine in the hub, a crystal in its room, black once that is gone. */
+    this.special = {}; this.setSeed(seed); this.onCell = null; this.offCell = null; this._l = [0, 0]; this._a = {}; this._b = {}; this._h = {};
+    /** Functions (cx, cz, t, m, cell) that may change the light of a cell: m = {own, add, r, g, b, acc, haze, special}, all multiplicative except add. */
+    this.fx = []; this.m = { own: 1, add: 0, r: 1, g: 1, b: 1, acc: 1, haze: 1, special: 1 };
   }
   /** A new run: the five landmark rooms swap places. */
   setSeed(seed) {
     this.seed = seed; const order = [0, 1, 2, 3, 4], r = rng(hash(seed, 77)); for (let i = 4; i > 0; i--) { const j = r.int(0, i); [order[i], order[j]] = [order[j], order[i]]; }
-    let k = 0; const fill = row => row.map(m => m === '*' ? LANDMARKS[order[k++]] : m); this.rows = [fill(ROW0), fill(ROW1)]; this.lapX = this.lapZ = 0;
+    let k = 0; const fill = row => row.map(m => m === '*' ? LANDMARKS[order[k++]] : m); this.rows = [fill(ROW0), fill(ROW1)]; this.sig = null;
   }
+  /** Drop every cell, for instance because the seed changed. They come back with the next update. */
+  clear() { for (const c of [...this.list]) this.despawn(c); this.sig = null; }
   /** Module standing at lattice position (cx, cz), or null for open apron. */
-  moduleAt(cx, cz) { const k = mod(cz, 4), i = mod(cx, PERIOD_X); return k === 0 ? this.rows[mod(cz, PERIOD_Z) / 4][i] : (i === 0 || i === 8) ? 'bridge' : null; }
+  moduleAt(cx, cz) {
+    const k = mod(cz, 4), i = mod(cx, PERIOD_X); if (k === 0) return this.rows[mod(cz, PERIOD_Z) / 4][i]; if (i === 0 || i === 8) return 'bridge';
+    return k === 3 && this.rows[mod(cz + 1, PERIOD_Z) / 4][i] === 'gate_inf' ? 'jetway' : null;                       // the jet bridge leaves through the window on the -z side
+  }
   /** Lattice position of a landmark nearest to a point: [cx, cz]. */
   locate(name, x, z) {
-    let best = null, bd = 1e9; const px = x / CELL, pz = z / CELL;
-    for (let r = 0; r < 2; r++) this.rows[r].forEach((m, i) => { if (m !== name) return; const cx = i + PERIOD_X * Math.round((px - i) / PERIOD_X), cz = r * 4 + PERIOD_Z * Math.round((pz - r * 4) / PERIOD_Z), d = this.walkDistance(x, z, cx * CELL, cz * CELL); if (d < bd) { bd = d; best = [cx, cz]; } });
+    let best = null, bd = 1e9; const px = x / CELL, pz = z / CELL, jet = name === 'jetway'; if (jet) name = 'gate_inf';
+    for (let r = 0; r < 2; r++) for (let i = 0; i < PERIOD_X; i++) { if (this.rows[r][i] !== name) continue; const cx = i + PERIOD_X * Math.round((px - i) / PERIOD_X), cz = r * 4 + PERIOD_Z * Math.round((pz - r * 4) / PERIOD_Z), d = this.walkDistance(x, z, cx * CELL, cz * CELL); if (d < bd) { bd = d; best = [cx, cz - (jet ? 1 : 0)]; } }
     return best;
+  }
+
+  // ------------------------------------------------------------------ finding the way
+  /** What kind of place a point is in: kind 0 on a pier, 1 on a bridge, 2 out in a jet bridge; x = where that place is attached. */
+  where(x, z, o) {
+    const row = o.row = Math.round(z / PIER), dz = o.dz = z - row * PIER; o.x = x; if (Math.abs(dz) <= 12.2) { o.kind = 0; return o; }
+    if (dz < 0 && dz > -40) { const cx = Math.round(x / CELL); if (this.moduleAt(cx, row * 4) === 'gate_inf') { o.kind = 2; o.x = cx * CELL; return o; } }
+    o.kind = 1; o.x = Math.round(x / BRIDGES) * BRIDGES; return o;
   }
   /** Length of the shortest route along piers and bridges (not a straight line through the apron). */
   walkDistance(x0, z0, x1, z1) {
-    const r0 = Math.round(z0 / 96), r1 = Math.round(z1 / 96); if (r0 === r1 && Math.abs(z0 - r0 * 96) <= 12.5) return Math.hypot(x1 - x0, z1 - z0);
-    let best = 1e9; const w = CELL * 8; for (let k = Math.floor(Math.min(x0, x1) / w); k <= Math.ceil(Math.max(x0, x1) / w); k++) best = Math.min(best, Math.abs(x0 - k * w) + Math.abs(x1 - k * w)); return best + Math.abs(z1 - z0);
+    const a = this.where(x0, z0, this._a), b = this.where(x1, z1, this._b); let extra = 0; if (a.kind === 2 && b.kind === 2 && a.x === b.x && a.row === b.row) return Math.hypot(x1 - x0, z1 - z0);
+    if (a.kind === 2) { extra -= a.dz; x0 = a.x; z0 = a.row * PIER; } if (b.kind === 2) { extra -= b.dz; x1 = b.x; z1 = b.row * PIER; }
+    if (a.kind !== 1 && b.kind !== 1 && a.row === b.row) return extra + Math.hypot(x1 - x0, z1 - z0);
+    let best = 1e9; for (let k = Math.floor(Math.min(x0, x1) / BRIDGES); k <= Math.ceil(Math.max(x0, x1) / BRIDGES); k++) best = Math.min(best, Math.abs(x0 - k * BRIDGES) + Math.abs(x1 - k * BRIDGES)); return extra + best + Math.abs(z1 - z0);
   }
   /** Direction to walk next from (x,z) towards a target, as a unit vector [dx,dz], following the building. */
   route(x, z, tx, tz, out = [0, 0]) {
-    const r0 = Math.round(z / 96), dz = z - r0 * 96, r1 = Math.round(tz / 96), w = CELL * 8; let gx, gz;
-    if (Math.abs(dz) > 12.2) { gx = Math.round(x / w) * w; const up = tz > z; gz = (up ? Math.floor(z / 96) + 1 : Math.ceil(z / 96) - 1) * 96; if (Math.abs(gz - z) < 14) gx = x; }                              // on a bridge: walk to its end
-    else if (r0 === r1) { gx = tx; gz = Math.abs(tx - x) > 12 ? r0 * 96 : tz; }
-    else { let bk = 0, bd = 1e9; for (let k = Math.floor(Math.min(x, tx) / w); k <= Math.ceil(Math.max(x, tx) / w); k++) { const d = Math.abs(x - k * w) + Math.abs(tx - k * w); if (d < bd) { bd = d; bk = k; } } gx = bk * w; gz = r0 * 96; if (Math.abs(x - gx) < 3.4) gz += Math.sign(tz - z) * 60; }
+    const a = this.where(x, z, this._a), b = this.where(tx, tz, this._b), axis = a.row * PIER; let gx, gz;
+    if (a.kind === 2) { if (b.kind === 2 && b.x === a.x && b.row === a.row) { gx = tx; gz = tz; } else { gx = a.x; gz = axis; } }                              // out of the jet bridge first
+    else if (a.kind === 1) { const up = b.kind === 1 && Math.round(tx / BRIDGES) === Math.round(x / BRIDGES) ? tz > z : b.row * PIER > z; gx = a.x; gz = (up ? Math.floor(z / PIER) + 1 : Math.ceil(z / PIER) - 1) * PIER; if (Math.abs(gz - z) < 14) gx = x; }
+    else if (a.row === b.row && b.kind !== 1) {
+      if (b.kind === 2) { const near = Math.abs(x - b.x) < 1.1; gx = b.x; gz = near ? tz : Math.abs(x - b.x) > 14 ? axis : axis - 11.4; }                      // line up with the boarding door, then through it
+      else { gx = tx; gz = Math.abs(tx - x) > 12 ? axis : tz; }
+    } else { let bk = 0, bd = 1e9; const lo = Math.floor(Math.min(x, tx) / BRIDGES), hi = Math.ceil(Math.max(x, tx) / BRIDGES); for (let k = lo; k <= hi; k++) { const d = Math.abs(x - k * BRIDGES) + Math.abs(tx - k * BRIDGES); if (d < bd) { bd = d; bk = k; } } gx = bk * BRIDGES; gz = axis; if (Math.abs(x - gx) < 3.4) gz += Math.sign(tz - z) * 60; }
     const l = Math.hypot(gx - x, gz - z) || 1; out[0] = (gx - x) / l; out[1] = (gz - z) / l; return out;
   }
 
   // ------------------------------------------------------------------ light states
   /** Stable personality of a cell's tubes. */
   personality(cx, cz) {
-    const ax = cx + this.lapX * PERIOD_X, az = cz + this.lapZ * PERIOD_Z, m = this.moduleAt(cx, cz), h = hash01(this.seed, ax, az, 5), calm = (n, d) => hash01(this.seed, ax + n, az, 5) > d;
-    if (m === 'hub') return { kind: 'hub', own: .55, haze: .12 }; if (LANDMARKS.includes(m)) return { kind: 'room', own: { baggage: .62, dutyfree: .30, lounge: .20, security: .85, gate_inf: .34 }[m], haze: .13, flick: .6 }; if (m === 'junction') return { kind: 'normal', own: .9, haze: .16 };
-    if (h < .17 && calm(-1, .17) ) return { kind: 'dark', own: .03, haze: .10 }; if (h < .34) return { kind: 'dim', own: .38, haze: .14 }; if (h < .44) return { kind: 'failing', own: .72, haze: .16 }; return { kind: 'normal', own: .92 + .16 * hash01(ax, az, 9), haze: .165 };
+    const m = this.moduleAt(cx, cz), h = hash01(this.seed, cx, cz, 5), calm = (n, d) => hash01(this.seed, cx + n, cz, 5) > d;
+    if (m === 'hub') return { kind: 'hub', own: .55, haze: .12 }; if (ROOM_TUBES[m]) return { kind: 'room', own: ROOM_TUBES[m], haze: m === 'jetway' ? .10 : .13, flick: .6 }; if (m === 'junction') return { kind: 'normal', own: .9, haze: .16 };
+    if (Math.abs(cx) + Math.abs(cz) < 2) return { kind: 'normal', own: .95, haze: .165 };                                 // the first hall is the reference for everything that goes wrong later
+    if (h < .17 && calm(-1, .17)) return { kind: 'dark', own: .03, haze: .10 }; if (h < .34) return { kind: 'dim', own: .38, haze: .14 }; if (h < .44) return { kind: 'failing', own: .72, haze: .16 }; return { kind: 'normal', own: .92 + .16 * hash01(cx, cz, 9), haze: .165 };
   }
   /** Brightness of a failing ballast at time t: mostly on, then a stutter, sometimes a long drop-out. */
   flicker(seed, t, depth = 1) {
     if (this.reduceFlashing) return 1 - .35 * depth * (.5 + .5 * Math.sin(t * .6 + seed % 7));
     const slot = Math.floor(t / 2.7), h = hash01(seed, slot), f = t / 2.7 - slot; if (h < .45) return 1; const n = 3 + Math.floor(h * 9), k = Math.floor(f * n * 3), g = hash01(seed, slot, k); if (h > .9 && f > .3 && f < .85) return 1 - .97 * depth; return g > .42 ? 1 : 1 - depth * (.45 + .5 * g);
   }
-  cellLight(cx, cz, c) {
-    const t = this.time, p = c?.p || this.personality(cx, cz), s = hash(this.seed, cx + this.lapX * PERIOD_X, cz + this.lapZ * PERIOD_Z, 31); let own = p.own, fl = this.flicker(s, t), acc = 1, fr = 1, fg = 1, fb = 1;
-    if (p.kind === 'failing') own *= .35 + .65 * this.flicker(s ^ 0x5bd1, t * .8, .9); if (p.kind === 'dark') { fl *= .15; acc = .85; }
+  cellLight(c) {
+    const t = this.time, cx = c.cx, cz = c.cz, p = c.p, s = c.lamp, m = this.m, L = this.level; let own = p.own, fl = this.flicker(s, t);
+    m.own = m.r = m.g = m.b = m.acc = m.haze = m.special = 1; m.add = 0;
+    if (p.kind === 'failing') own *= .35 + .65 * this.flicker(s ^ 0x5bd1, t * .8, .9); if (p.kind === 'dark') { fl *= .15; m.acc = .85; }
     if (this.pulse) {                                              // a breath of the crystal's colour that travels through the tubes towards it
-      const q = this.pulse, d = this.walkDistance(cx * CELL, cz * CELL, q.x, q.z) / CELL, w = .5 + .5 * Math.cos((d * .9 + t * 1.05) * Math.PI * 2 / 3.2), k = q.k * w ** 6 * Math.max(0, 1 - d / 9) * (p.kind === 'dark' ? .25 : 1); fr = 1 + (q.r * 1.7 - 1) * k; fg = 1 + (q.g * 1.7 - 1) * k; fb = 1 + (q.b * 1.7 - 1) * k; own *= 1 + .25 * k;
+      const q = this.pulse, d = this.walkDistance(cx * CELL, cz * CELL, q.x, q.z) / CELL, w = .5 + .5 * Math.cos((d * .9 + t * 1.05) * Math.PI * 2 / 3.2), k = q.k * w ** 6 * Math.max(0, 1 - d / 9) * (p.kind === 'dark' ? .25 : 1); m.r = 1 + (q.r * 1.7 - 1) * k; m.g = 1 + (q.g * 1.7 - 1) * k; m.b = 1 + (q.b * 1.7 - 1) * k; own *= 1 + .25 * k;
     }
-    const L = this.level, gain = L[0]; let special = 1, flash = 0, haze = p.haze; own = own * gain; acc *= L[1];
-    if (this.surge && this.surgeFn) { const o = this.surgeFn(cx, cz, t); own = own * o.own + o.add; fr *= o.r; fg *= o.g; fb *= o.b; acc *= o.acc; fl *= o.own; haze *= o.haze; }
-    if (this.flashFn) flash = this.flashFn(t);
-    const o0 = ((cx & 31) + (cz & 31) * CELL_TEX) * 4, N = CELL_TEX * CELL_TEX * 4, a = this.light; a[o0] = own * fr; a[o0 + 1] = own * fg; a[o0 + 2] = own * fb; a[o0 + 3] = acc; const f = fl * gain; a[N + o0] = f * fr; a[N + o0 + 1] = f * fg; a[N + o0 + 2] = f * fb; a[N + o0 + 3] = flash; a[2 * N + o0] = special * L[2]; a[2 * N + o0 + 1] = special * L[3]; a[2 * N + o0 + 2] = special * L[4]; a[2 * N + o0 + 3] = haze;
-    if (c) { c.own = own; c.fl = fl; }
+    for (const f of this.fx) f(cx, cz, t, m, c); const gain = L[0]; own = own * gain * m.own + m.add; fl *= gain * m.own; const acc = m.acc * L[1], flash = this.flash || 0, S = this.special[c.name] || PLAIN_GLOW, sp = m.special;
+    const o = c.slot, N = CELL_TEX * CELL_TEX * 4, a = this.light; a[o] = own * m.r; a[o + 1] = own * m.g; a[o + 2] = own * m.b; a[o + 3] = acc; a[N + o] = fl * m.r; a[N + o + 1] = fl * m.g; a[N + o + 2] = fl * m.b; a[N + o + 3] = flash; a[2 * N + o] = S[0] * sp * L[2]; a[2 * N + o + 1] = S[1] * sp * L[3]; a[2 * N + o + 2] = S[2] * sp * L[4]; a[2 * N + o + 3] = p.haze * m.haze;
+    c.own = own; c.fl = fl;
   }
 
   // ------------------------------------------------------------------ streaming
-  static key(cx, cz) { return (cx + 512) * 1024 + cz + 512; }
-  /** Cells wanted around the player. Order = priority. */
+  static key(cx, cz) { return (cx + 4096) * 8192 + cz + 4096; }
+  cell(cx, cz) { return this.cells.get(World.key(cx, cz)); }
+  /** Cells wanted around the player, nearest first. */
   *wanted(px, pz) {
-    const cx = Math.round(px / CELL), row = Math.round(pz / 96), dz = pz - row * 96, onBridge = Math.abs(dz) > 11.5, r2 = row + Math.sign(dz || 1), bi = Math.round(px / (CELL * 8)) * 8;
-    if (!onBridge) { yield [cx, row * 4]; for (let d = 1; d <= VIEW; d++) { yield [cx + d, row * 4]; yield [cx - d, row * 4]; } }
-    else { const cz = Math.round(pz / CELL); yield [bi, cz]; for (const r of [row, r2]) { for (let d = 0; d <= 3; d++) { yield [bi + d, r * 4]; if (d) yield [bi - d, r * 4]; } } for (let k = 1; k < 4; k++) yield [bi, Math.min(row, r2) * 4 + k]; }
+    const h = this.where(px, pz, this._h), cx = Math.round(px / CELL), row = h.row, bridge = h.kind === 1, r2 = row + Math.sign(h.dz || 1), bi = Math.round(px / BRIDGES) * 8;
+    if (!bridge) { yield [cx, row * 4]; for (let d = 1; d <= VIEW; d++) { yield [cx + d, row * 4]; yield [cx - d, row * 4]; } }
+    else { yield [bi, Math.round(pz / CELL)]; for (const r of [row, r2]) for (let d = 0; d <= 4; d++) { yield [bi + d, r * 4]; if (d) yield [bi - d, r * 4]; } for (let k = 1; k < 4; k++) yield [bi, Math.min(row, r2) * 4 + k]; }
     for (let b = Math.ceil((cx - 6) / 8) * 8; b <= cx + 6; b += 8) for (const s of [1, -1]) { for (let k = 1; k < 4; k++) yield [b, row * 4 + s * k]; if (Math.abs(b - cx) <= 1) { yield [b, (row + s) * 4]; yield [b + 1, (row + s) * 4]; yield [b - 1, (row + s) * 4]; for (let k = 1; k < 4; k++) yield [b, (row + s) * 4 + s * k]; } }
   }
+  restream(px, pz) {
+    const want = this.want ??= new Set(), add = (cx, cz) => {
+      const key = World.key(cx, cz); if (want.has(key)) return; const name = this.moduleAt(cx, cz), def = name && (this.lib.modules.get(name) || this.lib.modules.get(name === 'bridge' || name === 'jetway' ? '-' : this.fallback)); if (!def) return;
+      want.add(key); if (!this.cells.has(key)) this.spawn(cx, cz, def, name, key); if (name === 'gate_inf') add(cx, cz - 1);
+    }; want.clear(); for (const [cx, cz] of this.wanted(px, pz)) add(cx, cz); for (const c of [...this.list]) if (!want.has(c.key)) this.despawn(c);
+  }
   update(camPos, dt) {
-    this.time += dt; const want = this.want ??= new Set(); want.clear(); let made = 0;
-    for (const [cx, cz] of this.wanted(camPos.x, camPos.z)) {
-      const key = World.key(cx, cz); if (want.has(key)) continue; want.add(key); let c = this.cells.get(key);
-      if (!c) { const name = this.moduleAt(cx, cz), def = name && (this.lib.modules.get(name) || this.lib.modules.get(name === 'bridge' ? '-' : this.fallback)); if (!def) continue; c = this.spawn(cx, cz, def, name, key); made++; }
-      const d = Math.max(Math.abs(cx * CELL - camPos.x), Math.abs(cz * CELL - camPos.z)) / CELL, near = d < 1.6; if (near !== c.near) { c.near = near; for (let g = 0; g < 4; g++) { const on = c.dress >> g & 1; if (c.inst.near[g]) { c.inst.near[g].visible = on && near; c.inst.far[g].visible = on && !near; c.inst.mirror[g].visible = !!on; } } }
-      this.cellLight(cx, cz, c);
+    this.time += dt; const x = camPos.x, z = camPos.z, sig = World.key(Math.round(x / CELL), Math.round(z / CELL)) * 4 + this.where(x, z, this._h).kind; if (sig !== this.sig) { this.sig = sig; this.restream(x, z); }
+    for (const c of this.list) {
+      const near = Math.max(Math.abs(c.cx * CELL - x), Math.abs(c.cz * CELL - z)) < CELL * 1.6; if (near !== c.near) { c.near = near; for (let g = 0; g < 4; g++) { const on = c.dress >> g & 1; if (c.inst.near[g]) { c.inst.near[g].visible = on && near; c.inst.far[g].visible = on && !near; c.inst.mirror[g].visible = !!on; } } }
+      this.cellLight(c);
     }
-    for (const [key, c] of this.cells) if (!want.has(key)) this.despawn(key, c);
-    this.tex.needsUpdate = true; return made;
+    this.tex.needsUpdate = true;
   }
   spawn(cx, cz, def, name, key) {
-    const list = this.pool.get(def) || this.pool.set(def, []).get(def), inst = list.pop() || def.createInstance(), ax = cx + this.lapX * PERIOD_X, az = cz + this.lapZ * PERIOD_Z, bridge = mod(cz, 4) !== 0, flip = !bridge && ['gate_a', 'gate_b', 'transit'].includes(name) && hash(ax, az, 3) & 1;
-    const c = { cx, cz, ax, az, name, def, inst, rot: bridge ? -Math.PI / 2 : flip ? Math.PI : 0, p: this.personality(cx, cz), near: null, dress: 1 | (hash(this.seed, ax, az, 11) & 7) << 1, h: hash(this.seed, ax, az, 1) };
-    c.cos = Math.round(Math.cos(c.rot)); c.sin = Math.round(Math.sin(c.rot)); inst.root.position.set(cx * CELL, 0, cz * CELL); inst.root.rotation.y = c.rot; inst.root.updateMatrix(); this.group.add(inst.root); inst.root.updateMatrixWorld(true); this.cells.set(key, c); this.onCell?.(c); return c;
+    const list = this.pool.get(def) || this.pool.set(def, []).get(def), inst = list.pop() || def.createInstance(), flip = ['gate_a', 'gate_b', 'transit'].includes(name) && Math.abs(cx) + Math.abs(cz) > 1 && hash(cx, cz, 3) & 1;
+    const c = { key, cx, cz, name, def, inst, rot: name === 'bridge' ? -Math.PI / 2 : name === 'jetway' ? Math.PI / 2 : flip ? Math.PI : 0, p: this.personality(cx, cz), near: null, dress: 1 | (hash(this.seed, cx, cz, 11) & 7) << 1, h: hash(this.seed, cx, cz, 1), lamp: hash(this.seed, cx, cz, 31), slot: ((cx & 31) + (cz & 31) * CELL_TEX) * 4, own: 1, fl: 1 };
+    c.cos = Math.round(Math.cos(c.rot)); c.sin = Math.round(Math.sin(c.rot)); inst.root.position.set(cx * CELL, 0, cz * CELL); inst.root.rotation.y = c.rot; inst.root.updateMatrix(); this.group.add(inst.root); inst.root.updateMatrixWorld(true); this.cells.set(key, c); this.list.push(c); this.cellLight(c); this.onCell?.(c); return c;
   }
-  despawn(key, c) { this.offCell?.(c); this.group.remove(c.inst.root); this.pool.get(c.def).push(c.inst); this.cells.delete(key); }
-  cellAt(x, z) { const cx = Math.round(x / CELL), cz = Math.round(z / CELL); return this.cells.get(World.key(cx, cz)); }
+  despawn(c) { this.offCell?.(c); this.group.remove(c.inst.root); this.pool.get(c.def).push(c.inst); this.cells.delete(c.key); this.list.splice(this.list.indexOf(c), 1); const N = CELL_TEX * CELL_TEX * 4; for (let r = 0; r < 3; r++) this.light.fill(0, r * N + c.slot, r * N + c.slot + 4); }
+  cellAt(x, z) { return this.cells.get(World.key(Math.round(x / CELL), Math.round(z / CELL))); }
   /** World → module space of a cell. three's rotation by angle a about +y. */
   toLocal(c, x, z, out) { const dx = x - c.cx * CELL, dz = z - c.cz * CELL; out[0] = dx * c.cos - dz * c.sin; out[1] = dx * c.sin + dz * c.cos; return out; }
   toWorld(c, lx, lz, out) { out[0] = c.cx * CELL + lx * c.cos + lz * c.sin; out[1] = c.cz * CELL - lx * c.sin + lz * c.cos; return out; }
@@ -106,13 +138,13 @@ export class World {
   // ------------------------------------------------------------------ queries
   /** Distance in metres to the nearest obstacle (0 = inside one). */
   clearance(x, z, crouch = 0) {
-    const c = this.cellAt(x, z); if (!c) return 0; const l = this.toLocal(c, x, z, this._l ??= [0, 0]), w = c.def.walk, hx = c.def.meta.half[0], hz = c.def.meta.half[1]; const fx = (l[0] + hx) / w.cell - .5, fz = (l[1] + hz) / w.cell - .5; if (fx < -.51 || fz < -.51 || fx > w.w - .49 || fz > w.h - .49) return 0;
+    const c = this.cellAt(x, z); if (!c) return 0; const l = this.toLocal(c, x, z, this._l), w = c.def.walk, hx = c.def.meta.half[0], hz = c.def.meta.half[1]; const fx = (l[0] + hx) / w.cell - .5, fz = (l[1] + hz) / w.cell - .5; if (fx < -.51 || fz < -.51 || fx > w.w - .49 || fz > w.h - .49) return 0;
     const x0 = Math.min(Math.max(Math.floor(fx), 0), w.w - 1), z0 = Math.min(Math.max(Math.floor(fz), 0), w.h - 1), x1 = Math.min(x0 + 1, w.w - 1), z1 = Math.min(z0 + 1, w.h - 1), u = Math.min(Math.max(fx - x0, 0), 1), v = Math.min(Math.max(fz - z0, 0), 1), D = w.data, at = (i, j) => D[(j * w.w + i) * 2 + crouch];
     return ((at(x0, z0) * (1 - u) + at(x1, z0) * u) * (1 - v) + (at(x0, z1) * (1 - u) + at(x1, z1) * u) * v) / 100;
   }
   /** Ambient cube (18 floats, world axes) at a point, including the current state of the lamps. */
   ambientAt(x, y, z, out) {
-    const c = this.cellAt(x, z); if (!c) { out.fill(.02); return out; } const l = this.toLocal(c, x, z, this._l ??= [0, 0]), g = c.def.probes, D = g.data, lut = g.lut, R = g.range, a = this.light, N = CELL_TEX * CELL_TEX * 4; g.locate(l[0], y, l[1], this.w, this.ix);
+    const c = this.cellAt(x, z); if (!c) { out.fill(.02); return out; } const l = this.toLocal(c, x, z, this._l), g = c.def.probes, D = g.data, lut = g.lut, R = g.range, a = this.light, N = CELL_TEX * CELL_TEX * 4; g.locate(l[0], y, l[1], this.w, this.ix);
     const at = (i, j) => ((i & 31) + (j & 31) * CELL_TEX) * 4, o = at(c.cx, c.cz), oL = at(c.cx - c.cos, c.cz + c.sin), oR = at(c.cx + c.cos, c.cz - c.sin), fl = a[N + o + 3];
     for (let d = 0; d < 6; d++) {
       let r = 0, gg = 0, b = 0;

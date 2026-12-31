@@ -10,7 +10,7 @@ out vec3 vPos; out vec3 vNrm; out vec2 vUv; flat out vec3 vCellPos; flat out vec
 ${CELL_GLSL}
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.); vPos = w.xyz; vNrm = mat3(modelMatrix) * normal; vUv = uv; vCellPos = modelMatrix[3].xyz; vAxis = normalize(modelMatrix[0].xz);
-  ivec2 c = cellOf(vCellPos.xz), dx = ivec2(round(vAxis)); vOwn = cellTexel(c, 0); vSpill = .5 * (cellTexel(c - dx, 0).rgb + cellTexel(c + dx, 0).rgb); gl_Position = projectionMatrix * viewMatrix * w;
+  ivec2 c = cellOf(vCellPos.xz), dx = ivec2(round(vAxis)); vOwn = cellTexel(c, 0); vSpill = .5 * (cellTexel(c - dx, 0).rgb + cellTexel(c + dx, 0).rgb); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
 }`;
 
 const FRAG = /* glsl */`

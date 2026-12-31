@@ -9,9 +9,10 @@ float ign(vec2 p, float f) { p += 5.588238 * mod(f, 64.); return fract(52.982918
 float hash12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 `;
 
+// Positions come back relative to the camera, so reprojection stays exact however far the player has walked.
 export const DEPTH_GLSL = /* glsl */`
-uniform sampler2D tDepth; uniform mat4 uInvVP; uniform vec3 uCam;
-vec3 worldAt(vec2 uv, float d) { vec4 p = uInvVP * vec4(uv * 2. - 1., d * 2. - 1., 1.); return p.xyz / p.w; }
+uniform sampler2D tDepth; uniform mat4 uInvRel; uniform vec3 uCam;
+vec3 relAt(vec2 uv, float d) { vec4 p = uInvRel * vec4(uv * 2. - 1., d * 2. - 1., 1.); return p.xyz / p.w; }
 `;
 
 // ------------------------------------------------------------------ haze: air you can see
@@ -36,7 +37,7 @@ vec3 airLight(vec3 p, out float inside) {
 }
 void main() {
   vec3 col = texture(tColor, vUv).rgb; if (any(isnan(col)) || any(isinf(col))) col = vec3(0.); float d = texture(tDepth, vUv).r;
-  vec3 end = worldAt(vUv, min(d, .99999)), rd = end - uCam; float len = length(rd); rd /= len; float tmax = min(len, 190.);
+  vec3 rd = relAt(vUv, min(d, .99999)); float len = length(rd); rd /= len; float tmax = min(len, 190.);
   float j = ign(gl_FragCoord.xy, uFrame), trans = 1.; vec3 scat = vec3(0.); float prev = 0.;
   for (int i = 0; i < uSteps; i++) {
     float s = (float(i) + j) / float(uSteps), t = tmax * s * s * .35 + tmax * s * .65; vec3 p = uCam + rd * t; float inside; vec3 L = airLight(p, inside);
@@ -54,7 +55,7 @@ void main() {
 // ------------------------------------------------------------------ temporal anti-aliasing + upsampling
 export const TAA_FRAG = /* glsl */`
 precision highp float; in vec2 vUv; layout(location = 0) out vec4 outColor;
-uniform sampler2D tCur; uniform sampler2D tHist; uniform vec2 uCurSize; uniform vec2 uOutSize; uniform vec2 uJitter; uniform mat4 uPrevVP; uniform float uReset; uniform float uBlend;
+uniform sampler2D tCur; uniform sampler2D tHist; uniform vec2 uCurSize; uniform vec2 uOutSize; uniform vec2 uJitter; uniform mat4 uPrevRel; uniform float uReset; uniform float uBlend;
 ${DEPTH_GLSL}
 vec3 enc(vec3 c) { c = c / (1. + max(c.r, max(c.g, c.b))); return vec3(dot(c, vec3(.25, .5, .25)), dot(c, vec3(.5, 0., -.5)), dot(c, vec3(-.25, .5, -.25))); }
 vec3 dec(vec3 y) { vec3 c = vec3(y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z); return max(c, 0.) / max(1. - max(c.r, max(c.g, c.b)), 1e-3); }
@@ -72,7 +73,7 @@ void main() {
     acc += c * k; w += k; best = max(best, k); m += c; m2 += c * c; mn = min(mn, c); mx = max(mx, c); float d = texelFetch(tDepth, q, 0).r; if (d < near) { near = d; nearP = q; }
   }
   vec3 cur = acc / w; m /= 9.; vec3 sd = sqrt(max(m2 / 9. - m * m, 0.));
-  vec4 pp = uPrevVP * vec4(worldAt(vUv, near), 1.); vec2 pv = pp.xy / pp.w * .5 + .5; bool off = any(lessThan(pv, vec2(0.))) || any(greaterThan(pv, vec2(1.))) || uReset > .5;
+  vec4 pp = uPrevRel * vec4(relAt(vUv, near), 1.); vec2 pv = pp.xy / pp.w * .5 + .5; bool off = any(lessThan(pv, vec2(0.))) || any(greaterThan(pv, vec2(1.))) || uReset > .5;
   if (off) { outColor = vec4(dec(cur), 1.); return; }
   vec4 h = catmull(tHist, pv, uOutSize); vec3 hist = enc(max(h.rgb, 0.));
   float speed = length((pv - vUv) * uOutSize), g = mix(1.35, .85, clamp(speed * .08, 0., 1.)); vec3 lo = max(mn, m - sd * g), hi = min(mx, m + sd * g), ctr = .5 * (lo + hi), ext = .5 * (hi - lo) + 1e-4, dv = hist - ctr, u = abs(dv / ext); float mu = max(u.x, max(u.y, u.z));
