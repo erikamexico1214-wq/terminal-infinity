@@ -73,7 +73,7 @@ export class Game {
   /** Begin a run: asleep in the first gate lounge, facing the hall. */
   start(seed) {
     this.reset(seed); this.state = 'wake'; this.wakeT = 0; const w = this.world; w.update(this.v.set(CELL, 0, 0), 0); const c = w.cell(1, 0), o = [0, 0]; let best = null, score = -1e9;
-    for (const s of this.travellers.seats(c.def)) { if (!(c.dress >> s[4] & 1)) continue; w.toWorld(c, s[0], s[1], o); if (this.travellers.list.some(t => Math.hypot(t.x - o[0], t.z - o[1]) < 1.6)) continue; const yaw = s[2] + c.rot, fx = o[0] + Math.sin(yaw) * .62, fz = o[1] + Math.cos(yaw) * .62, k = w.clearance(fx, fz) * 6 - Math.abs(Math.abs(o[1]) - 7) - Math.abs(o[0] - CELL + 3) * .25 - Math.abs(wrap(Math.atan2(-fx, -fz) - yaw)) * 2.2; if (w.clearance(fx, fz) > .34 && k > score) { score = k; best = [o[0], o[1], yaw, fx, fz]; } }
+    for (const s of this.travellers.seats(c.def)) { if (!(c.dress >> s[4] & 1) || c.dress & s[5]) continue; w.toWorld(c, s[0], s[1], o); if (this.travellers.list.some(t => Math.hypot(t.x - o[0], t.z - o[1]) < 1.6)) continue; const yaw = s[2] + c.rot, fx = o[0] + Math.sin(yaw) * .62, fz = o[1] + Math.cos(yaw) * .62, k = w.clearance(fx, fz) * 6 - Math.abs(Math.abs(o[1]) - 7) - Math.abs(o[0] - CELL + 3) * .25 - Math.abs(wrap(Math.atan2(-fx, -fz) - yaw)) * 2.2; if (w.clearance(fx, fz) > .34 && k > score) { score = k; best = [o[0], o[1], yaw, fx, fz]; } }
     best ??= [CELL - 2, 3, -Math.PI / 2, CELL - 2.6, 3]; this.seat = best; this.player.place(best[3], best[4], Math.atan2(best[3], best[4]), -.05); this.player.frozen = true; this.settle();
   }
   /** A run as plain data, or null when there is nothing worth keeping. Whoever has paid for the fifth finds it in their hand again. */

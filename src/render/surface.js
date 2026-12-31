@@ -173,6 +173,7 @@ void main() {
     vec3 e = fetchMat(3).rgb; int g = int(m2.w + .5);
     e *= g == 1 ? vOwn.rgb : g == 2 ? vFlick.rgb : g == 3 ? vec3(vOwn.a) : vSpecial;
     if (g <= 2 && m1.w > 0.) {                                    // fluorescent lens: two tubes behind a prismatic cover
+      vec3 on = g == 1 ? vOwn.rgb : vFlick.rgb; e *= smoothstep(.0, .3, max(on.r, max(on.g, on.b)));                       // a tube is on or off: what is left in a dark hall is other light
       float v = fract(vUv.y * 7.3529 + .5); e *= .62 + .5 * smoothstep(.0, .22, v) * smoothstep(1., .78, v) + .05 * sin(vUv.x * 900.);
     }
     if (m1.w == 0.) e *= alb;                                     // self-lit artwork

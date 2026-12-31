@@ -11,6 +11,8 @@ CW,CE,CB,CG,HW=4.5,4.9,5.2,11.4,12.0; HC,HS=5.0,3.5
 SEG=1.5; LINES=(-2.2,2.2)                      # fluorescent runs: 16 segments of 1.5 m per 24 m
 P_TUBE=34.0; P_TROF=24.0                       # watts per lit segment / troffer
 COOL=(.90,1.0,.93)
+# After midnight somebody saves electricity: three segments on, five off, the two runs out of step. Light falls in pools from alternating sides.
+STAGGER={(0,i) for i in range(16) if i not in (1,2,3,9,10,11)}|{(1,i) for i in range(16) if i not in (5,6,7,13,14,15)}
 
 # ------------------------------------------------------------------ floors
 def floor_centre(m, x0=-12, x1=12, mat='terrazzo', border=True, joints=True):
@@ -151,6 +153,10 @@ def wall_cross(m, x, y0, y1, face, z1=HS, mat='laminate_white', dens=.7, skirtin
     y0,y1=min(y0,y1),max(y0,y1); m.add(K.quad(y1-y0,z1,(x,(y0+y1)/2,z1/2),(0,0,90 if face>0 else -90),mat),dens)
     if skirting: m.detail(K.box((.014,y1-y0,.12),(x+face*.006,(y0+y1)/2,.06),'steel',.002))
 
+def exit_sign(m, x, y, z=HS, rot=90, power=4.0):
+    """Hung exit sign and the green it leaves on everything around it. In a hall without tubes it is the only light with an opinion."""
+    m.put('exit_box',(x,y,z),rot); a=math.radians(rot)
+    for s in (-1,1): m.light('accent',(x+s*math.sin(a)*.10,y-s*math.cos(a)*.10,z-.36),(.40,.17),power*.5,(.10,1,.36),(s*62,0,rot))
 # ------------------------------------------------------------------ things people leave behind
 SEAT_PITCH=.59
 def on_seat(m, item, bench, i, group=1, n=4):
@@ -189,7 +195,7 @@ def ghost_pier(m, xo, group, reach=24):
         g+= [K.box((.07,.16,HS),(xo-12+2*i,s*(HW-.06),HS/2),'alu_dark') for i in range(13)]
         for q in (-1,1): g+=[K.box((.28,.5,HS),(xo+q*11.86,s*(CB+.25),HS/2),'plaster_white'),K.box((.28,HW-CB,.2),(xo+q*11.86,s*(CB+HW)/2,HS-.1),'plaster_white')]
     for q in (-1,1): g.append(K.box((.28,2*CB,.3),(xo+q*11.86,0,HC-.15),'plaster_white'))
-    m.ghost_add(g); lights_only(m,group,xo)
+    m.ghost_add(g); lights_only(m,group,xo,STAGGER)
 def neighbours(m): ghost_pier(m,-24,'left'); ghost_pier(m,24,'right')
 def outside_glow(m, sides=(-1,1)):
     """What little arrives from the apron: sodium amber low, cold blue-green high."""

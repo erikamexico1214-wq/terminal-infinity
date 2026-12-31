@@ -32,12 +32,12 @@ export class Travellers {
   }
 
   // ------------------------------------------------------------------ who is where
-  /** Sitting places of a module in its own frame: [x, z, yaw, height, group], worked out once from its furniture. */
+  /** Sitting places of a module in its own frame: [x, z, yaw, height, group, groups that put something on it], worked out once from its furniture. */
   seats(def) {
-    let s = this.seatCache.get(def); if (s) return s; s = []; const P = def.meta.place, names = def.meta.props, things = P.filter(p => !SEATS[names[p[0]]] && p[2] > .15 && p[2] < 1.1);
+    let s = this.seatCache.get(def); if (s) return s; s = []; const P = def.meta.place, names = def.meta.props, things = P.filter(p => !SEATS[names[p[0]]] && (p[2] > .15 && p[2] < 1.1 || names[p[0]].endsWith('_on_seat')));
     for (const [pi, x, y, z, r, , g] of P) {
       const seat = SEATS[names[pi]]; if (!seat) continue; const c = Math.cos(r), d = Math.sin(r);
-      for (const [sx, sz, sy = .43, turn = 0] of seat) { const X = x + sx * c + sz * d, Z = z - sx * d + sz * c; if (!things.some(t => Math.hypot(t[1] - X, t[3] - Z) < .42)) s.push([X, Z, r + turn, sy + y, g]); }
+      for (const [sx, sz, sy = .43, turn = 0] of seat) { const X = x + sx * c + sz * d, Z = z - sx * d + sz * c; let taken = 0; for (const t of things) if (Math.hypot(t[1] - X, t[3] - Z) < .42) taken |= 1 << (t[6] || 0); s.push([X, Z, r + turn, sy + y, g, taken]); }
     }
     this.seatCache.set(def, s); return s;
   }
@@ -48,7 +48,7 @@ export class Travellers {
   }
   /** Decide who is in a cell. Pure function of the seed and the place. */
   plan(c) {
-    const r = rng(hash(this.world.seed, c.cx, c.cz, 101)), out = [], A = c.def.anchors, near0 = Math.abs(c.cx) + Math.abs(c.cz) < 2, stands = A.filter(a => a.t === 'stand'), queue = this.places(c.def), seats = this.seats(c.def).filter(s => c.dress >> s[4] & 1);
+    const r = rng(hash(this.world.seed, c.cx, c.cz, 101)), out = [], A = c.def.anchors, near0 = Math.abs(c.cx) + Math.abs(c.cz) < 2, stands = A.filter(a => a.t === 'stand'), queue = this.places(c.def), seats = this.seats(c.def).filter(s => c.dress >> s[4] & 1 && !(c.dress & s[5]));
     const take = arr => arr.splice(r.int(0, arr.length - 1), 1)[0], sit = n => { while (n-- > 0 && seats.length) { const s = take(seats); for (let i = seats.length - 1; i >= 0; i--) if (Math.hypot(seats[i][0] - s[0], seats[i][1] - s[1]) < .7) seats.splice(i, 1); out.push({ role: 'sitter', x: s[0], z: s[1], yaw: s[2], y: s[3] }); } };
     const stand = n => { while (n-- > 0 && stands.length) { const a = take(stands); out.push({ role: 'stander', x: a.p[0], z: a.p[2], yaw: a.r, at: a.look || null }); } }, walk = n => { while (n-- > 0) out.push({ role: 'walker', x: r.range(-9, 9), z: r.pick([-1, 1]) * r.range(2.75, 3.7), dir: r.pick([-1, 1]), freezer: r.chance(near0 ? 0 : .72) }); }, line = n => { const q = queue.slice(0, n); q.forEach((a, i) => out.push({ role: 'queuer', x: a[0], z: a[1], yaw: a[2], i, spots: q })); };
     switch (c.name) {
@@ -74,7 +74,7 @@ export class Travellers {
       if (p.role === 'walker') { t.dir = p.dir; t.lane = o[1]; t.row = Math.round(o[1] / 96) * 96; t.yaw = t.dir > 0 ? Math.PI / 2 : -Math.PI / 2; t.freezer = p.freezer; t.pace = .5 + .42 * hash01(p.h, 3); }
       if (p.role === 'rider') { t.dir = p.dir; t.row = Math.round(o[1] / 96) * 96; t.pace = .62; t.freezer = false; }
       if (p.role === 'queuer') { t.i = p.i; t.spots = p.spots.map(a => { w.toWorld(c, a[0], a[1], o); return [o[0], o[1], a[2] + c.rot]; }); t.cellKey = c.key; }
-      if (p.role === 'sitter') t.seatY = p.y; t.at = p.at; this.pose(t); if (p.role === 'walker') { t.moving = true; t.h.walk(t.pace, { fade: 0, time: hash01(p.h, 6) * 1.2 }); if (t.freezer) { t.awake = false; t.h.setFrozen(true); } } this.put(t); this.light(t, true);
+      if (p.role === 'sitter') t.h.seat = p.y; t.at = p.at; this.pose(t); if (p.role === 'walker') { t.moving = true; t.h.walk(t.pace, { fade: 0, time: hash01(p.h, 6) * 1.2 }); if (t.freezer) { t.awake = false; t.h.setFrozen(true); } } this.put(t); this.light(t, true);
     }
   }
   detach(c) { const here = this.cells.get(c.key); if (!here) return; this.cells.delete(c.key); for (const t of here.slice()) if (t.role === 'walker' || t.role === 'rider') { const h = this.world.cellAt(t.x, t.z); if (h && h !== c && this.cells.has(h.key)) { this.cells.get(h.key).push(t); t.cell = h; continue; } this.leave(t); } else this.leave(t); }

@@ -8,7 +8,7 @@ export const COMPANION = 'cardigan';
 
 /** Sitting places of the seating props in their own frame: [x, z, height, turn]. */
 export const SEATS = {
-  seat4: [[-.87, .02], [-.29, .02], [.29, .02], [.87, .02]], seat4_worn: [[-.87, .02], [.29, .02], [.87, .02]], seat2_table: [[-.80, .02], [.80, .02]],
+  seat4: [[-.885, .02, .39], [-.295, .02, .39], [.295, .02, .39], [.885, .02, .39]], seat4_worn: [[-.885, .02, .39], [-.295, .02, .39], [.885, .02, .39]], seat2_table: [[-.59, .02, .39], [.59, .02, .39]],
   armchair_club: [[0, .06]], sofa_two: [[-.42, .06], [.42, .06]],
 };
 

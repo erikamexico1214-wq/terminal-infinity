@@ -22,7 +22,7 @@ def dressing(m, L, R):
     # 6 boarding has begun for luggage
     for k,(p,r) in enumerate((('suitcase_hard_tall',4),('suitcase_soft',-7),('suitcase_vintage',3),('duffel',9),('suitcase_hard',-3),('backpack_floor',12),('briefcase',-5))): m.put(p,(8.4+.05*math.sin(k*2.3),-10.15+.72*k,0),r,6)
 def build():
-    m=Module('gate_a'); A.floor_centre(m); A.ceiling_centre(m,off={(0,5),(1,2),(1,11)},flick={(1,10)}); A.frames(m); A.columns(m)
+    m=Module('gate_a'); A.floor_centre(m); A.ceiling_centre(m,off=A.STAGGER-{(1,8)},flick={(1,8)}); A.frames(m); A.columns(m)
     both=[]
     for s in (-1,1):
         A.floor_side(m,s); A.bulkhead(m,s); d=-8.4*s
@@ -36,6 +36,7 @@ def build():
         m.put('podium',(d+s*2.9,s*9.7,0),90 if s>0 else -90)
         m.anchor('gate',(d+s*1.9,s*5.0,2.95),-90 if s>0 else 90,w=1.25,h=.62,n=0 if s>0 else 1,two=True); m.anchor('fids',(d,s*11.55,2.72),0 if s>0 else 180,w=2.2,h=.62,n=0 if s>0 else 1)
         for x in (-6,6): m.anchor('stand',(x*.55,s*10.9,0),180 if s>0 else 0)
+        A.exit_sign(m,d+s*3.3,s*7.3)
         m.anchor('stand',(d+s*1.2,s*7.2,0),0 if s<0 else 180)
     dressing(m,both[1],both[0]); m.anchor('way',(0,0,3.75),90,w=6.4,h=.56,two=True)
     A.neighbours(m); A.outside_glow(m)
