@@ -3,12 +3,13 @@
 import * as THREE from 'three';
 import { createSurfaceMaterial } from '../render/surface.js';
 import { LAYER } from '../render/pipeline.js';
+import { CONTACT_OUT } from '../render/passes.glsl.js';
 
 /** Soft contact shadows: everything here is drawn from below; the closer to the floor, the darker. */
 export const contactMaterial = new THREE.ShaderMaterial({
   glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
   vertexShader: 'out float vH; void main() { vec4 w = modelMatrix * vec4(position, 1.); vH = w.y; gl_Position = projectionMatrix * viewMatrix * w; }',
-  fragmentShader: 'precision highp float; in float vH; layout(location = 0) out vec4 o; void main() { o = vec4(.78 * exp(-max(vH, 0.) * 3.4)); }',
+  fragmentShader: `precision highp float; in float vH; layout(location = 0) out vec4 o; void main() { float h = max(vH, 0.); o = ${CONTACT_OUT}; }`,
 });
 
 export class DynamicProp {

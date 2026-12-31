@@ -74,6 +74,9 @@ async function boot() {
     input.poll(dt); game.update(dt, playing() && input.enabled ? input : null); game.render(dt); dirty = false; gov.sample(raw); if ((frame.n = (frame.n | 0) + 1) % 30 === 0) ui.setPerformance({ fps: gov.fps, quality: gov.tier });
   };
   ui.setLoading(1, 'Now boarding'); game.update(1 / 60, null); game.render(1 / 60); ui.setReady(); ui.fade('#000', 0, 0); last = performance.now(); requestAnimationFrame(frame);
+  // a new version of the hosted page reloads it under the player's feet: carry the run across and wait for them in the pause menu
+  const hot = globalThis.claude?.hot, carryOn = d => { if (!d?.run || mode !== 'title' || !game.restore(d.run)) return; ui.reset(); game.syncMachine(); enter(); game.update(1 / 60, null); game.render(1 / 60); pause(); };
+  try { hot?.snapshot?.(() => ({ run: mode === 'play' || mode === 'pause' ? game.snapshot() : null })); if (hot?.ready) hot.ready(carryOn); else carryOn(hot?.data); } catch { /* only on claude.ai */ }
   if (params.has('debug')) Object.assign(globalThis, { game, ui, audio, input, gov, pipe, lib, renderer, shared, THREE, begin, pauseGame: pause, resumeGame: resume, mode: () => mode });
   globalThis.__ready = true;
 }

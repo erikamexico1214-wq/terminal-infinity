@@ -159,7 +159,7 @@ void main() {
 #if defined(LIGHTMAP) && !defined(MIRROR)
   // soft shadows under people, luggage and anything else that moves
   float contact = 1.;
-  if (Ng.y > .5 && abs(vPos.y) < .06) { vec2 cuv = (vPos.xz - uContact.xy) * uContact.z + .5; if (cuv.x > 0. && cuv.y > 0. && cuv.x < 1. && cuv.y < 1.) contact = 1. - texture(tContact, cuv).r; }
+  if (Ng.y > .5 && abs(vPos.y) < .06) { vec2 cuv = (vPos.xz - uContact.xy) * uContact.z + .5; if (cuv.x > 0. && cuv.y > 0. && cuv.x < 1. && cuv.y < 1.) { vec2 c = texture(tContact, cuv).rg; contact = (1. - c.r) * exp(-3. * c.g); } }
   light *= contact;
 #endif
 #if defined(FLOOR) && !defined(MIRROR)

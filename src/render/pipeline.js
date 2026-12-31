@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as P from './passes.glsl.js';
 
 export const LAYER = { WORLD: 0, MIRROR: 1, CONTACT: 2, GLASS: 3 };      // what each camera pass can see
+const SPAN = 24, CONTACT = 768;                                            // contact shadows: metres around the player, and texels
 const HALF = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, stencilBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false };
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 const JITTER = Array.from({ length: 16 }, (_, i) => [halton(i + 1, 2) - .5, halton(i + 1, 3) - .5]);
@@ -24,7 +25,7 @@ export class Pipeline {
     this.frame = 0; this.reset = 1; this.size = new THREE.Vector2(); this.quality = { ...QUALITY.high }; this.renderScale = 1; this.targets = [];
     this.jitter = new THREE.Vector2(); this.vp = new THREE.Matrix4(); this.prevVP = new THREE.Matrix4(); this.invVP = new THREE.Matrix4(); this.invRel = new THREE.Matrix4(); this.prevRel = new THREE.Matrix4(); this._m = new THREE.Matrix4(); this.camPos = new THREE.Vector3();
     this.mirrorCam = new THREE.PerspectiveCamera(); this.mirrorCam.layers.set(LAYER.MIRROR); this.mirrorCam.matrixAutoUpdate = false; this.mirrorVP = new THREE.Matrix4();
-    this.contactCam = new THREE.OrthographicCamera(-14, 14, 14, -14, 0, 2.2); this.contactCam.layers.set(LAYER.CONTACT); this.contactCam.up.set(0, 0, -1);
+    this.contactCam = new THREE.OrthographicCamera(-SPAN / 2, SPAN / 2, SPAN / 2, -SPAN / 2, 0, 2.2); this.contactCam.layers.set(LAYER.CONTACT); this.contactCam.up.set(0, 0, 1);                    // looking up with +z at the top: the picture's axes are the floor's x and z
     this.glassCam = new THREE.PerspectiveCamera(); this.glassCam.layers.set(LAYER.GLASS); this.glassCam.matrixAutoUpdate = false;
     // look: everything gameplay may animate
     this.look = { exposure: 1.0, bloom: .075, grain: .8, vignette: .42, aberration: .0014, strain: 0, tint: new THREE.Vector3(1, 1, 1), flash: 0, fade: new THREE.Vector4(0, 0, 0, 0), warp: 0, sharp: .55, auto: 1, glow: .012 };
@@ -36,7 +37,7 @@ export class Pipeline {
     this.mExp = this.mat(P.EXPOSE_FRAG, { tSrc: u(null), tPrev: u(null), uRate: u(.05), uReset: u(1) });
     this.mBlur = this.mat(P.CONTACT_BLUR, { tSrc: u(null), uDir: u(new THREE.Vector2()) });
     this.mFinal = this.mat(P.FINAL_FRAG, { tScene: u(null), tBloom: u(null), tWide: u(null), tExp: u(null), uSize: u(this.size), uTime: shared.uTime, uExposure: u(1), uBloom: u(.05), uGrain: u(1), uVignette: u(.4), uAberration: u(.01), uStrain: u(0), uTint: u(this.look.tint), uFlash: u(0), uFade: u(this.look.fade), uWarp: u(0), uSharp: u(.5), uAuto: u(1) });
-    this.contact = [0, 1].map(() => new THREE.WebGLRenderTarget(512, 512, { ...HALF, type: THREE.UnsignedByteType }));
+    this.contact = [0, 1].map(() => new THREE.WebGLRenderTarget(CONTACT, CONTACT, { ...HALF, type: THREE.UnsignedByteType }));
     this.expo = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { ...HALF, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
     shared.tContact.value = this.contact[0].texture;
   }
@@ -75,9 +76,10 @@ export class Pipeline {
       r.setRenderTarget(this.rtMirror); r.setClearColor(env.clear, 1); r.getContext().clearColor(env.clear.r, env.clear.g, env.clear.b, 160); r.getContext().clear(16640); r.render(scene, m);
     }
     // --- contact shadows
-    const cc = env.contactCenter; this.contactCam.position.set(cc.x, -.001, cc.z); this.contactCam.lookAt(cc.x, 1, cc.z); this.contactCam.updateMatrixWorld(); s.uContact.value.set(cc.x, cc.z, 1 / 28, 0);
+    const cc = env.contactCenter, grid = SPAN / CONTACT; cc.x = Math.round(cc.x / grid) * grid; cc.z = Math.round(cc.z / grid) * grid;                   // whole texels, or the shadows crawl
+    this.contactCam.position.set(cc.x, -.001, cc.z); this.contactCam.lookAt(cc.x, 1, cc.z); this.contactCam.updateMatrixWorld(); s.uContact.value.set(cc.x, cc.z, 1 / SPAN, 0);
     r.setClearColor(0x000000, 1); r.setRenderTarget(this.contact[0]); r.clear(); r.render(scene, this.contactCam);
-    this.mBlur.uniforms.tSrc.value = this.contact[0].texture; this.mBlur.uniforms.uDir.value.set(1.15 / 512, 0); this.pass(this.mBlur, this.contact[1]); this.mBlur.uniforms.tSrc.value = this.contact[1].texture; this.mBlur.uniforms.uDir.value.set(0, 1.15 / 512); this.pass(this.mBlur, this.contact[0]);
+    this.mBlur.uniforms.tSrc.value = this.contact[0].texture; this.mBlur.uniforms.uDir.value.set(1 / CONTACT, 0); this.pass(this.mBlur, this.contact[1]); this.mBlur.uniforms.tSrc.value = this.contact[1].texture; this.mBlur.uniforms.uDir.value.set(0, 1 / CONTACT); this.pass(this.mBlur, this.contact[0]);
     // --- opaque
     const iw = this.rtMain.width, ih = this.rtMain.height, j = JITTER[this.frame % JITTER.length], pe = cam.projectionMatrix.elements, ox = pe[8], oy = pe[9];
     this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.invVP.copy(this.vp).invert(); this.jitter.set(j[0], j[1]);

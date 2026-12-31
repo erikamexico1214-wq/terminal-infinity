@@ -140,9 +140,11 @@ void main() {
 }`;
 
 // ------------------------------------------------------------------ contact shadows: people seen from below, blurred
+/** What a thing at height h (metres) leaves in the contact picture: r where it nearly touches the floor, g the room it takes from the light. */
+export const CONTACT_OUT = 'vec4(.95 * exp(-h * 6.), min(1., 1.25 * exp(-h * .55)), 0., 1.)';
 export const CONTACT_BLUR = /* glsl */`
 precision highp float; in vec2 vUv; layout(location = 0) out vec4 outColor; uniform sampler2D tSrc; uniform vec2 uDir;
-void main() { float s = 0., w = 0.; for (int i = -5; i <= 5; i++) { float k = exp(-float(i * i) * .09); s += texture(tSrc, vUv + uDir * float(i)).r * k; w += k; } outColor = vec4(s / w); }`;
+void main() { vec2 s = vec2(0.); float w = 0.; for (int i = -6; i <= 6; i++) { float k = exp(-float(i * i) * .075), o = float(i); s += vec2(texture(tSrc, vUv + uDir * o * .8).r, texture(tSrc, vUv + uDir * o * 3.6).g) * k; w += k; } outColor = vec4(s / w, 0., 1.); }`;
 
 // ------------------------------------------------------------------ environment prefilter (GGX, filtered importance sampling)
 export const PREFILTER_FRAG = /* glsl */`
