@@ -45,10 +45,11 @@ export class Title {
   }
   /** Lay down the next few bars. The printer is quick but it does not jump. */
   print() {
-    this.raf = 0; const gap = this.target - this.shown; this.shown = gap < .004 ? this.target : this.shown + Math.max(.004, gap * .16);
+    this.raf = 0; const now = performance.now(), dt = Math.min(.3, (now - (this.at || now - 16)) / 1000), gap = this.target - this.shown; this.at = now;       // by the clock, or a slow machine would wait for its ticket
+    this.shown = gap < .004 ? this.target : Math.min(this.target, this.shown + Math.max(.24 * dt, gap * (1 - Math.exp(-10 * dt))));
     const n = Math.round(this.shown * this.code.bars.length); if (n !== this.printed) { this.printed = n; this.inkPath.setAttribute('d', this.bars(n)); }
     if (!this.ready || this.shown < 1) this.stub.textContent = Math.floor(this.shown * 100 + .001) + '%';
-    if (this.shown < this.target) this.raf = requestAnimationFrame(() => this.print()); else if (this.ready) this.open();
+    if (this.shown < this.target) { this.raf = requestAnimationFrame(() => this.print()); return; } this.at = 0; if (this.ready) this.open();
   }
   setReady() { if (this.ready || this.failed) return; this.target = 1; this.ready = true; if (this.raf) return; if (this.shown >= 1) this.open(); else this.print(); }
   open() {

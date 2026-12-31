@@ -217,7 +217,8 @@ export class Game {
     if (this.hub) { this.machine.update(t, dt, { player: p.pos, camera: cam, reduceFlashing: this.calm, world: w }); } if (this.portal.group.visible) this.portal.update(t, dt, cam);
     this.lights(); const T = this.travellers; T.update(dt, { camera: cam, player: p.pos, stage: this.state === 'title' ? 0 : stage, target: D.id >= 0 ? this.places[D.id] : this.machinePos, machine: this.machinePos, playing });
     if ((this.tick = (this.tick | 0) + 1) % 11 === 0) this.signage(); this.signs?.tick(t, 1.6);
-    this.outside.update({ time: t, dt, playerPos: p.pos, camera: cam, surge: D.surge ? clamp(D.surge.t / SURGE.cut) * (D.surge.t < SURGE.hit ? 1 : .2) : 0, rain: 1, cellLight: (i, row) => w.cell(i, row * 4)?.own ?? .6, flash: D.flash });
+    const dim = !D.surge || D.surge.t < SURGE.cut ? 1 : D.surge.t < SURGE.hit ? 0 : .11;                                    // halls too far away to have lamps of their own go dark with the rest
+    this.outside.update({ time: t, dt, playerPos: p.pos, camera: cam, surge: D.surge ? clamp(D.surge.t / SURGE.cut) * (D.surge.t < SURGE.hit ? 1 : .2) : 0, rain: 1, cellLight: (i, row) => w.cell(i, row * 4)?.own ?? (.3 + .55 * hash01(i, row, 77)) * dim, flash: D.flash });
     this.way(dt, playing); this.hear(dt);
   }
   /** Strongest three glows near the eye become real lights for everything that moves. */

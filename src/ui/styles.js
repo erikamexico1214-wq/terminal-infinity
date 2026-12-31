@@ -167,11 +167,16 @@ const css = () => /* css */`
 /* small phones: the prompt moves above the reticle, because the captions have to stay clear of the thumbs */
 @container ti (max-width: 560px) and (max-height: 720px) {
   [data-device=touch] .ti-prompt { top: auto; bottom: calc(50% + 28px) } .ti-title.closed .ti-premise { display: none } .ti-end { row-gap: calc(2 * var(--u)) } .ti-end .ti-h { font-size: min(11.6cqw, 8.5 * var(--u)); white-space: nowrap }
+  .ti-title .ti-clock { display: none } .ti-title .ti-keys { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px } .ti-title .ti-keys li:nth-child(2) { border-top: 0 }      /* no room for the clock to hang */
 }
 /* a phone on its side */
 @container ti (max-height: 480px) {
   .ti-in { --u: 6.4px; --ml: calc(var(--sl) + 24px); --mr: calc(var(--sr) + 24px) } .ti-sign { --h: 66px; margin-top: calc(var(--st) + 16px); max-width: none } .ti-foot { max-width: none; grid-template-columns: minmax(0, 56fr) minmax(0, 36fr); column-gap: 5cqw; padding-top: 10px } .ti-premise { margin-bottom: 10px } .ti-notes { margin-top: 10px; padding-top: 8px }
   [data-device=touch] .ti-captions { bottom: calc(var(--sb) + 26px); width: 50cqw; font-size: var(--f2) } [data-device=touch] .ti-guide { top: calc(var(--st) + 18px) } .ti-prompt { top: calc(50% + 24px) }
+}
+/* the same height with less width: a small frame inside a page */
+@container ti (max-width: 800px) and (max-height: 480px) {
+  .ti-foot { grid-template-columns: minmax(0, 47fr) minmax(0, 50fr); column-gap: 3cqw } .ti-notes p:last-of-type { display: none } .ti-keys { column-gap: 16px } .ti-keys .ti-cap { padding: 0 .35em; min-width: 1.5em }
 }
 
 /* --- the pass is up ------------------------------------------------------------------------------------------------------

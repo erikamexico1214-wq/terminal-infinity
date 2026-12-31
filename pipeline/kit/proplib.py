@@ -24,7 +24,7 @@ def size(name):
 def mesh(name):
     if name not in names():
         o=R.PROPS[name]['fn'](); o.hide_render=True; return o
-    p,m=names()[name]; A=_packs[p]; q=A[name+'.p'].astype(np.float32)*(m['s']/32767); t=A[name+'.t'].astype(np.float32)*(m['u']/32767); mid=A[name+'.m'].reshape(-1); I=A[name+'.i'].reshape(-1,3).astype(np.int32)
+    p,m=names()[name]; A=_packs[p]; q=A[name+'.p'].astype(np.float32)*(m['s']/32767); t=A[name+'.t'].astype(np.float32)*(m['u']/32767); mid=A[name+'.m'].reshape(-1); I=A[name+'.i'].reshape(-1,3).astype(np.int32); I=I[(I[:,0]!=I[:,1])&(I[:,1]!=I[:,2])&(I[:,0]!=I[:,2])]      # rounding can fold a sliver onto itself, and Blender crashes on those
     P=np.stack([q[:,0],-q[:,2],q[:,1]],1); me=bpy.data.meshes.new('PROP_'+name); me.vertices.add(len(P)); me.vertices.foreach_set('co',P.ravel()); me.loops.add(I.size); me.loops.foreach_set('vertex_index',I.ravel()); me.polygons.add(len(I)); me.polygons.foreach_set('loop_start',np.arange(0,I.size,3,dtype=np.int32))
     uv=me.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv',t[I.ravel()].ravel()); ids=np.unique(mid); byid={d['id']:n for n,d in MT.TABLE.items()}
     for k in ids: me.materials.append(MT.mat(byid[int(k)]))

@@ -11,7 +11,7 @@ CW,CE,CB,CG,HW=4.5,4.9,5.2,11.4,12.0; HC,HS=5.0,3.5
 SEG=1.5; LINES=(-2.2,2.2)                      # fluorescent runs: 16 segments of 1.5 m per 24 m
 # Watts per lit segment / troffer, and the angle they spread to. Louvred fittings throw their light down: bright pools, dark walls and ceilings.
 # LOUVRES=0 bakes with bare tubes, which light a hall evenly.
-LOUVRES=os.environ.get('LOUVRES','0')=='1'; P_TUBE,S_TUBE=(42.0,92) if LOUVRES else (34.0,180); P_TROF,S_TROF=(36.0,112) if LOUVRES else (24.0,180)
+LOUVRES=os.environ.get('LOUVRES','1')=='1'; P_TUBE,S_TUBE=(42.0,92) if LOUVRES else (34.0,180); P_TROF,S_TROF=(36.0,112) if LOUVRES else (24.0,180)
 COOL=(.90,1.0,.93)
 # After midnight somebody saves electricity: three segments on, five off, the two runs out of step. Light falls in pools from alternating sides.
 STAGGER={(0,i) for i in range(16) if i not in (1,2,3,9,10,11)}|{(1,i) for i in range(16) if i not in (5,6,7,13,14,15)}
