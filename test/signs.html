@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>TERMINAL ∞ — signs</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block}#hud{position:fixed;left:10px;bottom:8px;color:#8a949c;font:12px/1.4 ui-monospace,monospace;white-space:pre;pointer-events:none}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head><body><div id="hud"></div>
+<script type="module">
+// Every kind of sign at real scale on a dark wall. Drag to look, WASD to walk, 1-9 for the stations used by the captures.
+import * as THREE from 'three';
+import { SignSystem } from '/src/world/signs.js';
+import { FlipBoard } from '/src/world/flipboard.js';
+import * as lore from '/src/world/lore.js';
+
+const getAsset = p => fetch('/assets/' + p).then(r => { if (!r.ok) throw new Error(p); return r.arrayBuffer(); });
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); renderer.setPixelRatio(1); renderer.autoClear = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+document.body.append(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, .05, 200); camera.rotation.order = 'YXZ';
+
+/* -------- the set: a dark corridor, walls at z = -6 (facing +z), with dim tubes so that reflections have something to say -------- */
+const grey = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b) });
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(100, 5), grey(.020, .022, .024)); wall.position.set(0, 2.5, -6); scene.add(wall);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 24).rotateX(-Math.PI / 2), grey(.012, .013, .014)); scene.add(floor);
+const ceil = new THREE.Mesh(new THREE.PlaneGeometry(100, 24).rotateX(Math.PI / 2), grey(.03, .033, .032)); ceil.position.y = 5; scene.add(ceil);
+for (const z of [-2.2, 2.2]) { const t = new THREE.Mesh(new THREE.BoxGeometry(100, .05, .1), grey(11.7, 13, 12.1)); t.position.set(0, 4.97, z); scene.add(t); }
+const caseMat = grey(.035, .036, .038);
+/** A plain housing behind an anchor, standing in for the modelled one. */
+function housing(a) { const d = a.two ? (a.d ?? .16) : .1, m = new THREE.Mesh(new THREE.BoxGeometry(a.w + .03, a.h + .03, d - .004), caseMat); m.rotation.y = a.r || 0; m.position.set(a.p[0] - Math.sin(a.r || 0) * d / 2, a.p[1], a.p[2] - Math.cos(a.r || 0) * d / 2); scene.add(m); }
+
+const signs = new SignSystem({ renderer, getAsset });
+await signs.ready;
+const W = -5.88, cells = [
+  { key: 'near', ctx: { i: 0, row: 0, lap: 0, seed: 7, stage: 0 }, anchors: [
+    { t: 'way', p: [0, 3.1, W], w: 4.8, h: .6 }, { t: 'gate', p: [-4.2, 3.05, W], w: 1.8, h: .75 }, { t: 'gate', p: [4.2, 3.05, W], w: 1.8, h: .75, n: 1 },
+    { t: 'fids', p: [-1.4, 1.75, W], w: 1.25, h: .7 }, { t: 'fids', p: [0, 1.75, W], w: 1.25, h: .7, n: 3 }, { t: 'fids', p: [1.4, 1.75, W], w: 1.25, h: .7, n: 2 },
+    { t: 'ad_v', p: [-6.6, 1.5, W], w: 1.2, h: 1.8 }, { t: 'ad_h', p: [8.2, 1.7, W], w: 3, h: 1.5 },
+    { t: 'exit', p: [-2.9, 3.05, W], w: .6, h: .3 }, { t: 'exit', p: [2.9, 3.05, W], w: .6, h: .3, dir: 'right' }, { t: 'notice', p: [-2.75, 1.6, W], w: .42, h: .594 }, { t: 'notice', p: [2.75, 1.6, W], w: .42, h: .594, n: 1 }, { t: 'notice', p: [3.5, 1.6, W], w: .6, h: .3, n: 4 },
+    { t: 'lane', p: [-4.6, 2.2, W], w: 1.2, h: .36, n: 4 }, { t: 'lane', p: [-4.6, 1.5, W], w: .5, h: .6, n: 5 }, { t: 'carousel', p: [5.0, 2.1, W], w: 1.6, h: .52, n: 3 } ] },
+  // the poster wall
+  { key: 'ads', ctx: { i: 1, row: 0, lap: 0, seed: 7, stage: 0 }, anchors: [
+    ...['watch', 'perfume', 'bank', 'mobile', 'hotel', 'coffee'].map((id, k) => ({ t: 'ad_v', id, p: [13 + k * 1.7, 1.55, W], w: 1.2, h: 1.8 })), ...['airline', 'watches', 'insurer', 'beach'].map((id, k) => ({ t: 'ad_h', id, p: [25.2 + k * 3.5, 1.75, W], w: 3, h: 1.5 })) ] },
+  // numbers that should not exist, and screens that have given up
+  { key: 'odd', ctx: { i: 12, row: 1, lap: 4, seed: 7, stage: 3 }, anchors: [
+    ...['B\u221e', '\u22123', '\u221a2', '27\u00be', '3:14', 'GATE GATE', '\u03c0', '1/0'].map((t, k) => { const g = lore.ODD_GATES.find(o => o.text === t) || { text: t, sub: '' }; return { t: 'gate', ...g, p: [-10.2 - k * 1.95, 3.05, W], w: 1.8, h: .75 }; }),
+    ...['board', 'cursor', 'message', 'message'].map((mode, k) => { let n = k * 40; while (lore.screenFor({ i: 12, row: 1, lap: 4, seed: 7, stage: 3 }, n).mode !== mode) n++; return { t: 'fids', n, p: [-10.2 - k * 1.4, 1.75, W], w: 1.25, h: .7 }; }),
+    ...[0, 1, 2, 3, 4, 5].map(k => ({ t: 'notice', n: 3 + k, p: [-16.4 - k * .75, 1.6, W], w: .42, h: .594 })) ] },
+  // overhead, across the walkway: read from both sides, once the way back to the Machine is known (it is far down the corridor, towards +x)
+  { key: 'hung', ctx: { i: 3, row: 0, lap: 1, seed: 7, stage: 1, home: { to: [1, 0], dist: 126 } }, anchors: [
+    { t: 'way', p: [-33, 3.35, 0], r: Math.PI / 2, w: 4.8, h: .6, two: true, d: .18 }, { t: 'gate', p: [-33, 3.35, -4.6], r: Math.PI / 2, w: 1.8, h: .75, two: true, d: .18 }, { t: 'exit', p: [-33, 3.3, 3.4], r: Math.PI / 2, w: .6, h: .3, two: true, d: .1 },
+    { t: 'fids', p: [-33, 2.1, 5], r: Math.PI / 2, w: 1.25, h: .7, two: true, d: .14 }, { t: 'fids', n: 1, p: [-29.6, 2.72, W], w: 2.2, h: .62 } ] },
+];
+window.sets = {};
+await signs.prepare();
+const board = window.board = new FlipBoard({ getAsset }); await board.ready; board.mesh.position.set(-43, 2.95, W); board.setAmbient([.40, .43, .41]); scene.add(board.mesh); board.setRows(lore.boardRows({ i: 0, row: 0, lap: 0, seed: 7, stage: 0 }), { instant: true });
+for (const c of cells) { c.anchors.forEach(housing); const s = signs.acquire(c.key, c.anchors, c.ctx); scene.add(s.mesh); sets[c.key] = s; }
+signs.flush();
+
+/* -------- preview post: a little bloom and an AgX-like curve. The game has its own, better, version of this. -------- */
+const hdr = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), half = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
+const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), pass = new THREE.Scene(); pass.add(quad); quad.frustumCulled = false;
+const V = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+const blur = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: new THREE.Vector2() }, cut: { value: 0 } }, vertexShader: V, fragmentShader: `varying vec2 u; uniform sampler2D t; uniform vec2 d; uniform float cut;
+  void main(){ vec3 s = vec3(0.); float w = 0.; for (int i = -12; i <= 12; i++) { float k = exp(-float(i * i) / 50.); vec3 c = texture2D(t, u + d * float(i)).rgb; if (cut > 0.) c = min(max(c - cut, 0.), 6.); s += c * k; w += k; } gl_FragColor = vec4(s / w, 1.); }`, depthTest: false, depthWrite: false });
+const tone = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, b: { value: null }, e: { value: 1 } }, vertexShader: V, depthTest: false, depthWrite: false, fragmentShader: `varying vec2 u; uniform sampler2D t, b; uniform float e;
+  vec3 agx(vec3 c) { c = mat3(.8566, .1373, .1119, .0951, .7612, .0768, .0483, .1014, .8113) * max(c, 1e-6); c = clamp((log2(c) + 12.47393) / 16.5, 0., 1.);
+    vec3 x2 = c * c, x4 = x2 * x2; c = 15.5 * x4 * x2 - 40.14 * x4 * c + 31.96 * x4 - 6.868 * x2 * c + .4298 * x2 + .1191 * c - .00232;
+    c = mat3(1.1271, -.1413, -.1413, -.1106, 1.1578, -.1106, -.0165, -.0165, 1.2519) * c; c = pow(max(c, 0.), vec3(1.28)); float l = dot(c, vec3(.2126, .7152, .0722)); c = l + (c - l) * 1.35; return clamp(c, 0., 1.); }
+  void main(){ vec3 c = texture2D(t, u).rgb + texture2D(b, u).rgb * .10; gl_FragColor = vec4(agx(c * e), 1.); }` });
+function draw(m, target) { quad.material = m; renderer.setRenderTarget(target); renderer.render(pass, flat); }
+function frame(time) {
+  signs.tick(time, 4); board.tick(time); renderer.setRenderTarget(hdr); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(scene, camera);
+  blur.uniforms.t.value = hdr.texture; blur.uniforms.cut.value = .55; blur.uniforms.d.value.set(1.6 / half[0].width, 0); draw(blur, half[0]);
+  blur.uniforms.t.value = half[0].texture; blur.uniforms.cut.value = 0; blur.uniforms.d.value.set(0, 1.6 / half[0].height); draw(blur, half[1]);
+  tone.uniforms.t.value = hdr.texture; tone.uniforms.b.value = half[1].texture; draw(tone, null);
+}
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); hdr.setSize(w, h); half.forEach(r => r.setSize(w >> 2, h >> 2)); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+/* -------- stations -------- */
+const at = (x, y, z, tx, ty, tz, fov = 62) => { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); camera.fov = fov; camera.updateProjectionMatrix(); };
+window.stations = {
+  all: () => at(0, 1.62, 2.2, 0, 2.2, W), far: () => at(0, 1.62, W + 15, 0, 2.2, W), way: () => at(-.6, 1.62, W + 2.6, 0, 2.9, W), wayfar: () => at(0, 1.62, W + 15, 0, 3, W, 20), graze: () => at(-7.5, 1.62, W + 1.2, 6, 2.4, W),
+  gate: () => at(-4.0, 1.62, W + 2.3, -4.2, 2.6, W), fids: () => at(-.4, 1.62, W + 1.7, -.2, 1.75, W), notice: () => at(3.0, 1.62, W + 1.2, 3.0, 1.6, W), ads: () => at(-6.6, 1.62, W + 2.6, -6.6, 1.5, W), adh: () => at(8.2, 1.62, W + 2.8, 8.2, 1.7, W), belt: () => at(5, 1.62, W + 2, 5, 2, W), lane: () => at(-4.6, 1.62, W + 1.7, -4.6, 1.9, W),
+  adsv: () => at(17.2, 1.62, W + 7.5, 17.2, 1.75, W, 74), adsh: () => at(30.4, 1.62, W + 8.5, 30.4, 1.9, W, 78), adfar: () => at(24, 1.62, W + 15, 24, 1.9, W, 66), odd: () => at(-17, 1.62, W + 8.5, -17, 2.5, W, 66), oddfar: () => at(-17, 1.62, W + 15, -17, 2.4, W, 40),
+  screens: () => at(-12.3, 1.62, W + 2.9, -12.3, 1.75, W), hung: () => at(-28.6, 1.62, .4, -33, 2.9, .2), hungback: () => at(-38, 1.62, .6, -33, 2.9, .4), hungfar: () => at(-18, 1.62, 0, -33, 2.9, 0, 40), desk: () => at(-29.9, 1.62, W + 2.6, -29.6, 2.4, W), board: () => at(-43, 1.62, W + 4.4, -43, 2.7, W, 66), boardfar: () => at(-42, 1.62, W + 15, -43, 2.6, W, 34),
+};
+window.view = (name, t = 0) => { stations[name](); frame(t); signs.flush(); frame(t); return name; };      // the first frame shows the signs where their reader stands
+window.signs = signs; window.camera = camera; window.frame = frame; window.THREE = THREE; window.scene = scene; window.renderer = renderer;
+
+if (!navigator.webdriver) {                                                       // interactive only when a person is looking
+  const keys = {}; let yaw = 0, pitch = 0; addEventListener('keydown', e => { keys[e.code] = 1; const k = +e.key; if (k) { Object.values(stations)[k - 1]?.(); yaw = camera.rotation.y; pitch = camera.rotation.x; } }); addEventListener('keyup', e => { keys[e.code] = 0; });
+  addEventListener('pointermove', e => { if (e.buttons) { yaw -= e.movementX * .003; pitch -= e.movementY * .003; } }); let last = performance.now();
+  renderer.setAnimationLoop(now => { const dt = Math.min(.1, (now - last) / 1000); last = now; camera.rotation.set(pitch, yaw, 0); const f = new THREE.Vector3(((keys.KeyD || 0) - (keys.KeyA || 0)), 0, ((keys.KeyS || 0) - (keys.KeyW || 0))).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).multiplyScalar(dt * 2.4); camera.position.add(f); for (const s of Object.values(sets)) s.update({ looked: true }); frame(now / 1000); });
+}
+view('all'); window.__ready = true;
+</script></body></html>

@@ -73,6 +73,7 @@ export class World {
       if (b.kind === 2) { const near = Math.abs(x - b.x) < 1.1; gx = b.x; gz = near ? tz : Math.abs(x - b.x) > 14 ? axis : axis - 11.4; }                      // line up with the boarding door, then through it
       else { gx = tx; gz = Math.abs(tx - x) > 12 ? axis : tz; }
     } else { let bk = 0, bd = 1e9; const lo = Math.floor(Math.min(x, tx) / BRIDGES), hi = Math.ceil(Math.max(x, tx) / BRIDGES); for (let k = lo; k <= hi; k++) { const d = Math.abs(x - k * BRIDGES) + Math.abs(tx - k * BRIDGES); if (d < bd) { bd = d; bk = k; } } gx = bk * BRIDGES; gz = axis; if (Math.abs(x - gx) < 3.4) gz += Math.sign(tz - z) * 60; }
+    if (a.kind === 0 && Math.abs(a.dz) > 3.9 && Math.abs(gx - x) > 9) { gx = x + Math.sign(gx - x) * 2.2; gz = axis + Math.sign(a.dz) * 2.4; }                  // out of a side bay before turning along the hall
     const l = Math.hypot(gx - x, gz - z) || 1; out[0] = (gx - x) / l; out[1] = (gz - z) / l; return out;
   }
 
@@ -125,9 +126,11 @@ export class World {
     }
     this.tex.needsUpdate = true;
   }
+  /** How a cell is turned. Ordinary halls are sometimes reversed so that no two in a row look the same. */
+  turnOf(name, cx, cz) { return name === 'bridge' ? -Math.PI / 2 : name === 'jetway' ? Math.PI / 2 : ['gate_a', 'gate_b', 'transit'].includes(name) && Math.abs(cx) + Math.abs(cz) > 1 && hash(cx, cz, 3) & 1 ? Math.PI : 0; }
   spawn(cx, cz, def, name, key) {
-    const list = this.pool.get(def) || this.pool.set(def, []).get(def), inst = list.pop() || def.createInstance(), flip = ['gate_a', 'gate_b', 'transit'].includes(name) && Math.abs(cx) + Math.abs(cz) > 1 && hash(cx, cz, 3) & 1;
-    const c = { key, cx, cz, name, def, inst, rot: name === 'bridge' ? -Math.PI / 2 : name === 'jetway' ? Math.PI / 2 : flip ? Math.PI : 0, p: this.personality(cx, cz), near: null, dress: 1 | (hash(this.seed, cx, cz, 11) & 7) << 1, h: hash(this.seed, cx, cz, 1), lamp: hash(this.seed, cx, cz, 31), slot: ((cx & 31) + (cz & 31) * CELL_TEX) * 4, own: 1, fl: 1 };
+    const list = this.pool.get(def) || this.pool.set(def, []).get(def), inst = list.pop() || def.createInstance();
+    const c = { key, cx, cz, name, def, inst, rot: this.turnOf(name, cx, cz), p: this.personality(cx, cz), near: null, dress: 1 | (hash(this.seed, cx, cz, 11) & 7) << 1, h: hash(this.seed, cx, cz, 1), lamp: hash(this.seed, cx, cz, 31), slot: ((cx & 31) + (cz & 31) * CELL_TEX) * 4, own: 1, fl: 1 };
     c.cos = Math.round(Math.cos(c.rot)); c.sin = Math.round(Math.sin(c.rot)); inst.root.position.set(cx * CELL, 0, cz * CELL); inst.root.rotation.y = c.rot; inst.root.updateMatrix(); this.group.add(inst.root); inst.root.updateMatrixWorld(true); this.cells.set(key, c); this.list.push(c); this.cellLight(c); this.onCell?.(c); return c;
   }
   despawn(c) { this.offCell?.(c); this.group.remove(c.inst.root); this.pool.get(c.def).push(c.inst); this.cells.delete(c.key); this.list.splice(this.list.indexOf(c), 1); const N = CELL_TEX * CELL_TEX * 4; for (let r = 0; r < 3; r++) this.light.fill(0, r * N + c.slot, r * N + c.slot + 4); }
@@ -139,7 +142,10 @@ export class World {
   // ------------------------------------------------------------------ queries
   /** Distance in metres to the nearest obstacle (0 = inside one). */
   clearance(x, z, crouch = 0) {
-    const c = this.cellAt(x, z); if (!c) return 0; const l = this.toLocal(c, x, z, this._l), w = c.def.walk, hx = c.def.meta.half[0], hz = c.def.meta.half[1]; const fx = (l[0] + hx) / w.cell - .5, fz = (l[1] + hz) / w.cell - .5; if (fx < -.51 || fz < -.51 || fx > w.w - .49 || fz > w.h - .49) return 0;
+    const c = this.cellAt(x, z); return c ? this.clearIn(c, x, z, crouch) : 0;
+  }
+  clearIn(c, x, z, crouch) {
+    const l = this.toLocal(c, x, z, this._l), w = c.def.walk, hx = c.def.meta.half[0], hz = c.def.meta.half[1]; const fx = (l[0] + hx) / w.cell - .5, fz = (l[1] + hz) / w.cell - .5; if (fx < -.51 || fz < -.51 || fx > w.w - .49 || fz > w.h - .49) return 0;
     const x0 = Math.min(Math.max(Math.floor(fx), 0), w.w - 1), z0 = Math.min(Math.max(Math.floor(fz), 0), w.h - 1), x1 = Math.min(x0 + 1, w.w - 1), z1 = Math.min(z0 + 1, w.h - 1), u = Math.min(Math.max(fx - x0, 0), 1), v = Math.min(Math.max(fz - z0, 0), 1), D = w.data, at = (i, j) => D[(j * w.w + i) * 2 + crouch];
     return ((at(x0, z0) * (1 - u) + at(x1, z0) * u) * (1 - v) + (at(x0, z1) * (1 - u) + at(x1, z1) * u) * v) / 100;
   }

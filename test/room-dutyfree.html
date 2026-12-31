@@ -1,0 +1,52 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Almost duty free</title><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head><body><script type="module">
+// The duty-free cell inside the endless building, with its signs, its crystal and its runtime part.
+//   ?mods=gate_a,dutyfree  modules to load (the first one also stands in for all others)   &fov=68  &q=high  &seed=1  &room=0  &signs=0
+//   show(name,[ex,ey,ez],[tx,ty,tz],frames)   stand somewhere, in the module's own three.js coordinates
+//   run(seconds)                              let time pass
+//   walk(x0,z0,x1,z1,crouch)                  smallest clearance along a straight line, in metres
+import * as THREE from 'three'; import { Library } from '/src/world/library.js'; import { World } from '/src/world/world.js'; import { Pipeline, createShared, LAYER } from '/src/render/pipeline.js';
+const q = new URLSearchParams(location.search), getAsset = async p => { const r = await fetch('/assets/' + p); if (!r.ok) throw new Error(r.status + ' ' + p); return r.arrayBuffer(); };
+const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' }); document.body.append(renderer.domElement);
+renderer.debug.onShaderError = (gl, prog, vs, fs) => { for (const s of [vs, fs]) { const log = gl.getShaderInfoLog(s) || '', n = +(log.match(/0:(\d+)/) || [])[1]; if (log.trim()) console.error('SHADER', log.slice(0, 600), gl.getShaderSource(s).split('\n').slice(Math.max(0, n - 3), n + 2).join('\n')); } };
+const shared = createShared(), pipe = new Pipeline(renderer, shared), lib = new Library({ getAsset, renderer, shared });
+await lib.load(); const names = (q.get('mods') || 'gate_a,dutyfree').split(','); for (const n of names) (await lib.loadModule(n)).captureEnv();
+const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; const world = new World({ library: lib, shared, seed: +(q.get('seed') || 1) }); world.fallback = names[0]; scene.add(world.group);
+const RED = [1, .10, .12]; world.special.dutyfree = new Float32Array(RED);
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 68), innerWidth / innerHeight, .05, 400), clear = new THREE.Color(.010, .014, .020), feet = new THREE.Vector3(); cam.rotation.order = 'YXZ'; let t = 0, crouch = 0;
+shared.uHaze.value.set(.05, .055, .052); pipe.setQuality(q.get('q') || 'high'); pipe.resize(innerWidth, innerHeight, 1);
+
+// ---- signs, if that part of the engine is there
+let signs = null; const sets = new Map();
+if (q.get('signs') !== '0') try { const { SignSystem } = await import('/src/world/signs.js'); signs = new SignSystem({ renderer, getAsset }); await signs.prepare(); } catch (e) { console.warn('no signs', e.message); signs = null; }
+const SIGNED = new Set(['way', 'gate', 'fids', 'ad_v', 'ad_h', 'exit', 'notice', 'lane', 'carousel']);
+world.onCell = c => { if (!signs) return; const a = c.def.anchors.filter(p => SIGNED.has(p.t)); if (!a.length) return; const s = signs.acquire(c.key, a, { i: c.cx, row: Math.round(c.cz / 4), lap: 0, seed: 1, stage: 0 }), m = s.mesh, twin = new THREE.Mesh(m.geometry, m.material); m.layers.set(LAYER.WORLD); twin.layers.set(LAYER.MIRROR); for (const o of [m, twin]) { o.matrixAutoUpdate = false; c.inst.root.add(o); o.updateMatrixWorld(true); } sets.set(c.key, [m, twin]); };
+world.offCell = c => { const s = sets.get(c.key); if (s) { c.inst.root.remove(...s); signs.release(c.key); sets.delete(c.key); } };
+const at = world.locate('dutyfree', 0, 0); cam.position.set(at[0] * 24, 1.6, at[1] * 24); world.update(cam.position, 0); const cell = () => world.cell(at[0], at[1]);
+
+// ---- the crystal (once assets/hero.tpk exists) and the room
+let crystal = null, room = null; const gem = cell().def.anchors.find(a => a.t === 'crystal'), gemAt = new THREE.Vector3(at[0] * 24 + gem.p[0], gem.p[1], at[1] * 24 + gem.p[2]);
+if (q.get('crystal') !== '0') try { await lib.loadProps('hero'); const { CrystalView } = await import('/src/game/crystals.js'); crystal = new CrystalView(1, { lib, shared }); crystal.object.position.copy(gemAt); scene.add(crystal.object); } catch (e) { console.warn('no crystal', e.message); crystal = null; }
+if (q.get('room') !== '0') try { const { default: Room } = await import('/src/world/rooms/dutyfree.js'); room = new Room({ lib, shared, world, audio: null, renderer }); room.attach(cell()); } catch (e) { console.warn('no room', e.stack); room = null; }
+const state = window.state = { player: feet, camera: cam, taken: false, stage: 0, reduceFlashing: false, pulse: undefined };
+window.take = v => { state.taken = v; world.special.dutyfree.set(v ? [0, 0, 0] : RED); if (crystal) crystal.object.visible = !v; };
+
+const step = window.step = (n = 1, dt = 1 / 60) => {
+  for (let i = 0; i < n; i++) {
+    t += dt; shared.uTime.value = t; feet.set(cam.position.x, 0, cam.position.z); world.update(cam.position, dt); scene.updateMatrixWorld();
+    if (crystal && !state.taken) { crystal.object.updateMatrixWorld(true); crystal.update(t, dt, { near: Math.max(0, 1 - feet.distanceTo(gemAt) / 9) }); crystal.relight(world); state.pulse = crystal.pulse; const L = crystal.light; shared.uPt.value[0].set(L.pos.x, L.pos.y, L.pos.z, 1 / L.radius); shared.uPtCol.value[0].copy(L.color); } else shared.uPt.value[0].set(0, 0, 0, 0);
+    room?.update(dt, t, state); signs?.tick(t); pipe.render(scene, cam, dt, { clear, contactCenter: feet });
+  }
+  return renderer.info.render;
+};
+const place = (x, y, z, tx, ty, tz) => { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); cam.updateMatrixWorld(); pipe.cut(); };
+window.show = (name, eye, to, n = 16) => { const p = name === 'dutyfree' ? at : world.locate(name, 0, 0), X = p[0] * 24, Z = p[1] * 24; place(X + eye[0], eye[1], Z + eye[2], X + to[0], to[1], Z + to[2]); world.update(cam.position, 0); signs?.flush(); return step(n); };
+window.run = (s, fps = 30) => { for (let i = 0, n = Math.round(s * fps); i < n; i++) { t += 1 / fps; feet.set(cam.position.x, 0, cam.position.z); room?.update(1 / fps, t, state); } return step(12); };
+window.walk = (x0, z0, x1, z1, low = 0) => { let m = 9; for (let i = 0; i <= 60; i++) m = Math.min(m, world.clearance(at[0] * 24 + x0 + (x1 - x0) * i / 60, at[1] * 24 + z0 + (z1 - z0) * i / 60, low)); return m; };
+Object.assign(window, { pipe, lib, world, shared, cam, renderer, scene, THREE, cell, at, crystal, room, signs });
+show('dutyfree', [-11.2, 1.62, -.3], [4, 1.45, -.4], +(q.get('n') || 12)); window.__ready = true;
+
+// ---- look around by hand: drag to turn, WASD to walk, C to crouch
+const keys = {}; addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'KeyC') crouch ^= 1; }); addEventListener('keyup', e => keys[e.code] = 0); addEventListener('mousemove', e => { if (e.buttons) { cam.rotation.y -= e.movementX * .003; cam.rotation.x = Math.max(-1.4, Math.min(1.4, cam.rotation.x - e.movementY * .003)); cam.rotation.z = 0; } }); addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); pipe.resize(innerWidth, innerHeight, 1); });
+if (q.get('live')) { let last = performance.now(); const f = new THREE.Vector3(); renderer.setAnimationLoop(now => { const dt = Math.min(.05, (now - last) / 1000); last = now; f.set((keys.KeyD | 0) - (keys.KeyA | 0), 0, (keys.KeyS | 0) - (keys.KeyW | 0)).applyAxisAngle(cam.up, cam.rotation.y).multiplyScalar(dt * 2.4); for (const k of ['x', 'z']) { const o = cam.position[k]; cam.position[k] += f[k]; if (world.clearance(cam.position.x, cam.position.z, crouch) < .28) cam.position[k] = o; } cam.position.y += ((crouch ? .94 : 1.62) - cam.position.y) * Math.min(1, dt * 9); cam.updateMatrixWorld(); step(1, dt); }); }
+</script></body></html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>TERMINAL ∞ — transit halls and skybridges</title><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head><body><script type="module">
+// The slice page plus what transit halls and bridges need: running walkways, signs and a wet apron behind the glass.
+//   ?mods=gate_a,transit,bridge   modules to load; the first one stands in for everything that is missing
+//   ?wild                         keep every cell's own lamp personality instead of the even reference light
+// show('transit', [x,y,z], [x,y,z], {n, pick})  stands in the pick-th cell of that kind, in the module's own three.js axes
+// ride(seconds, [x,z])                          puts a body on the floor there and lets the floor carry it: returns where it ends
+import * as THREE from 'three'; import { Library } from '/src/world/library.js'; import { World } from '/src/world/world.js'; import { Pipeline, createShared, LAYER } from '/src/render/pipeline.js';
+const q = new URLSearchParams(location.search), getAsset = async p => { const r = await fetch('/assets/' + p); if (!r.ok) throw new Error(r.status + ' ' + p); return r.arrayBuffer(); };
+const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' }); document.body.append(renderer.domElement);
+renderer.debug.onShaderError = (gl, prog, vs, fs) => { const show = s => { const log = gl.getShaderInfoLog(s) || ''; if (!log.trim()) return ''; const n = +(log.match(/0:(\d+)/) || [])[1], src = gl.getShaderSource(s).split('\n').map((l, i) => (i + 1) + ': ' + l); return log.slice(0, 600) + '\n' + src.slice(Math.max(0, n - 3), n + 2).join('\n'); }; console.error('SHADER', gl.getProgramInfoLog(prog), show(vs), show(fs)); };
+const shared = createShared(), pipe = new Pipeline(renderer, shared), lib = new Library({ getAsset, renderer, shared });
+await lib.load(); const names = (q.get('mods') || 'gate_a,transit,bridge').split(','); for (const n of names) { try { (await lib.loadModule(n)).captureEnv(); } catch (e) { console.warn('module missing:', n, e.message); } }
+/* -------- two things in shared shaders that only show where one sees sky, or stands on a floor with something under it. Each line does nothing once the source is fixed. -------- */
+const patch = (m, from, to) => { if (m?.fragmentShader.includes(from)) { m.fragmentShader = m.fragmentShader.replace(from, to); m.needsUpdate = true; } };
+if (!q.has('raw')) {
+  patch(pipe.mHaze, '(1.25 - .16 * p.y)', 'max(1.25 - .16 * p.y, 0.)');                                   // air gets thinner with height, but never negative
+  for (const d of lib.modules.values()) for (const m of [d.matShellM, d.matPropsM]) patch(m, 'void main() {\n', 'void main() {\n  if (vPos.y < -.02) discard;\n');      // what hangs under the floor must not stand in front of the mirror
+  for (const d of lib.modules.values()) { const h = d.extra?.env_half; if (h) { d.envU.uBoxMin.value.z = -h[1]; d.envU.uBoxMax.value.z = h[1]; } }     // reflections need the real width of the room
+}
+const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; const world = new World({ library: lib, shared, seed: +(q.get('seed') || 1) }); world.fallback = names[0]; scene.add(world.group);
+if (!q.has('wild')) world.personality = (cx, cz) => ({ kind: 'normal', own: 1, haze: .15 });
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 68), innerWidth / innerHeight, .05, 400), clear = new THREE.Color(.010, .014, .020), cc = new THREE.Vector3(); let t = 0;
+
+/* -------- a wet apron: masts, pools of sodium light and their long reflections, so that the windows have something to bend -------- */
+const LAMPS = [[-46, 40], [14, 47], [62, 38], [-70, 60], [38, 62], [-20, 66], [96, 50], [-104, 44]], N = LAMPS.length;
+{
+  const at = LAMPS.map(([x, z]) => new THREE.Vector3(x, 14, z)), common = { uL: { value: at } };
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2).translate(0, -4.5, 0), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: common, vertexShader: 'out vec3 vP; void main() { vP = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }',
+    fragmentShader: `precision highp float; in vec3 vP; layout(location = 0) out vec4 o; uniform vec3 uL[${N}];
+      float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
+      void main() { vec3 V = normalize(cameraPosition - vP), c = vec3(.004, .0055, .007); float w = .5 * n(vP.xz * .13) + .3 * n(vP.xz * .41) + .2 * n(vP.xz * 1.7), wet = smoothstep(.40, .62, w); vec3 N = normalize(vec3((n(vP.xz * 3.1) - .5) * .10, 1., (n(vP.zx * 3.3) - .5) * .10)), R = reflect(-V, N);
+        for (int s = -1; s <= 1; s++) for (int i = 0; i < ${N}; i++) { vec3 L = uL[i]; L.z = L.z * (s < 0 ? -1. : 1.) + float(s == 0 ? 96 : 0); vec3 d = L - vP; float r2 = dot(d, d); c += vec3(1., .5, .16) * (d.y / sqrt(r2) / r2 * 11. * mix(1., .55, wet));
+          vec3 q = d - R * max(dot(d, R), 0.); float a = length(vec2(length(q.xz), q.y * .16)) / sqrt(r2); c += vec3(1., .5, .16) * exp(-a * a * 420.) * mix(.10, 1.1, wet) * (.04 + .96 * pow(1. - max(V.y, 0.), 5.)); }
+        o = vec4(c, distance(cameraPosition, vP)); }` }));
+  ground.matrixAutoUpdate = false; scene.add(ground); const twin = new THREE.Mesh(ground.geometry, ground.material); twin.layers.set(LAYER.MIRROR); twin.matrixAutoUpdate = false; scene.add(twin);
+  const pts = []; for (const s of [-1, 1]) for (const p of at) pts.push(p.x, p.y, p.z * s, p.x + 1.2, p.y, p.z * s, p.x - 1.2, p.y, p.z * s);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts), 3)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+  const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'out float vD; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); vD = -p.z; gl_Position = projectionMatrix * p; gl_PointSize = clamp(240. / vD, 1.5, 12.); }', fragmentShader: 'precision highp float; in float vD; layout(location = 0) out vec4 o; void main() { vec2 p = gl_PointCoord * 2. - 1.; if (dot(p, p) > 1.) discard; o = vec4(vec3(1., .52, .17) * 26., vD); }' });
+  for (const layer of [LAYER.WORLD, LAYER.MIRROR]) { const p = new THREE.Points(g, m); p.layers.set(layer); p.matrixAutoUpdate = false; scene.add(p); }
+}
+
+/* -------- signs and walkways follow the cells -------- */
+let signs = null, walks = null; const sets = new Map();
+try { const { SignSystem } = await import('/src/world/signs.js'); signs = new SignSystem({ renderer, getAsset, layers: 2 }); await signs.ready; } catch (e) { console.warn('no signs:', e.message); }
+try { const { default: Travelators } = await import('/src/world/rooms/travelators.js'); walks = new Travelators({ lib, shared, world, audio: null, renderer }); } catch (e) { console.warn('no travelators:', e.message); }
+world.onCell = c => {
+  walks?.attach(c); if (!signs) return; const s = signs.acquire(c.key, c.def.anchors, { i: c.cx, row: Math.round(c.cz / 4), lap: 0, seed: world.seed, stage: 0 }); s.mesh.matrixAutoUpdate = false; s.mesh.matrix.copy(c.inst.root.matrix); s.mesh.matrixWorld.copy(c.inst.root.matrixWorld); scene.add(s.mesh);
+  const twin = new THREE.Mesh(s.geometry, signs.material); twin.layers.set(LAYER.MIRROR); twin.matrixAutoUpdate = false; twin.matrixWorld.copy(c.inst.root.matrixWorld); scene.add(twin); sets.set(c.key, [s, twin]);
+};
+world.offCell = c => { walks?.detach(c); const s = sets.get(c.key); if (s) { scene.remove(s[0].mesh, s[1]); signs.release(c.key); sets.delete(c.key); } };
+
+/* -------- controls -------- */
+const view = window.view = (ex, ey, ez, tx, ty, tz) => { cam.position.set(ex, ey, ez); cam.lookAt(tx, ty, tz); cam.updateMatrixWorld(); pipe.cut(); };
+const player = new THREE.Vector3(), flow = [0, 0];
+window.step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { t += dt; shared.uTime.value = t; world.update(cam.position, dt); player.set(cam.position.x, 0, cam.position.z); walks?.update(dt, t, { player, camera: cam, reduceFlashing: false }); signs?.tick(t, 4); cc.copy(player); pipe.render(scene, cam, dt, { clear, contactCenter: cc }); } return renderer.info.render; };
+window.cellOf = (name, pick = 0) => { if (name === 'bridge') return [0, 1 + pick]; const all = []; for (let i = -24; i <= 24; i++) if (world.moduleAt(i, 0) === name) all.push([i, 0]); all.sort((a, b) => Math.abs(a[0]) - Math.abs(b[0])); return all[pick] || [0, 0]; };
+window.show = (name, eye, at, { n = 10, pick = 0, dress } = {}) => {
+  const p = cellOf(name, pick); view(p[0] * 24, 1.6, p[1] * 24, p[0] * 24 + 1, 1.6, p[1] * 24); world.update(cam.position, 0); const c = world.cell(p[0], p[1]); if (dress !== undefined) { c.dress = 1 | dress << 1; c.near = null; }
+  const a = world.toWorld(c, eye[0], eye[2], []), b = world.toWorld(c, at[0], at[2], []); view(a[0], eye[1], a[1], b[0], at[1], b[1]); signs?.flush(); const r = step(n); return JSON.stringify({ cell: p, rot: +c.rot.toFixed(2), calls: r.calls, tris: r.triangles, clearance: +world.clearance(a[0], a[1]).toFixed(2) });
+};
+window.ride = (seconds, [lx, lz], name = 'transit', pick = 0) => { const c = world.cell(...cellOf(name, pick)), p = world.toWorld(c, lx, lz, []), out = []; for (let s = 0; s < seconds; s += 1 / 60) { walks.update(1 / 60, t += 1 / 60, { player, camera: cam }); flow[0] = flow[1] = 0; walks.flowAt(p[0], p[1], flow); p[0] += flow[0] / 60; p[1] += flow[1] / 60; } world.toLocal(c, p[0], p[1], out); return out.map(v => +v.toFixed(2)); };
+Object.assign(window, { pipe, clear, lib, world, shared, cam, renderer, scene, THREE, signs, walks, flow });
+view(-11.4, 1.62, -.5, 12, 1.75, .2); shared.uHaze.value.set(.05, .055, .052); pipe.setQuality(q.get('q') || 'high'); pipe.resize(innerWidth, innerHeight, 1); step(+(q.get('n') || 4)); console.warn(names.map(n => n + ' ' + JSON.stringify(lib.modules.get(n)?.tris)).join('  ')); window.__ready = true;
+</script></body></html>

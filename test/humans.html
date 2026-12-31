@@ -1,0 +1,45 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>The travellers</title><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head><body><script type="module">
+// Test bench for src/actors/humans.js. Everything is driven from tools/shot.mjs --eval through the functions on window:
+//   scenes  lineup(clip, {gap, yaw, ids, step})  add(castId, x, z, yaw, clip, opts)  clear()     time  run(seconds, stepsPerSecond)
+//   camera  view(eye, target, fov)  face(i, {from, up, d, fov}) = portrait of person i from `from` radians off their nose     light  setLight(18 numbers)  exposure(v)
+import * as THREE from 'three'; import { loadHumans, CAST } from '/src/actors/humans.js'; import { readTpak } from '/src/core/tpak.js';
+const q = new URLSearchParams(location.search), getAsset = async p => { const r = await fetch('/assets/' + p); if (!r.ok) throw new Error(r.status + ' ' + p); return r.arrayBuffer(); };
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); document.body.append(renderer.domElement); renderer.setPixelRatio(1); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.autoClear = false; renderer.info.autoReset = false;
+renderer.debug.onShaderError = (gl, prog, vs, fs) => { const show = s => { const log = gl.getShaderInfoLog(s) || ''; if (!log.trim()) return ''; const n = +(log.match(/0:(\d+)/) || [])[1]; return log.slice(0, 700) + '\n' + gl.getShaderSource(s).split('\n').map((l, i) => (i + 1) + ': ' + l).slice(Math.max(0, n - 3), n + 2).join('\n'); }; console.error('SHADER', gl.getProgramInfoLog(prog), show(vs), show(fs)); };
+const SS = +(q.get('ss') || 2), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, .05, 200), W = innerWidth, H = innerHeight; renderer.setSize(W, H);
+const rt = new THREE.WebGLRenderTarget(W * SS, H * SS, { type: THREE.HalfFloatType, depthBuffer: true }), ct = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.UnsignedByteType, depthBuffer: false });
+// the light of a pier at night: tubes overhead, a pale floor, one side a little brighter
+const PIER = [.26, .29, .27, .22, .25, .24, .52, .57, .54, .13, .135, .125, .30, .33, .31, .17, .19, .19];
+const light = window.light = new Float32Array(PIER); window.setLight = a => { light.set(a); for (const h of people) h.setLighting(light, pts, cols); };
+const pts = [0, 1, 2].map(() => new THREE.Vector4()), cols = [0, 1, 2].map(() => new THREE.Vector3());
+const cast = q.get('cast') ? q.get('cast').split(',') : CAST, T0 = performance.now(), lib = window.lib = await loadHumans({ getAsset, renderer, cast }); console.warn('loaded in ' + Math.round(performance.now() - T0) + ' ms');
+const people = window.people = []; Object.assign(window, { THREE, scene, cam, renderer, pts, cols, CAST: cast });
+// floor: grey terrazzo with the contact map under people and a dim mirror tint; wall behind
+const contactCam = new THREE.OrthographicCamera(-8, 8, 8, -8, 0, 2.2); contactCam.layers.set(2); contactCam.up.set(0, 0, -1); const cc = new THREE.Vector3();
+const floorMat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { t: { value: ct.texture }, c: { value: cc }, up: { value: new THREE.Vector3(...PIER.slice(6, 9)) } }, vertexShader: 'out vec3 w; void main(){ w = (modelMatrix * vec4(position,1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(w,1.); }',
+  fragmentShader: `precision highp float; in vec3 w; uniform sampler2D t; uniform vec3 c, up; layout(location=0) out vec4 o; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+  void main(){ vec2 u = (w.xz - c.xz) / 16. + .5; float k = 0., n = 0.; for (int y=-3;y<=3;y++) for (int x=-3;x<=3;x++) { k += texture(t, u + vec2(x,y) * 1.6 / 1024.).r; n += 1.; } k /= n;
+  float grid = smoothstep(.0,.012, min(abs(fract(w.x)-.5), abs(fract(w.z)-.5)) - .001); float s = h(floor(w.xz*140.)); o = vec4(up * (.42 + .07 * s) * mix(.72, 1., grid) * (1. - k), 1.); }` });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), floorMat); scene.add(floor);
+const back = new THREE.Mesh(new THREE.PlaneGeometry(60, 12), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'out vec3 w; void main(){ w = (modelMatrix * vec4(position,1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(w,1.); }', fragmentShader: 'precision highp float; in vec3 w; layout(location=0) out vec4 o; void main(){ float g = smoothstep(6., 0., w.y); o = vec4(vec3(.20,.225,.22) * (.35 + .55 * g), 1.); }' })); back.position.set(0, 5, -3.2); scene.add(back); window.back = back; window.floorMesh = floor;
+const fs = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, uniforms: { t: { value: rt.texture }, e: { value: 1 }, s: { value: SS } }, vertexShader: 'out vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy,0.,1.); }',
+  fragmentShader: `precision highp float; in vec2 u; uniform sampler2D t; uniform float e, s; layout(location=0) out vec4 o;
+  vec3 agx(vec3 c){ const mat3 I = mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104); c = I*max(c,0.); c = clamp((log2(max(c,1e-10))+12.47393)/16.5,0.,1.); vec3 x2=c*c,x4=x2*x2; return 15.5*x4*x2-40.14*x4*c+31.96*x4-6.868*x2*c+.4298*x2+.1191*c-.00232; }
+  vec3 agxOut(vec3 c){ const mat3 O = mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116); return pow(max(O*c,0.),vec3(2.2)); }
+  void main(){ vec3 c = vec3(0.); int n = int(s); for (int y=0;y<n;y++) for (int x=0;x<n;x++) { vec3 q = texelFetch(t, ivec2(gl_FragCoord.xy)*n+ivec2(x,y),0).rgb; c += q/(1.+max(q.r,max(q.g,q.b))); } c /= s*s; c = c/max(1e-3,1.-max(c.r,max(c.g,c.b)));
+  vec3 a = pow(max(agx(c*e),0.),vec3(1.16)); float l = dot(a,vec3(.2126,.7152,.0722)); a = l+(a-l)*1.24; vec3 v = agxOut(a); o = vec4(mix(v*12.92,1.055*pow(v,vec3(1./2.4))-.055,step(.0031308,v)),1.); }` })); fs.frustumCulled = false; const fsScene = new THREE.Scene(); fsScene.add(fs); window.exposure = v => { fs.material.uniforms.e.value = v; };
+const fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const draw = window.draw = () => {
+  cam.updateMatrixWorld(); renderer.info.reset(); contactCam.position.set(cc.x, -.001, cc.z); contactCam.lookAt(cc.x, 1, cc.z); contactCam.updateMatrixWorld();
+  renderer.setClearColor(0, 1); renderer.setRenderTarget(ct); renderer.clear(); renderer.render(scene, contactCam); renderer.setClearColor(0x050607, 1); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(fsScene, fsCam);
+};
+window.view = (eye, at, fov = 30) => { cam.position.set(...eye); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(...at); cc.set(at[0], 0, at[2]); settle(); draw(); };
+const settle = () => { cam.updateMatrixWorld(); lib.update(0, cam); };
+window.run = (s = 0, hz = 30) => { const n = Math.max(1, Math.round(s * hz)); cam.updateMatrixWorld(); for (let i = 0; i < n; i++) lib.update(s / n, cam); draw(); };
+window.clear = () => { while (people.length) people.pop().dispose(); };
+const add = window.add = (id, x = 0, z = 0, yaw = 0, clip = 'idle', opts = {}) => { const h = lib.create(id, { seed: people.length + 11, scale: 1, ...opts }); h.object.position.set(x, 0, z); h.object.rotation.y = yaw; scene.add(h.object); h.setLighting(light, pts, cols); h.play(clip, opts.play || {}); people.push(h); return h; };
+window.lineup = (clip = 'idle', { gap = .78, yaw = 0, ids = cast, step = .37 } = {}) => { clear(); ids.forEach((id, i) => add(id, (i - (ids.length - 1) / 2) * gap, 0, yaw, clip, { play: { time: i * step } })); run(.02); };
+window.face = (i, { from = .35, up = .02, d = 1.2, fov = 15, drop = .03 } = {}) => { const h = people[i], e = h.eyePosition(new THREE.Vector3()), a = h.object.rotation.y + from; view([e.x + Math.sin(a) * d, e.y + up, e.z + Math.cos(a) * d], [e.x, e.y - drop, e.z], fov); };
+lineup('idle'); view([0, 1.35, 11.5], [0, .95, 0], 34); window.__ready = true;
+</script></body></html>

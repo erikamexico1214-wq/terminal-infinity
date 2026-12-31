@@ -1,0 +1,53 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>arrivals</title><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head><body><script type="module">
+// Arrivals, on its own: the baked module between two neighbours, its running belt, and a stand-in for crystal 0 with its light.
+// ?mods=baggage,gate_a  ?signs=0  ?room=0  ?q=high  ?fov=68  ?seed=1  ?crystal=0.   With a person at the keyboard: drag to look, WASD, E rings the bell, T takes the crystal.
+import * as THREE from 'three'; import { Library } from '/src/world/library.js'; import { World } from '/src/world/world.js'; import { Pipeline, LAYER, createShared } from '/src/render/pipeline.js';
+const q = new URLSearchParams(location.search), getAsset = async p => { const r = await fetch('/assets/' + p); if (!r.ok) throw new Error(r.status + ' ' + p); return r.arrayBuffer(); };
+const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' }); document.body.append(renderer.domElement);
+renderer.debug.onShaderError = (gl, prog, vs, fs) => { const show = s => { const log = gl.getShaderInfoLog(s) || ''; if (!log.trim()) return ''; const n = +(log.match(/0:(\d+)/) || [])[1]; return log.slice(0, 600) + '\n' + gl.getShaderSource(s).split('\n').slice(Math.max(0, n - 3), n + 2).join('\n'); }; console.error('SHADER', gl.getProgramInfoLog(prog), show(vs), show(fs)); };
+const shared = createShared(), pipe = new Pipeline(renderer, shared), lib = new Library({ getAsset, renderer, shared }), T0 = performance.now(), log = [], mark = n => log.push([n, Math.round(performance.now() - T0)]);
+await lib.load(); mark('library'); const names = (q.get('mods') || 'baggage,gate_a').split(',');
+// ?envfloor=1 photographs the room with its polished floor in place. The capture uses the mirror layer, which has none, so all steel below eye level reflects a black hole.
+const photograph = def => { if (q.get('envfloor') !== '1' || !def.geoFloor) return def.captureEnv(); def.createInstance = () => { const i = Object.getPrototypeOf(def).createInstance.call(def), f = new THREE.Mesh(def.geoFloor, def.matShellM); f.layers.set(LAYER.MIRROR); f.matrixAutoUpdate = false; i.root.add(f); return i; }; def.captureEnv(); delete def.createInstance; };
+for (const n of names) try { photograph(await lib.loadModule(n)); mark(n); } catch (e) { console.warn('module', n, e.message); }
+const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; const world = new World({ library: lib, shared, seed: +(q.get('seed') || 1) }); world.fallback = names[1] || names[0]; scene.add(world.group);
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 68), innerWidth / innerHeight, .05, 400), clear = new THREE.Color(.010, .014, .020), cc = new THREE.Vector3(), player = new THREE.Vector3(); let t = 0, taken = false;
+shared.uHaze.value.set(.05, .055, .052); pipe.setQuality(q.get('q') || 'high'); pipe.resize(innerWidth, innerHeight, 1);
+
+// ---- signs and the room itself
+const spot = world.locate('baggage', 0, 0), put = (x, y, z) => cam.position.set(x, y, z); put(spot[0] * 24, 1.62, spot[1] * 24); world.update(cam.position, 0); const cell = world.cell(...spot);
+let signs = null, room = null; const audio = null;
+if (q.get('signs') !== '0') try { const { SignSystem } = await import('/src/world/signs.js'); signs = new SignSystem({ renderer, getAsset, layers: 1 }); await signs.ready; for (const c of world.list) if (Math.abs(c.cx - cell.cx) < 2 && c.cz === cell.cz) { const s = signs.acquire(c.key, c.def.anchors, { i: c.cx, row: c.cz / 4, lap: 0, seed: 1, stage: 0 }); s.mesh.position.copy(c.inst.root.position); s.mesh.rotation.copy(c.inst.root.rotation); s.mesh.updateMatrixWorld(true); scene.add(s.mesh); } signs.flush(); mark('signs'); } catch (e) { console.warn('signs', e.message); }
+if (q.get('room') !== '0') { const { default: Room } = await import('/src/world/rooms/baggage.js'); room = new Room({ lib, shared, world, audio, renderer }); room.attach(cell); mark('room'); }
+
+// ---- crystal 0: the real one belongs to somebody else; this one has its size, its colour and its light
+const ICE = new THREE.Vector3(.18, .85, 1), pose = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() }, stand = new THREE.Mesh(new THREE.OctahedronGeometry(.085), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { k: { value: ICE } },
+  vertexShader: 'out vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: 'precision highp float; in vec3 vP; layout(location=0) out vec4 o; uniform vec3 k; void main() { vec3 n = normalize(cross(dFdx(vP), dFdy(vP))), v = normalize(cameraPosition - vP); float f = abs(dot(n, v)); o = vec4(k * (1.2 + 5. * f * f) + pow(1. - f, 4.), length(cameraPosition - vP)); }' }));
+stand.scale.y = 1.35; stand.layers.enable(LAYER.MIRROR); stand.layers.enable(LAYER.WORLD); stand.matrixAutoUpdate = false; if (q.get('crystal') !== '0') scene.add(stand);
+const crystal = () => {
+  const on = room && !taken && q.get('crystal') !== '0' && room.crystalPose(t, pose) !== false; stand.visible = !!on; shared.uPt.value[0].set(pose.pos.x, pose.pos.y, pose.pos.z, on ? 1 / 7.5 : 0); shared.uPtCol.value[0].copy(ICE).multiplyScalar(1.5);
+  if (on) { stand.position.copy(pose.pos); stand.rotation.y = t * .5; stand.updateMatrix(); stand.updateMatrixWorld(true); }
+};
+window.step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { t += dt; shared.uTime.value = t; player.set(cam.position.x, 0, cam.position.z); world.update(cam.position, dt); room?.update(dt, t, { player, camera: cam, taken, stage: 0, reduceFlashing: false }); crystal(); signs?.tick(t, 4); cc.copy(player); pipe.render(scene, cam, dt, { clear, contactCenter: cc }); } return renderer.info.render; };
+const place = (n, o, y) => { const w = world.toWorld(n, o[0], o[2], [0, 0]); return [w[0], y ?? o[1], w[1]]; };
+/** Stand in the hall at eye and look at `at`, both in the module's own three.js axes; n frames let the picture settle. */
+window.show = (eye, at, n = 16) => { put(...place(cell, eye)); cam.lookAt(...place(cell, at)); cam.updateMatrixWorld(); pipe.cut(); return step(n); };
+/** Let time pass without drawing. */
+window.wait = (seconds, dt = 1 / 30) => { for (let k = Math.round(seconds / dt); k--;) { t += dt; world.update(cam.position, dt); room?.update(dt, t, { player, camera: cam, taken, stage: 0, reduceFlashing: false }); } crystal(); return +t.toFixed(2); };
+window.take = v => { taken = v ?? !taken; return taken; };
+Object.assign(window, { pipe, lib, world, shared, cam, renderer, scene, THREE, cell, signs, player, pose, get room() { return room; } }); Object.defineProperty(window, 'time', { get: () => t });
+show([-11, 1.62, .6], [6, 1.3, -3.5], +(q.get('n') || 4)); mark('first frames'); console.warn(JSON.stringify(log), JSON.stringify(renderer.info.render), JSON.stringify(cell.def.tris)); window.__ready = true;
+
+if (!navigator.webdriver) {
+  const keys = {}; let yaw = -Math.PI / 2, pitch = 0, last = performance.now(); addEventListener('keyup', e => { keys[e.code] = 0; });
+  addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'KeyT') take(); if (e.code === 'KeyE') for (const i of room?.interactables ?? []) if (i.enabled && i.pos.distanceTo(cam.position) < i.radius + 1) i.act(); });
+  addEventListener('pointermove', e => { if (e.buttons) { yaw -= e.movementX * .003; pitch = Math.max(-1.4, Math.min(1.4, pitch - e.movementY * .003)); } }); addEventListener('resize', () => { pipe.resize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
+  const f = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), at = [0, 0]; cam.rotation.order = 'YXZ';
+  renderer.setAnimationLoop(now => {
+    const dt = Math.min(.05, (now - last) / 1000); last = now; cam.rotation.set(pitch, yaw, 0); f.set((keys.KeyD || 0) - (keys.KeyA || 0), 0, (keys.KeyS || 0) - (keys.KeyW || 0)); const l = f.length(); if (l) f.multiplyScalar(dt * 2.4 / l).applyAxisAngle(up, yaw);
+    at[0] = cam.position.x + f.x; at[1] = cam.position.z + f.z; if (world.clearance(at[0], cam.position.z) > .26) cam.position.x = at[0]; if (world.clearance(cam.position.x, at[1]) > .26) cam.position.z = at[1]; step(1, dt);
+  });
+}
+</script></body></html>

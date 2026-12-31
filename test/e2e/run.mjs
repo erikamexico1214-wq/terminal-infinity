@@ -1,7 +1,7 @@
 // The finished page in a real browser, from the loading bar to "Welcome Home" and back to the beginning.
 //   node test/e2e/run.mjs [page] [--shots dir] [--size 640x360] [--seed 7] [--q low]
 // Input goes through the same events a person would cause; only the long walks are played at high speed without drawing them.
-import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'; import path from 'node:path'; import { serve } from '../../tools/serve.mjs'; import { GL_ARGS } from '../../tools/gl.mjs';
+import { createRequire } from 'node:module'; import { mkdirSync, readFileSync } from 'node:fs'; import path from 'node:path'; import { serve } from '../../tools/serve.mjs'; import { GL_ARGS } from '../../tools/gl.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright'), a = process.argv.slice(2), opt = { page: 'index.html', shots: '', size: '640x360', seed: '7', q: 'low', file: '' }; if (a[0] && !a[0].startsWith('--')) opt.page = a.shift(); while (a.length) opt[a.shift().slice(2)] = a.shift();
 const [w, h] = opt.size.split('x').map(Number), srv = await serve(), browser = await chromium.launch({ args: GL_ARGS }), ctx = await browser.newContext({ viewport: { width: w, height: h } }), page = await ctx.newPage(), problems = [], T0 = Date.now(), say = (...m) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1)}s]`, ...m); let shot = 0;
 page.on('console', m => { const t = m.text(); if (m.type() === 'error' || (m.type() === 'warning' && !/GPU stall|swiftshader|GroupMarkerNotSet/i.test(t))) problems.push(`${m.type()}: ${t.slice(0, 300)}`); }); page.on('pageerror', e => problems.push('pageerror: ' + (e.stack || e.message).slice(0, 700)));
@@ -11,16 +11,16 @@ try {
   await page.evaluate(q => { gov.setMode(q); }, opt.q); await page.waitForTimeout(600); await snap('title'); ok(await page.evaluate('mode()') === 'title', 'title screen');
   const go = page.locator('[data-act=start], button').first(); await go.click({ timeout: 8000 }); await page.waitForFunction("mode() === 'play'", null, { timeout: 30000 }); ok(await page.evaluate("game.state") === 'wake', 'wakes up'); await snap('wake');
   // from here on the page's own loop rests and the test turns the crank
+  await page.addScriptTag({ type: 'module', content: readFileSync(new URL('../unit/path.mjs', import.meta.url), 'utf8') + '\nObject.assign(globalThis, { finder, follow });' }); await page.waitForFunction('globalThis.finder');
   await page.evaluate(() => {
     globalThis.__hold = true; const g = game, dt = 1 / 30, keys = c => new KeyboardEvent('keydown', { code: c, bubbles: true }), up = c => new KeyboardEvent('keyup', { code: c, bubbles: true }), held = new Set(), hold = (c, on) => { if (on === held.has(c)) return; on ? held.add(c) : held.delete(c); dispatchEvent(on ? keys(c) : up(c)); }; let tm = 0, stuck = 0; const last = g.player.pos.clone();
     const T = globalThis.T = {
       tick(n = 1, draw = false) { for (let i = 0; i < n; i++) { input.enabled = true; input.poll(dt); g.update(dt, input); tm += dt; if (draw && i === n - 1) g.render(dt); } }, draw(n = 6) { for (let i = 0; i < n; i++) { g.update(1 / 60, input); g.render(1 / 60); } },
-      turn(yaw, pitch = 0) { const d = Math.atan2(Math.sin(yaw - g.player.yaw), Math.cos(yaw - g.player.yaw)); input.dx = -Math.max(-.12, Math.min(.12, d)); input.dy = Math.max(-.08, Math.min(.08, g.player.pitch - pitch)); }, stop() { for (const c of ['KeyW', 'ShiftLeft']) hold(c, false); },
-      walk(x, z, near, limit = 600) {
-        const r = [0, 0]; for (let k = 0; k < limit / dt; k++) {
-          const p = g.player.pos, d = Math.hypot(x - p.x, z - p.z); if (d < near) { T.stop(); return true; } if (d > 14) g.world.route(p.x, p.z, x, z, r); else { r[0] = (x - p.x) / d; r[1] = (z - p.z) / d; }
-          if (k % 15 === 0) { stuck = last.distanceTo(p) < .35 ? stuck + .5 : 0; last.copy(p); } T.turn(Math.atan2(-r[0], -r[1]) + (stuck > .6 ? Math.sin(tm * 1.7) * 1.4 : 0)); hold('KeyW', true); hold('ShiftLeft', d > 20 && g.player.stamina > .5); T.tick();
-        } T.stop(); return false;
+      turn(yaw, pitch = 0) { const d = Math.atan2(Math.sin(yaw - g.player.yaw), Math.cos(yaw - g.player.yaw)); input.dx = -Math.max(-.12, Math.min(.12, d)); input.dy = Math.max(-.08, Math.min(.08, g.player.pitch - pitch)); }, stop() { for (const c of ['KeyW', 'ShiftLeft', 'KeyC']) hold(c, false); },
+      walk(x, z, near, limit = 400) {
+        const p = g.player.pos, path = finder(g.world)(p.x, p.z, x, z, near * .85); if (!path) return false; T.length = (T.length || 0) + path.length * .45; stuck = 0;
+        for (let k = 0; k < limit / dt; k++) { const d = Math.hypot(x - p.x, z - p.z), f = follow(path, p.x, p.z); if (d < near || f.done) { T.stop(); return d < near + .8; } if (k % 15 === 0) { stuck = last.distanceTo(p) < .2 ? stuck + .5 : 0; last.copy(p); } T.turn(f.yaw + (stuck > 1 ? Math.sin(tm * 1.7) : 0)); hold('KeyW', true); hold('KeyC', f.crouch); hold('ShiftLeft', path.length > 30 && g.player.stamina > .5); T.tick(); }
+        T.stop(); return false;
       },
       use(at) { for (let k = 0; k < 160; k++) { const p = g.player.pos, t = at(); T.turn(Math.atan2(-(t.x - p.x), -(t.z - p.z)), Math.atan2(t.y - 1.62, Math.hypot(t.x - p.x, t.z - p.z))); T.tick(); if (g.prompt && k > 8) { const v = g.prompt; dispatchEvent(keys('KeyE')); dispatchEvent(up('KeyE')); T.tick(); return v; } } return null; },
     };
