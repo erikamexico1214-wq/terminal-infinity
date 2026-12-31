@@ -48,3 +48,31 @@ def set_groups(active=None):
     for name,m in _cache.items():
         d=TABLE[name]
         if d['emit']: m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=d['emit'][3] if active is None or d['emit'][4] in active else 0
+
+_mean={}
+def mean_albedo(name):
+    """Average linear albedo of a material (texture mean x tint)."""
+    d=TABLE[name]; t=d['tex']
+    if t not in _mean:
+        p=os.path.join(TEX,t+'_a.webp')
+        if os.path.exists(p):
+            import numpy as np; from PIL import Image
+            a=np.asarray(Image.open(p).convert('RGB').resize((64,64),Image.BOX),np.float32)/255; a=np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4); _mean[t]=tuple(a.reshape(-1,3).mean(0).tolist())
+        else: _mean[t]=FALLBACK.get(t,(1,1,1))
+    return tuple(min(.92,x*y) for x,y in zip(_mean[t],d['tint']))
+def bake_mode(mono=False, emit_groups=(), channel=None):
+    """Turn every material into a flat diffuse surface with its average colour: light maps store irradiance, and
+    gloss would only add noise. mono removes hue so that R,G,B can carry three independent light groups."""
+    for name,m in _cache.items():
+        d=TABLE[name]; nt=m.node_tree; b=nt.nodes['Principled BSDF']
+        for s in ('Base Color','Roughness','Normal','Emission Color'):
+            for l in list(b.inputs[s].links): nt.links.remove(l)
+        c=mean_albedo(name)
+        if d['glass']: c=tuple(x*.5 for x in c)
+        if mono: y=.2126*c[0]+.7152*c[1]+.0722*c[2]; c=(y,y,y)
+        b.inputs['Base Color'].default_value=(*c,1); b.inputs['Roughness'].default_value=1; b.inputs['Metallic'].default_value=0; b.inputs['Transmission Weight'].default_value=0; b.inputs['Specular IOR Level'].default_value=0
+        if d['emit']:
+            on=d['emit'][4] in emit_groups; e=d['emit'][:3]
+            if channel is not None: e=tuple(1.0 if i==channel else 0.0 for i in range(3))
+            elif d['tex'] in ('decals','hero'): e=mean_albedo(name)
+            b.inputs['Emission Color'].default_value=(*e,1); b.inputs['Emission Strength'].default_value=d['emit'][3] if on else 0

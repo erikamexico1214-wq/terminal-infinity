@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>slice</title><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head><body><script type="module">
+import * as THREE from 'three'; import { Library } from '/src/world/library.js'; import { World } from '/src/world/world.js'; import { Pipeline, createShared } from '/src/render/pipeline.js';
+const q = new URLSearchParams(location.search), getAsset = async p => { const r = await fetch('/assets/' + p); if (!r.ok) throw new Error(r.status + ' ' + p); return r.arrayBuffer(); };
+const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' }); document.body.append(renderer.domElement); renderer.debug.onShaderError = (gl, prog, vs, fs) => { const src = s => gl.getShaderSource(s).split('\n').map((l, i) => (i + 1) + ': ' + l), show = s => { const log = gl.getShaderInfoLog(s) || ''; if (!log.trim()) return ''; const n = +(log.match(/0:(\d+)/) || [])[1]; return log.slice(0, 600) + '\n' + src(s).slice(Math.max(0, n - 3), n + 2).join('\n'); }; console.error('SHADER', gl.getProgramInfoLog(prog), show(vs), show(fs)); };
+const shared = createShared(), pipe = new Pipeline(renderer, shared), lib = new Library({ getAsset, renderer, shared }), T0 = performance.now(), log = window.__log = []; const mark = n => log.push([n, Math.round(performance.now() - T0)]);
+await lib.load(); mark('library'); const names = (q.get('mods') || 'gate_a').split(','); for (const n of names) { (await lib.loadModule(n)).captureEnv(); mark(n); }
+const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; const world = new World({ library: lib, shared, seed: +(q.get('seed') || 1) }); world.fallback = names[0]; scene.add(world.group);
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 53.7), innerWidth / innerHeight, .05, 400), clear = new THREE.Color(.010, .014, .020), cc = new THREE.Vector3(); let t = 0;
+const view = window.view = (ex, ey, ez, tx, ty, tz) => { cam.position.set(ex, ey, ez); cam.lookAt(tx, ty, tz); cam.updateMatrixWorld(); pipe.cut(); };
+view(-11.4, 1.62, -.5, 12, 1.75, .2); shared.uHaze.value.set(.05, .055, .052);
+pipe.setQuality(q.get('q') || 'high'); pipe.resize(innerWidth, innerHeight, 1);
+window.step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { t += dt; shared.uTime.value = t; world.update(cam.position, dt); cc.set(cam.position.x, 0, cam.position.z); pipe.render(scene, cam, dt, { clear, contactCenter: cc }); } return renderer.info.render; };
+Object.assign(window, { pipe, lib, world, shared, cam, renderer, scene, THREE }); step(1); mark('first frame'); step(+(q.get('n') || 12)); mark('settled'); console.warn(JSON.stringify(log), JSON.stringify(renderer.info.render), JSON.stringify(lib.modules.get(names[0]).tris)); window.__ready = true;
+</script></body></html>
