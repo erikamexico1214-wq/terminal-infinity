@@ -21,23 +21,28 @@ let signs = null, room = null; const audio = null;
 if (q.get('signs') !== '0') try { const { SignSystem } = await import('/src/world/signs.js'); signs = new SignSystem({ renderer, getAsset, layers: 1 }); await signs.ready; for (const c of world.list) if (Math.abs(c.cx - cell.cx) < 2 && c.cz === cell.cz) { const s = signs.acquire(c.key, c.def.anchors, { i: c.cx, row: c.cz / 4, lap: 0, seed: 1, stage: 0 }); s.mesh.position.copy(c.inst.root.position); s.mesh.rotation.copy(c.inst.root.rotation); s.mesh.updateMatrixWorld(true); scene.add(s.mesh); } signs.flush(); mark('signs'); } catch (e) { console.warn('signs', e.message); }
 if (q.get('room') !== '0') { const { default: Room } = await import('/src/world/rooms/baggage.js'); room = new Room({ lib, shared, world, audio, renderer }); room.attach(cell); mark('room'); }
 
-// ---- crystal 0: the real one belongs to somebody else; this one has its size, its colour and its light
-const ICE = new THREE.Vector3(.18, .85, 1), pose = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() }, stand = new THREE.Mesh(new THREE.OctahedronGeometry(.085), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { k: { value: ICE } },
-  vertexShader: 'out vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-  fragmentShader: 'precision highp float; in vec3 vP; layout(location=0) out vec4 o; uniform vec3 k; void main() { vec3 n = normalize(cross(dFdx(vP), dFdy(vP))), v = normalize(cameraPosition - vP); float f = abs(dot(n, v)); o = vec4(k * (1.2 + 5. * f * f) + pow(1. - f, 4.), length(cameraPosition - vP)); }' }));
-stand.scale.y = 1.35; stand.layers.enable(LAYER.MIRROR); stand.layers.enable(LAYER.WORLD); stand.matrixAutoUpdate = false; if (q.get('crystal') !== '0') scene.add(stand);
-const crystal = () => {
-  const on = room && !taken && q.get('crystal') !== '0' && room.crystalPose(t, pose) !== false; stand.visible = !!on; shared.uPt.value[0].set(pose.pos.x, pose.pos.y, pose.pos.z, on ? 1 / 7.5 : 0); shared.uPtCol.value[0].copy(ICE).multiplyScalar(1.5);
-  if (on) { stand.position.copy(pose.pos); stand.rotation.y = t * .5; stand.updateMatrix(); stand.updateMatrixWorld(true); }
+// ---- crystal 0: the real one when its pack is there, otherwise something of its size, colour and light
+const ICE = [.18, .85, 1], pose = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), hidden: false }; let view = null, stand = null;
+if (q.get('crystal') !== '0') try { await lib.loadProps('hero'); const { CrystalView } = await import('/src/game/crystals.js'); view = new CrystalView(0, { lib, shared }); scene.add(view.object); mark('crystal'); } catch (e) {
+  console.warn('stand-in for the crystal:', e.message); const k = new THREE.Vector3(...ICE); stand = new THREE.Mesh(new THREE.OctahedronGeometry(.085), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { k: { value: k } },
+    vertexShader: 'out vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'precision highp float; in vec3 vP; layout(location=0) out vec4 o; uniform vec3 k; void main() { vec3 n = normalize(cross(dFdx(vP), dFdy(vP))), v = normalize(cameraPosition - vP); float f = abs(dot(n, v)); o = vec4(k * (1.2 + 5. * f * f) + pow(1. - f, 4.), length(cameraPosition - vP)); }' }));
+  stand.scale.y = 1.35; stand.layers.enable(LAYER.MIRROR); stand.layers.enable(LAYER.WORLD); stand.matrixAutoUpdate = false; scene.add(stand);
+}
+/** As src/game/game.js does it: ask the room where it is, put it there, and turn its glow into the first of the three point lights. */
+const crystal = dt => {
+  if (!view && !stand) return; const on = !!room && room.crystalPose(t, pose) !== false && !taken, P = shared.uPt.value[0], C = shared.uPtCol.value[0], o = (view || {}).object || stand; o.visible = on; if (!on) { P.set(0, 0, 0, 0); C.set(0, 0, 0); return; }
+  o.position.copy(pose.pos); if (view) { o.quaternion.copy(pose.quat); o.updateMatrixWorld(true); view.relight(world); const d = pose.pos.distanceTo(cam.position); view.update(t, dt, { near: Math.max(0, Math.min(1, 1.25 - d / 8)) }); const L = view.light; P.set(L.pos.x, L.pos.y, L.pos.z, 1 / L.radius); C.copy(L.color); }
+  else { o.rotation.y = t * .24; o.updateMatrix(); o.updateMatrixWorld(true); P.set(pose.pos.x, pose.pos.y, pose.pos.z, 1 / 4.5); C.set(...ICE).multiplyScalar(.2); }
 };
-window.step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { t += dt; shared.uTime.value = t; player.set(cam.position.x, 0, cam.position.z); world.update(cam.position, dt); room?.update(dt, t, { player, camera: cam, taken, stage: 0, reduceFlashing: false }); crystal(); signs?.tick(t, 4); cc.copy(player); pipe.render(scene, cam, dt, { clear, contactCenter: cc }); } return renderer.info.render; };
+window.step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { t += dt; shared.uTime.value = t; player.set(cam.position.x, 0, cam.position.z); world.update(cam.position, dt); room?.update(dt, t, { player, camera: cam, taken, stage: 0, reduceFlashing: false }); crystal(dt); signs?.tick(t, 4); cc.copy(player); pipe.render(scene, cam, dt, { clear, contactCenter: cc }); } return renderer.info.render; };
 const place = (n, o, y) => { const w = world.toWorld(n, o[0], o[2], [0, 0]); return [w[0], y ?? o[1], w[1]]; };
 /** Stand in the hall at eye and look at `at`, both in the module's own three.js axes; n frames let the picture settle. */
 window.show = (eye, at, n = 16) => { put(...place(cell, eye)); cam.lookAt(...place(cell, at)); cam.updateMatrixWorld(); pipe.cut(); return step(n); };
 /** Let time pass without drawing. */
-window.wait = (seconds, dt = 1 / 30) => { for (let k = Math.round(seconds / dt); k--;) { t += dt; world.update(cam.position, dt); room?.update(dt, t, { player, camera: cam, taken, stage: 0, reduceFlashing: false }); } crystal(); return +t.toFixed(2); };
+window.wait = (seconds, dt = 1 / 30) => { for (let k = Math.round(seconds / dt); k--;) { t += dt; world.update(cam.position, dt); room?.update(dt, t, { player, camera: cam, taken, stage: 0, reduceFlashing: false }); } crystal(dt); return +t.toFixed(2); };
 window.take = v => { taken = v ?? !taken; return taken; };
-Object.assign(window, { pipe, lib, world, shared, cam, renderer, scene, THREE, cell, signs, player, pose, get room() { return room; } }); Object.defineProperty(window, 'time', { get: () => t });
+Object.assign(window, { pipe, lib, world, shared, cam, renderer, scene, THREE, cell, signs, player, pose, view, get room() { return room; } }); Object.defineProperty(window, 'time', { get: () => t });
 show([-11, 1.62, .6], [6, 1.3, -3.5], +(q.get('n') || 4)); mark('first frames'); console.warn(JSON.stringify(log), JSON.stringify(renderer.info.render), JSON.stringify(cell.def.tris)); window.__ready = true;
 
 if (!navigator.webdriver) {

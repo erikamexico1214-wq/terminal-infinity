@@ -4,7 +4,8 @@
 // Stage for the hero objects: gate_a with its tubes turned down (or the hub, once it is baked: ?mods=hub), the Machine, all five
 // crystals and the portal, in the real pipeline. Everything can be driven from globals (headless captures) or, with ?live, by hand.
 import * as THREE from 'three'; import { Library } from '/src/world/library.js'; import { World } from '/src/world/world.js'; import { Pipeline, createShared } from '/src/render/pipeline.js';
-import { CrystalView, CRYSTALS } from '/src/game/crystals.js';
+import { CrystalView, CRYSTALS } from '/src/game/crystals.js'; import { Machine } from '/src/game/machine.js';
+const { Portal } = await import('/src/game/portal.js').catch(e => (console.warn('no portal yet', e.message), {}));
 const q = new URLSearchParams(location.search), getAsset = async p => { const r = await fetch('/assets/' + p); if (!r.ok) throw new Error(r.status + ' ' + p); return r.arrayBuffer(); };
 const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' }); document.body.prepend(renderer.domElement);
 renderer.debug.onShaderError = (gl, prog, vs, fs) => { const show = s => { const log = gl.getShaderInfoLog(s) || ''; if (!log.trim()) return ''; const n = +(log.match(/0:(\d+)/) || [])[1], src = gl.getShaderSource(s).split('\n'); return log.slice(0, 700) + '\n' + src.slice(Math.max(0, n - 3), n + 2).join('\n'); }; console.error('SHADER', gl.getProgramInfoLog(prog), show(vs), show(fs)); };
@@ -15,18 +16,24 @@ const spot = names[0] === 'gate_a' ? world.locate('gate_a', 0, 0) : world.locate
 const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 53.7), innerWidth / innerHeight, .05, 400), clear = new THREE.Color(.010, .014, .020), cc = new THREE.Vector3(), player = new THREE.Vector3(); let t = 0;
 const only = q.get('only') ? q.get('only').split(',') : ['crystals', 'machine', 'portal'], opt = { near: +(q.get('near') || 0), stage: 0, reduceFlashing: q.has('calm') }, ctx = { player, camera: cam, reduceFlashing: opt.reduceFlashing };
 
-const crystals = only.includes('crystals') ? CRYSTALS.map(c => new CrystalView(c.id, { lib, shared })) : []; crystals.forEach((c, i) => { c.object.position.set(O.x - 2.2 + i * 1.1, 1.25, O.z + 1.2); scene.add(c.object); }); mark('crystals');
+const alone = !only.includes('machine'), spotOf = i => alone ? [-2.2 + i * 1.1, 1.25, 1.2] : [[-3.9, -3.0, -2.1, 2.2, 3.1][i], 1.25, .4];
+const crystals = only.includes('crystals') ? CRYSTALS.map(c => new CrystalView(c.id, { lib, shared })) : []; crystals.forEach((c, i) => { const [x, y, z] = spotOf(i); c.object.position.set(O.x + x, y, O.z + z); scene.add(c.object); }); mark('crystals');
+const machine = alone ? null : new Machine({ lib, shared, renderer }); if (machine) { machine.group.position.copy(O); scene.add(machine.group); machine.onEvent = (name, d) => { (window.__events ||= []).push([+t.toFixed(3), name, d.index ?? d.id ?? '']); }; } mark('machine');
+const portal = Portal && only.includes('portal') ? new Portal({ shared, renderer, lib }) : null; if (portal) { portal.group.position.set(O.x, 0, O.z + 1.25); scene.add(portal.group); } mark('portal');
 const lights = []; let lit = null;                                                 // whoever is nearest to the camera gets one of the three point lights
 function assignLights() {
-  const src = [...crystals.filter(c => !c.done && c.object.visible).map(c => c.light)]; if (lit) src.unshift(...lit()); src.sort((a, b) => (a.rank ?? a.pos.distanceTo(cam.position)) - (b.rank ?? b.pos.distanceTo(cam.position)));
+  const src = [...(machine ? [machine.light] : []), ...(portal ? [portal.light] : []), ...crystals.filter(c => !c.done && c.object.visible).map(c => c.light)]; if (lit) src.unshift(...lit()); const reach = l => l.pos.distanceTo(cam.position) / (.05 + Math.max(l.color.x, l.color.y, l.color.z)); src.sort((a, b) => reach(a) - reach(b));
   for (let i = 0; i < 3; i++) { const l = src[i], p = shared.uPt.value[i], c = shared.uPtCol.value[i]; if (l) { p.set(l.pos.x, l.pos.y, l.pos.z, 1 / l.radius); c.copy(l.color); } else p.w = 0; }
 }
 const view = window.view = (ex, ey, ez, tx, ty, tz) => { cam.position.set(O.x + ex, ey, O.z + ez); cam.lookAt(O.x + tx, ty, O.z + tz); cam.updateMatrixWorld(); pipe.cut(); };          // metres from the middle of the stage
-view(0, 1.62, 4.6, 0, 1.2, 0); shared.uHaze.value.set(.05, .055, .052); pipe.setQuality(q.get('q') || 'high'); pipe.resize(innerWidth, innerHeight, 1);
+view(0, 1.62, 3.4, 0, 1.15, 0); shared.uHaze.value.set(.05, .055, .052); pipe.setQuality(q.get('q') || 'high'); pipe.resize(innerWidth, innerHeight, 1);
 const hooks = [];
-window.tick = dt => { t += dt; shared.uTime.value = t; player.set(cam.position.x, 0, cam.position.z); world.update(cam.position, dt); for (const c of crystals) { c.relight(world); c.update(t, dt, opt); } for (const h of hooks) h(t, dt); assignLights(); };
+window.tick = dt => { t += dt; shared.uTime.value = t; player.set(cam.position.x, 0, cam.position.z); world.update(cam.position, dt); for (const c of crystals) { c.relight(world); c.update(t, dt, opt); } if (machine) { machine.relight(world); machine.update(t, dt, ctx); } if (portal) { portal.relight?.(world); portal.update(t, dt, cam); } for (const h of hooks) h(t, dt); assignLights(); };
 window.step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { tick(dt); cc.set(cam.position.x, 0, cam.position.z); pipe.render(scene, cam, dt, { clear, contactCenter: cc }); } return renderer.info.render; };
 window.run = (seconds, dt = 1 / 60) => { for (let s = 0; s < seconds - 1e-9; s += dt) tick(Math.min(dt, seconds - s)); };          // time passes, nothing is drawn
-Object.assign(window, { pipe, clear, lib, world, shared, cam, renderer, scene, THREE, crystals, O, opt, hooks, ctx, setLights: f => { lit = f; } });
+window.look = (i, d = .42, dy = .10, dx = .18) => { const [x, y, z] = spotOf(i); view(x + d * dx, y + dy, z + d, x, y, z); };
+window.hand = () => new THREE.Vector3(.30, -.34, -.5).applyMatrix4(cam.matrixWorld);
+window.give = id => machine.insert(id, hand());
+Object.assign(window, { pipe, machine, portal, clear, lib, world, shared, cam, renderer, scene, THREE, crystals, O, opt, hooks, ctx, setLights: f => { lit = f; } });
 world.update(cam.position, 0); step(1); mark('first frame'); console.warn(JSON.stringify(log), JSON.stringify(renderer.info.render)); window.__ready = true;
 </script></body></html>

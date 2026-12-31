@@ -4,18 +4,23 @@ const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1],
 
 export class Input extends EventTarget {
   constructor(canvas) {
-    super(); this.canvas = canvas; this.keys = new Set(); this.move = { x: 0, y: 0 }; this.dx = 0; this.dy = 0; this.sensitivity = 1; this.invertY = false; this.enabled = false; this.locked = false; this.dragging = false; this.sprint = false; this.crouch = false; this.crouchDownAt = 0; this.touch = null; this.padButtons = []; this.lockWanted = false; this.lockRefused = false; this.lastDevice = 'keyboard';
+    super(); this.canvas = canvas; this.keys = new Set(); this.move = { x: 0, y: 0 }; this.dx = 0; this.dy = 0; this.sensitivity = 1; this.invertY = false; this.enabled = false; this.locked = false; this.dragging = false; this.sprint = false; this.crouch = false; this.crouchDownAt = 0; this.touch = null; this.padButtons = []; this.lockWanted = false; this.lockRefused = false; this.everLocked = false; this.asking = false; this.tries = 0; this.lastDevice = 'keyboard';
     const on = (t, e, f, o) => { t.addEventListener(e, f, o); (this.off ??= []).push(() => t.removeEventListener(e, f, o)); };
     on(window, 'keydown', e => this.key(e, true)); on(window, 'keyup', e => this.key(e, false)); on(window, 'blur', () => this.release());
-    on(document, 'pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === canvas; if (this.locked) this.lockRefused = false; if (was !== this.locked) this.emit('lock', { locked: this.locked }); });
-    on(document, 'pointerlockerror', () => { this.lockRefused = true; this.emit('lockrefused'); });
+    on(document, 'pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === canvas; this.asking = false; if (this.locked) { this.lockRefused = false; this.everLocked = true; this.tries = 0; } if (was !== this.locked) this.emit('lock', { locked: this.locked }); });
+    on(document, 'pointerlockerror', () => this.refused());
     on(document, 'mousemove', e => { if (!this.enabled || !(this.locked || this.dragging)) return; const m = e.movementX, n = e.movementY; if (Math.abs(m) > 400 || Math.abs(n) > 400) return; this.dx += m * .0021 * this.sensitivity; this.dy += n * .0021 * this.sensitivity; this.lastDevice = 'keyboard'; });       // some drivers report one absurd jump after locking
-    on(canvas, 'mousedown', e => { if (!this.enabled) return; if (this.locked) { if (e.button === 0) this.emit('interact'); return; } if (e.button === 0) { this.dragging = true; this.dragMoved = 0; if (!this.lockRefused) this.lock(); } });
+    on(canvas, 'mousedown', e => { if (!this.enabled) return; if (this.locked) { if (e.button === 0) this.emit('interact'); return; } if (e.button === 0) { this.dragging = true; this.tries = 0; if (!this.lockRefused || this.everLocked) this.lock(); } });
     on(window, 'mouseup', () => { this.dragging = false; }); on(canvas, 'contextmenu', e => e.preventDefault());
   }
   emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
   /** Must be called from a user gesture. Never throws. */
-  lock() { this.lockWanted = true; try { const p = this.canvas.requestPointerLock?.(); if (!this.canvas.requestPointerLock) { this.lockRefused = true; this.emit('lockrefused'); } p?.catch?.(() => { this.lockRefused = true; this.emit('lockrefused'); }); } catch { this.lockRefused = true; this.emit('lockrefused'); } }
+  lock() { this.lockWanted = this.asking = true; try { if (!this.canvas.requestPointerLock) this.refused(); else this.canvas.requestPointerLock()?.catch?.(() => this.refused()); } catch { this.refused(); } }
+  /** Browsers say no for about a second after Esc, and some frames always do. The first kind is worth asking again. */
+  refused() {
+    if (!this.asking) return; this.asking = false; if (this.everLocked && this.tries++ < 3) { setTimeout(() => { if (this.lockWanted && !this.locked && this.enabled) this.lock(); }, 600); return; }
+    this.lockRefused = true; this.emit('lockrefused');
+  }
   unlock() { this.lockWanted = false; if (document.pointerLockElement) try { document.exitPointerLock(); } catch { /* already gone */ } }
   key(e, down) {
     if (e.target?.closest?.('input,select,textarea')) return; const c = e.code; if (this.enabled && (MOVE[c] || c === 'Tab' || c === 'Space')) e.preventDefault();

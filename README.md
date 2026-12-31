@@ -1,0 +1,67 @@
+# TERMINAL ∞
+
+It is 3:14 in the morning and the airport does not end. Somewhere in it are five Forbidden Crystals. Somewhere in it is a
+vending machine that sells things from home. Find the first, pay the second, and step through what opens.
+
+A first-person exploration game for the browser. One run takes seven to fifteen minutes.
+
+## Play
+
+`dist/terminal-infinity.html` is the whole game in one file: open it in a current Chrome, Edge, Firefox or Safari. It loads
+nothing from the network. `dist/site/` is the same game as separate files, for a web server.
+
+|                    | Keyboard and mouse   | Touch                    | Gamepad              |
+| ------------------ | -------------------- | ------------------------ | -------------------- |
+| Walk, look         | W A S D, mouse       | left thumb, right thumb  | sticks               |
+| Run                | Shift                | button                   | LB                   |
+| Crouch             | C, hold or tap       | button                   | B                    |
+| Use                | E, F or click        | button                   | A                    |
+| Boarding pass      | Q or Tab             | button                   | Y                    |
+| Pause              | Esc or P             | button                   | Start                |
+
+Things worth knowing, all of which the terminal tells you in its own way: lamps breathe and the air hums near a crystal; the
+overhead signs show the way to the Machine as soon as you carry something; the boarding pass keeps count.
+
+## Work on it
+
+```bash
+npm install
+```
+
+```bash
+node tools/serve.mjs
+```
+
+Then open the address it prints. `?debug` puts the running game on `window`, `?seed=7` fixes the building.
+
+| Folder        | What is in it                                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------------- |
+| `src/render`  | The picture: lightmapped surfaces, planar floor reflections, haze, anti-aliasing, bloom, film response          |
+| `src/world`   | The endless building: lattice, streaming, lamps, signs and their words, the apron outside, the rooms' machinery |
+| `src/actors`  | The travellers: skinning, clips, gaze, clothes and luggage                                                      |
+| `src/audio`   | Everything you hear, synthesised while you play, apart from the announcer's voice                               |
+| `src/game`    | Rules, player, pacing, crystals, the Machine, the portal                                                        |
+| `src/ui`      | Title, menus, boarding pass, prompts, captions, touch controls                                                  |
+| `pipeline`    | Blender scripts that model every room, bake its light and pack it into `assets/`                                |
+| `test`        | Bots that play whole runs without a graphics card, and one that plays the finished page in a real browser       |
+
+Tests:
+
+```bash
+npm test
+```
+
+```bash
+node test/e2e/run.mjs --shots .cache/shots
+```
+
+Build `dist/`:
+
+```bash
+node tools/build.mjs
+```
+
+The baked rooms in `assets/` are checked in, so the pipeline is only needed after changing a room. It runs inside Blender's
+Python (`pip install bpy pillow`): `PY=/path/to/python pipeline/bake_all.sh final hub gate_a`.
+
+Third-party material and licences: see `CREDITS.md`.

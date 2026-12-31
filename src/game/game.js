@@ -145,7 +145,7 @@ export class Game {
   // ------------------------------------------------------------------ going home
   /** Where a point in front of the opening lies in the hallway behind it, as a matrix. The tear hangs just inside the front door. */
   passage() {
-    const c = this.homeWorld.list[0], a = c.def.arrive ??= c.def.anchors.find(q => q.t === 'arrive'), g = this.portal.group, off = .45, o = this.homeWorld.toWorld(c, a.p[0] - Math.sin(a.r) * off, a.p[2] - Math.cos(a.r) * off, [0, 0]), m = (this._pm ??= new THREE.Matrix4()).makeRotationY(a.r + c.rot + Math.PI), i = (this._pi ??= new THREE.Matrix4()).makeRotationY(g.rotation.y);
+    const c = this.homeWorld.list[0], a = c.def.arrive ??= c.def.anchors.find(q => q.t === 'arrive') || { p: [0, 0, 0], r: 0 }, g = this.portal.group, off = .45, o = this.homeWorld.toWorld(c, a.p[0] - Math.sin(a.r) * off, a.p[2] - Math.cos(a.r) * off, [0, 0]), m = (this._pm ??= new THREE.Matrix4()).makeRotationY(a.r + c.rot + Math.PI), i = (this._pi ??= new THREE.Matrix4()).makeRotationY(g.rotation.y);
     m.setPosition(o[0], 0, o[1]); i.setPosition(g.position).invert(); this.arriveYaw = a.r + c.rot; return m.multiply(i);
   }
   /** The picture in the opening: the home as seen from here, cut off at the plane of the door. */
@@ -240,12 +240,15 @@ export class Game {
     if (!this.hum && this.hub) this.hum = A.loop('machine', 'machine', { pos: this.machinePos, gain: 1 }); this.hum?.set({ pos: this.machinePos, gain: this.state === 'open' ? .0 : 1 }); A.update(dt, h);
   }
 
+  /** While paused the building goes on murmuring behind a closed door. Returns false when time itself has to stop (the surge is timed by its sound). */
+  murmur(dt) { if (this.state === 'surge' || this.machine?.moving) return false; this.heard.paused = true; this.audio?.update(dt, this.heard); return true; }
+
   updateHome(dt, input) {
     const p = this.player, t = this.homeT += dt, hw = this.homeWorld, H = this.home, L = this.pipe.look, ending = this.state === 'end'; L.flash = Math.max(0, L.flash - dt * 1.1); L.exposure = damp(L.exposure, 1, 1, dt); if (!ending) p.update(dt, input || this.still); hw.time = this.time; hw.update(p.pos, 0);
     if (t > .9 && !this.shut) { this.shut = true; H.closeDoor(); this.audio?.play('homeArrive'); this.morning = this.audio?.loop('home', 'home', { gain: 1 }); } if (t > 8.5 && !this.ticked) { this.ticked = true; H.tick(); } H.setDawn(ease(clamp((t - 6) / 26)));
     H.update(dt, this.time, { player: p.pos, camera: this.cam, taken: true, stage: 5, reduceFlashing: this.calm }); const pt = this.shared.uPt.value; const lamp = H.light; for (let i = 0; i < 3; i++) if (i === 0 && lamp) { pt[0].set(lamp.pos.x, lamp.pos.y, lamp.pos.z, 1 / lamp.radius); this.shared.uPtCol.value[0].copy(lamp.color); } else pt[i].set(0, 0, 0, 0);
     if (!ending && t > 13.5 + (p.speed > .4 && t < 30 ? 99 : 0)) this.finish(); if (ending) this.rest(dt);
-    if (this.audio) { const e = this.cam.matrixWorld.elements, h = this.heard; this.audio.setListener(this.v.set(e[12], e[13], e[14]), this.f.set(-e[8], -e[9], -e[10]), this.q.set(e[4], e[5], e[6])); h.space = 'home'; h.crystal = null; h.speed = p.speed; h.stamina = 1; h.frozenCrowd = 0; h.darkness = 0; h.nearWindow = 0; for (const q of this.tubes) q.level = 0; this.audio.update(dt, h); }
+    if (this.audio) { const e = this.cam.matrixWorld.elements, h = this.heard; this.audio.setListener(this.v.set(e[12], e[13], e[14]), this.f.set(-e[8], -e[9], -e[10]), this.q.set(e[4], e[5], e[6])); h.space = 'home'; h.paused = false; h.crystal = null; h.speed = p.speed; h.stamina = 1; h.frozenCrowd = 0; h.darkness = 0; h.nearWindow = 0; for (const q of this.tubes) q.level = 0; this.audio.update(dt, h); }
   }
   /** The run is over; the room stays. */
   finish() { this.state = 'end'; const c = this.cam; this.restFrom = { pos: c.position.clone(), quat: c.quaternion.clone(), fov: c.fov, t: 0 }; const o = this.home.restPose?.({ pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 50 }); if (o?.pos) { const m = new THREE.Matrix4().lookAt(o.pos, o.look, new THREE.Vector3(0, 1, 0)); this.restTo = { pos: o.pos, quat: new THREE.Quaternion().setFromRotationMatrix(m), fov: o.fov || 50 }; } else this.restTo = null; this.onEnd?.(this.stats); }

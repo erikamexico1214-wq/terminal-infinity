@@ -22,20 +22,21 @@ const PEOPLE = { low: 14, medium: 22, high: 28, ultra: 32 };
 const breath = () => new Promise(ok => { let done = false; const go = () => { if (!done) { done = true; ok(); } }; requestAnimationFrame(go); setTimeout(go, 60); });      // rAF rests in hidden tabs, loading must not
 const params = new URLSearchParams(location.search), canvas = document.getElementById('view');
 
+let ui = null;
 async function boot() {
-  const getAsset = createAssets('assets/'), ui = new UI(document.getElementById('ui')), fonts = loadFonts(getAsset).catch(e => console.warn('fonts', e));
+  ui = new UI(document.getElementById('ui')); const t0 = performance.now(), marks = globalThis.__marks = [], mark = n => marks.push(`${n} ${Math.round(performance.now() - t0)}`), getAsset = createAssets('assets/'), fonts = loadFonts(getAsset).catch(e => console.warn('fonts', e));
   ui.setLoading(.01, 'Finding the building'); await fonts;
   let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' }); } catch { ui.setError(); return; }
-  const gl = renderer.getContext(); if (!renderer.capabilities.isWebGL2 || !gl.getExtension('EXT_color_buffer_float')) { ui.setError(); return; }
+  const gl = renderer.getContext(); if (!renderer.capabilities.isWebGL2 || !(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) { ui.setError(); return; }
   renderer.debug.checkShaderErrors = params.has('debug'); const guess = guessTier(gl), shared = createShared(), pipe = new Pipeline(renderer, shared);
   let lost = false; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; ui.setError('The picture has gone', 'The graphics driver took a break. Reload the page to carry on from the beginning.'); ui.showTitle(); });
 
   // ---- fetch and unpack, in an order that keeps the progress bar honest
   const lib = new Library({ getAsset, renderer, shared, texScale: guess.small ? .5 : 1 }), audio = new AudioEngine({ getAsset }), signs = new SignSystem({ renderer, getAsset, layers: guess.small ? 3 : 4 }), outside = new Outside({ getAsset, renderer, shared });
-  const cast = loadHumans({ getAsset, renderer }), sky = outside.load(); cast.catch(() => {}); sky.catch(() => {});
-  await lib.load(p => ui.setLoading(.02 + p * .30, 'Laying the floors')); await Promise.all(['hero', 'home'].map(n => lib.loadProps(n))); await breath();
+  const cast = loadHumans({ getAsset, renderer, capacity: 56, textureSize: guess.small ? 512 : 1024, uniforms: { uPt: shared.uPt, uPtCol: shared.uPtCol, uFrame: shared.uFrame } }), sky = outside.load(); cast.catch(() => {}); sky.catch(() => {});
+  await lib.load(p => ui.setLoading(.02 + p * .30, 'Laying the floors')); mark('materials'); await Promise.all(['hero', 'home'].map(n => lib.loadProps(n))); mark('props'); await breath();
   for (let i = 0; i < MODULES.length; i++) { ui.setLoading(.32 + .34 * i / MODULES.length, ['Turning on the lights', 'Opening the gates', 'Cleaning the windows'][Math.floor(i / MODULES.length * 3)]); (await lib.loadModule(MODULES[i])).captureEnv(); await breath(); }
-  ui.setLoading(.68, 'Seating the passengers'); const people = await cast; await sky; await breath(); ui.setLoading(.76, 'Printing the signs'); await signs.prepare(p => ui.setLoading(.76 + p * .08, 'Printing the signs'));
+  mark('rooms'); ui.setLoading(.68, 'Seating the passengers'); const people = await cast; mark('people'); await sky; mark('outside'); await breath(); ui.setLoading(.76, 'Printing the signs'); await signs.prepare(p => ui.setLoading(.76 + p * .08, 'Printing the signs')); mark('signs');
   const input = new Input(canvas), game = new Game({ renderer, pipe, shared, lib, audio, ui, people, signs, outside, kit: { CrystalView, Machine, Portal }, rooms: ROOMS });
 
   // ---- picture size and quality
@@ -48,14 +49,14 @@ async function boot() {
   gov.set(guess.step); fit(true); for (const [k, v] of Object.entries(ui.getSettings())) if (k !== 'quality' || v !== 'auto') settings(k, v); addEventListener('resize', () => fit()); addEventListener('orientationchange', () => setTimeout(fit, 250));
 
   // ---- every shader once, behind the curtain, so that nothing stutters later
-  ui.setLoading(.86, 'Checking the time'); pipe.resize(320, 180, 1, 1); await game.warmUp(p => ui.setLoading(.86 + p * .09, 'Checking the time'), breath); fit(true); audio.prepare?.(() => {}, 6).catch?.(() => {});
+  ui.setLoading(.86, 'Checking the time'); pipe.resize(320, 180, 1, 1); await game.warmUp(p => ui.setLoading(.86 + p * .09, 'Checking the time'), breath); fit(true); mark('shaders'); audio.prepare?.(() => {}, 6).catch?.(() => {});
   const newSeed = () => params.has('seed') ? +params.get('seed') | 0 || 1 : (crypto.getRandomValues(new Uint32Array(1))[0] % 999983) + 1; game.title(newSeed());
 
   // ---- state of the page: menu, playing or paused
   let mode = 'title', last = performance.now(), veiled = false; const playing = () => mode === 'play';
   const enter = () => { mode = 'play'; input.enabled = true; ui.showHUD(); };
   const begin = async () => { if (veiled) return; veiled = true; input.release(); input.enabled = false; mode = 'cut'; await ui.fade('#000', 1, .55); game.quietDown(); audio.reset(); game.start(newSeed()); ui.reset(); game.syncMachine(); enter(); game.pipe.look.fade.set(0, 0, 0, 1); ui.fade('#000', 0, .25); veiled = false; };
-  const pause = () => { if (mode !== 'play' || game.state === 'end') return; mode = 'pause'; input.enabled = false; input.release(); input.unlock(); ui.showPause(); audio.suspend(); };
+  const pause = () => { if (mode !== 'play' || game.state === 'end') return; mode = 'pause'; input.enabled = false; input.release(); input.unlock(); ui.showPause(); if (!game.murmur(0)) audio.suspend(); };
   const resume = () => { if (mode !== 'pause') return; audio.resume(); input.lock(); enter(); };
   ui.addEventListener('start', () => { audio.unlock(); input.lock(); begin(); }); ui.addEventListener('resume', e => { e.preventDefault(); resume(); }); ui.addEventListener('pause', e => { e.preventDefault(); pause(); });
   ui.addEventListener('restart', e => { e.preventDefault(); audio.unlock(); audio.resume(); input.lock(); begin(); });
@@ -65,12 +66,12 @@ async function boot() {
   audio.on('caption', c => ui.caption(c.text, { seconds: c.seconds }));
   input.addEventListener('interact', () => { if (playing()) game.interact(); }); input.addEventListener('pause', pause); input.addEventListener('pass', () => { if (input.lastDevice === 'gamepad' && playing()) ui.togglePass(); });
   input.addEventListener('lockrefused', () => ui.setPointerState('refused')); input.addEventListener('lock', e => { if (e.detail.locked) ui.setPointerState('locked'); else if (input.lockWanted && mode === 'play') { if (game.state === 'end') return; pause(); } });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play' && game.state !== 'end') pause(); else audio.suspend(); } else if (mode !== 'pause') audio.resume(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });                    // the sound engine falls silent in hidden tabs by itself
   game.onEnd = stats => { input.enabled = false; input.unlock(); ui.showEnding(stats); }; input.touch = ui.touch;
 
   const frame = now => {
     requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (lost || raw <= 0 || globalThis.__hold) return; if (document.hidden) return; fit(); const dt = Math.min(raw, .05);
-    if (mode === 'pause') { input.poll(dt); if (dirty) { game.render(0); dirty = false; } return; }
+    if (mode === 'pause') { input.poll(dt); game.murmur(dt); if (dirty) { game.render(0); dirty = false; } return; }
     input.poll(dt); game.update(dt, playing() && input.enabled ? input : null); game.render(dt); dirty = false; gov.sample(raw); if ((frame.n = (frame.n | 0) + 1) % 30 === 0) ui.setPerformance({ fps: gov.fps, quality: gov.tier });
   };
   ui.setLoading(1, 'Now boarding'); game.update(1 / 60, null); game.render(1 / 60); ui.setReady(); ui.fade('#000', 0, 0); last = performance.now(); requestAnimationFrame(frame);
@@ -80,6 +81,9 @@ async function boot() {
   if (params.has('debug')) Object.assign(globalThis, { game, ui, audio, input, gov, pipe, lib, renderer, shared, THREE, begin, pauseGame: pause, resumeGame: resume, mode: () => mode });
   globalThis.__ready = true;
 }
-const SOUND = { press: ['uiClick'], switch: ['uiClick'], tick: ['uiHover'], hover: ['uiHover'], back: ['uiClick'], tear: ['ticket', { up: true }], print: ['ticket', { up: false, gain: .5 }], 'paper-up': ['ticket', { up: true }], 'paper-down': ['ticket', { up: false }], stamp: ['uiClick'], punch: ['uiClick'] };
+const SOUND = { press: ['uiClick'], switch: ['uiClick'], tick: ['uiHover'], hover: ['uiHover'], focus: ['uiHover'], back: ['uiClick'], tear: ['ticket', { up: true }], print: ['ticket', { up: false, gain: .5 }], 'paper-up': ['ticket', { up: true }], 'paper-down': ['ticket', { up: false }], stamp: ['uiClick'], punch: ['uiClick'] };
 
-boot().catch(e => { console.error(e); try { const box = document.getElementById('ui'); if (!box.childElementCount) box.textContent = 'The terminal could not be opened. Please reload the page.'; else globalThis.dispatchEvent(new CustomEvent('bootfailed', { detail: e })); } catch { /* nothing left to say */ } });
+boot().catch(e => {
+  console.error(e); globalThis.__failed = String(e); const text = 'Something the building needs did not arrive. Please reload the page.';
+  try { ui.setError('Gate closed', text); } catch { document.getElementById('ui').textContent = text; }
+});

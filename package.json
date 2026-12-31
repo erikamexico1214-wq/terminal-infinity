@@ -6,7 +6,8 @@
   "description": "TERMINAL ∞ — a first-person liminal exploration game set in an endless airport at 3:14 AM",
   "scripts": {
     "serve": "node tools/serve.mjs",
-    "build": "node tools/build.mjs"
+    "build": "node tools/build.mjs",
+    "test": "node test/unit/world.test.mjs && node test/unit/governor.test.mjs && node test/unit/input.test.mjs && node test/unit/game.test.mjs"
   },
   "dependencies": { "three": "0.170.0" },
   "devDependencies": { "esbuild": "0.28.2" }

@@ -14,7 +14,7 @@ renderer.debug.onShaderError = (gl, prog, vs, fs) => { const show = s => { const
 const shared = createShared(), pipe = new Pipeline(renderer, shared), lib = new Library({ getAsset, renderer, shared }); await lib.load();
 const names = (q.get('mods') || 'hub,gate_a,bridge').split(','); for (const n of names) { try { (await lib.loadModule(n)).captureEnv(); } catch (e) { console.warn('module missing:', n, e.message); } }
 const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; const world = new World({ library: lib, shared, seed: +(q.get('seed') || 1) }); world.fallback = names.includes('gate_a') ? 'gate_a' : names[0]; scene.add(world.group);
-world.special = { hub: new Float32Array([1.30, .84, .44]) };                                           // the light of the Machine's shelves
+world.special = { hub: new Float32Array([1, .62, .32]) };                                             // the light of the Machine's shelves, as in src/game/game.js
 const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 68), innerWidth / innerHeight, .05, 400), clear = new THREE.Color(.010, .014, .020), cc = new THREE.Vector3(), player = new THREE.Vector3(); let t = 0;
 
 /* -------- signs follow the cells -------- */
