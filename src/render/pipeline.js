@@ -28,7 +28,7 @@ export class Pipeline {
     this.contactCam = new THREE.OrthographicCamera(-SPAN / 2, SPAN / 2, SPAN / 2, -SPAN / 2, 0, 2.2); this.contactCam.layers.set(LAYER.CONTACT); this.contactCam.up.set(0, 0, 1);                    // looking up with +z at the top: the picture's axes are the floor's x and z
     this.glassCam = new THREE.PerspectiveCamera(); this.glassCam.layers.set(LAYER.GLASS); this.glassCam.matrixAutoUpdate = false;
     // look: everything gameplay may animate
-    this.look = { exposure: 1.0, bloom: .075, grain: .8, vignette: .42, aberration: .0014, strain: 0, tint: new THREE.Vector3(1, 1, 1), flash: 0, fade: new THREE.Vector4(0, 0, 0, 0), warp: 0, sharp: .55, auto: 1, glow: .012 };
+    this.look = { exposure: 1.3, bloom: .075, grain: .8, vignette: .42, aberration: .0014, strain: 0, tint: new THREE.Vector3(1, 1, 1), flash: 0, fade: new THREE.Vector4(0, 0, 0, 0), warp: 0, sharp: .55, auto: 1, glow: .012 };
     const u = v => ({ value: v }), depth = () => ({ tDepth: u(null), uInvRel: u(this.invRel), uCam: u(this.camPos) });
     this.mHaze = this.mat(P.HAZE_FRAG, { ...depth(), tColor: u(null), tCells: shared.tCells, uFrame: u(0), uFogDensity: shared.uFogDensity, uTime: shared.uTime, uSteps: u(10), uPt: shared.uPt, uPtCol: shared.uPtCol, uGlow: u(.01) });
     this.mTaa = this.mat(P.TAA_FRAG, { ...depth(), tCur: u(null), tHist: u(null), uCurSize: u(new THREE.Vector2()), uOutSize: u(this.size), uJitter: u(this.jitter), uPrevRel: u(this.prevRel), uReset: u(1), uBlend: u(.085) });

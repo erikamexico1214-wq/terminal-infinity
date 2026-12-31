@@ -12,8 +12,8 @@ html, body { margin: 0; height: 100%; background: #050607; overflow: hidden; ove
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
 #ui { position: fixed; inset: 0; }
 </style>
-<script type="importmap">{"imports": {"three": "/node_modules/three/build/three.module.js", "/src/world/outside.js": "/test/standins/outside.js", "/src/game/machine.js": "/test/standins/machine.js", "/src/game/portal.js": "/test/standins/portal.js", "/src/world/rooms/index.js": "/test/standins/rooms.js"}}</script>
-<script>/* index.html with stand-ins for missing parts and files */ { const f = fetch, have = {}; globalThis.fetch = async (u, ...a) => { const r = await f(u, ...a); if (r.ok) return r; const m = /assets\/mod\/([a-z_]+?)((?:_[abm])?\.\w+)$/.exec(u); if (m) return f("/assets/mod/gate_a" + m[2]); if (/assets\/home\.tpk/.test(u)) return f("/assets/hero.tpk", ...a); if (/assets\/humans\//.test(u)) return f("/assets/humans/boots.tpk", ...a); return r; }; }</script>
+<script type="importmap">{"imports": {"three": "/node_modules/three/build/three.module.js", "/src/world/outside.js": "/test/standins/outside.js", "/src/world/rooms/index.js": "/test/standins/rooms.js"}}</script>
+<script>/* index.html with stand-ins for missing parts and files */ { const f = globalThis.__fetch = fetch.bind(globalThis), have = {}; globalThis.fetch = async (u, ...a) => { const r = await f(u, ...a); if (r.ok) return r; const m = /assets\/mod\/([a-z_]+?)((?:_[abm])?\.\w+)$/.exec(u); if (m) return f("/assets/mod/gate_a" + m[2]); if (/assets\/home\.tpk/.test(u)) return f("/assets/hero.tpk", ...a); if (/assets\/humans\//.test(u)) return f("/assets/humans/boots.tpk", ...a); return r; }; }</script>
 </head>
 <body>
 <canvas id="view" tabindex="-1" aria-label="The terminal"></canvas>

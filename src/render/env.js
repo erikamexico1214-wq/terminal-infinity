@@ -17,11 +17,15 @@ export class EnvCapture {
     this.quad = new THREE.Mesh(g, this.mat); this.quad.frustumCulled = false; this.fs = new THREE.Scene(); this.fs.add(this.quad); this.ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.states = ['own', 'acc'].map(k => { const a = new Float32Array(CELL_TEX * CELL_TEX * 3 * 4); for (let i = 0; i < CELL_TEX * CELL_TEX; i++) { if (k === 'own') { a.set([1, 1, 1, 0], i * 4); a.set([1, 1, 1, 0], (i + CELL_TEX * CELL_TEX) * 4); } else a[i * 4 + 3] = 1; } const t = new THREE.DataTexture(a, CELL_TEX, CELL_TEX * 3, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; });
   }
-  /** @param scene contains the module at the origin (and its neighbours); layers as in the pipeline. Returns [ownCube, accentCube] render targets. */
-  capture(scene, pos, layer) {
+  /**
+   * @param scene contains the module at the origin (and its neighbours); layers as in the pipeline.
+   * @param panels object that only shines in the accent cube, such as the floodlights of the apron outside
+   * @returns [ownCube, accentCube] render targets
+   */
+  capture(scene, pos, layer, panels = null) {
     const r = this.r, keep = this.shared.tCells.value, out = [], rt0 = r.getRenderTarget(), ac = r.autoClear; r.autoClear = false; this.cam.layers.set(layer);
     for (let s = 0; s < 2; s++) {
-      this.shared.tCells.value = this.states[s]; const tmpU = this.shared.uPt.value.map(p => p.w); this.shared.uPt.value.forEach(p => { p.w = 0; });
+      this.shared.tCells.value = this.states[s]; if (panels) panels.visible = s === 1; const tmpU = this.shared.uPt.value.map(p => p.w); this.shared.uPt.value.forEach(p => { p.w = 0; });
       for (let f = 0; f < 6; f++) { this.aim(f, pos); r.setRenderTarget(this.src, f); r.setClearColor(0x05070a, 1); r.clear(); r.render(scene, this.cam); }       // three regenerates the source mips after every face; harmless
       this.shared.uPt.value.forEach((p, i) => { p.w = tmpU[i]; }); out.push(this.prefilter());
     }

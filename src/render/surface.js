@@ -202,11 +202,13 @@ void main() {
   // ---- polished floor: planar mirror whose blur grows with roughness and with the distance the light travelled
   if (uMirrorOn > .5 && Ng.y > .5) {
     vec4 q = uMirrorVP * vec4(vPos + vec3(N.x, 0., N.z) * .35, 1.); vec2 s = q.xy / q.w * .5 + .5;
-    float ray = max(textureLod(tMirror, s, 1.).a - dist, .02), spread = rough * rough * 1.9 + .012, px = spread * ray / (ray + dist) * uMirrorSize.y * .9;
-    vec3 acc = vec3(0.); float wsum = 0., base = max(0., log2(px * .62 + 1e-3)), jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * mod(uFrame, 64.), vec2(.06711056, .00583715)))) - .5;
-    for (int i = -3; i <= 3; i++) {                               // glossy floors smear reflections vertically at grazing angles; the jitter lets TAA fill the gaps between taps
-      float f = (float(i) + jit) / 3.5, wt = exp(-2.2 * f * f); vec2 o = vec2(jit * .35 * px, f * px * (1.2 + 2.6 * (1. - nv))) / uMirrorSize.y;
-      acc += textureLod(tMirror, s + o, base).rgb * wt; wsum += wt;
+    // A GGX lobe seen on a flat floor: half the height it has in angle along the line of sight, and narrower across it by the sine of
+    // the viewing angle. That is why lamps become upright streaks. Seven taps, dense in the middle; the jitter lets TAA fill the gaps.
+    float ray = max(textureLod(tMirror, s, 1.).a - dist, .02), k = ray / (ray + dist) * uMirrorSize.y, tall = (1.25 * rough * rough + .0012) * k, wide = tall * clamp(nv * 1.15, .07, 1.) + .3;
+    vec3 acc = vec3(0.); float wsum = 0., jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * mod(uFrame, 64.), vec2(.06711056, .00583715)))) - .5;
+    for (int i = -3; i <= 3; i++) {
+      float f = (float(i) + jit) / 3.5, t = f * (.8 + 1.7 * f * f), d = .8 + 5.1 * f * f, w = d / ((1. + .414 * t * t) * (1. + .414 * t * t)), foot = max(wide, tall * d * .16);
+      acc += textureLod(tMirror, s + vec2(jit * .6 * wide, t * tall) / uMirrorSize.y * vec2(uMirrorSize.y / uMirrorSize.x, 1.), max(0., log2(foot))).rgb * w; wsum += w;
     }
     vec3 mir = acc / wsum; float haze = 1. - exp(-ray * uFogDensity); mir = mix(mir, uHaze, haze);
     float F = .04 + .96 * pow(1. - max(dot(Ng, V), .001), 5.); F = mix(F, .04 + .30 * F, clamp(rough * 1.6 - .1, 0., 1.));

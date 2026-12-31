@@ -24,6 +24,17 @@ def make_lights(m):
         l=bpy.data.lights.new('L_'+d['group'],'AREA'); l.shape='RECTANGLE'; l.size,l.size_y=d['size']; l.energy=d['power']; l.color=d['color']; l.spread=math.radians(d['spread']); l.use_shadow=True
         o=bpy.data.objects.new('L',l); o.location=d['loc']; o.rotation_euler=[math.radians(a) for a in d['rot']]; o['group']=d['group']; bpy.context.scene.collection.objects.link(o); out.append(o)
     return out
+def glow_panels(m):
+    """Big accent lights that hang outside the windows, as rectangles for the reflections: centre, half axes u and v, radiance (three.js axes).
+    The bake has their light already; leather, metal and wet floors want to see where it comes from."""
+    from mathutils import Euler, Vector
+    out=[]; T=lambda v:[round(v[0],3),round(v[2],3),round(-v[1],3)]
+    for d in m.lights:
+        a=d['size'][0]*d['size'][1]
+        if d['group']!='accent' or a<3 or abs(d['loc'][1])<12.05: continue
+        R=Euler([math.radians(q) for q in d['rot']]).to_matrix(); L=d['power']/(math.pi*a)
+        out.append(T(d['loc'])+T(R@Vector((d['size'][0]/2,0,0)))+T(R@Vector((0,d['size'][1]/2,0)))+[round(L*c,4) for c in d['color']])
+    return out
 def select_only(o):
     for x in bpy.context.selected_objects: x.select_set(False)
     o.select_set(True); bpy.context.view_layer.objects.active=o
@@ -148,6 +159,7 @@ def main():
     log('geometry packed; verts',{k:meta[k]['verts'] for k in('shell','detail') if k in meta})
     solid=[o for o in always if PL.solid(o['prop'])]
     _,V2,F2=scene_bvh([shell]+([detail] if detail else [])+solid); w_=walkability(V2,F2,m); arr['walk']=w_.reshape(-1,2); meta['walk']=dict(w=w_.shape[1],h=w_.shape[0],cell=.1); log('walk field',w_.shape)
+    meta['panels']=glow_panels(m)
     meta['lights']=[[round(d['loc'][0],2),round(d['loc'][2],2),round(-d['loc'][1],2),d['group']] for d in m.lights if d['group'] in('own','flick')]
     # ---- light
     c.use_adaptive_sampling=False; c.use_denoising=False; c.max_bounces=6; c.diffuse_bounces=6; c.glossy_bounces=0; c.transmission_bounces=0; c.caustics_reflective=c.caustics_refractive=False; c.use_light_tree=True; c.sample_clamp_indirect=6

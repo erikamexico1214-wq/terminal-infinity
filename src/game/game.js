@@ -55,8 +55,8 @@ export class Game {
     const R = this.renderer, places = ['hub', 'gate_a', 'gate_b', 'transit', 'junction', 'bridge', ...HOLDS, 'gate_inf'], bare = [], show = root => root.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; bare.push(o); } }), dress = () => { for (const o of bare) o.frustumCulled = true; bare.length = 0; };
     for (const m of this.people.models?.values() || []) { R.initTexture(m.color); R.initTexture(m.normal); } this.reset(1); this.state = 'warm'; const total = places.length + 1; let n = 0;
     for (const name of places) {
-      const at = this.world.locate(name, 0, 0) || [0, 1]; this.player.place(at[0] * CELL + (name === 'hub' ? 6 : 1), at[1] * CELL + (name === 'hub' ? 0 : 1), Math.PI / 2); this.settle(); if (name === 'hub') { this.portal.group.visible = true; this.portal.open(.01); } this.update(1 / 60, null);
-      show(this.scene); if (R.compileAsync) await R.compileAsync(this.scene, this.cam); this.render(1 / 60); this.signs?.flush?.(); dress(); progress(++n / total); await breath();
+      const at = this.world.locate(name, 0, 0) || [0, 1]; this.player.place(at[0] * CELL + (name === 'hub' ? 6 : 1), at[1] * CELL + (name === 'hub' ? 0 : 1), Math.PI / 2); this.settle(); if (name === 'hub') { this.portal.group.visible = true; this.portal.open(.01); } this.update(1 / 60, null); if (name === 'hub') { this.machine.warm?.(true); this.portal.warm?.(true); }
+      show(this.scene); if (R.compileAsync) await R.compileAsync(this.scene, this.cam); this.render(1 / 60); this.signs?.flush?.(); dress(); if (name === 'hub') { this.machine.warm?.(false); this.portal.warm?.(false); this.portal.reset(); this.portal.group.visible = false; } progress(++n / total); await breath();
     }
     show(this.homeScene); if (R.compileAsync) await R.compileAsync(this.homeScene, this.cam); this.state = 'home'; this.player.place(4 * CELL, 2 * CELL, 0); this.player.update(0, this.still); this.render(1 / 60); dress(); this.reset(1); this.state = 'title'; progress(1); await breath();
   }

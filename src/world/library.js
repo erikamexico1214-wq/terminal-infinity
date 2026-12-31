@@ -174,10 +174,18 @@ export class ModuleDef {
     this.matFloor = mk({ LIGHTMAP: 1, FLOOR: 1 }, { ...this.lmU, ...this.envU }); this.matShell = mk({ LIGHTMAP: 1 }, { ...this.lmU, ...this.envU }); this.matProps = mk({ VLIGHT: 1 }, { ...this.vlU, ...this.envU }); this.matShellM = mk({ LIGHTMAP: 1, MIRROR: 1 }, this.lmU); this.matPropsM = mk({ VLIGHT: 1, MIRROR: 1 }, this.vlU);
   }
   /** Photograph the module from its middle, with copies of itself on both sides so that corridors do not end in a void. */
+  /** The floodlights of the apron, which exist for reflections only: rectangles [centre, half axis u, half axis v, radiance] of the bake. */
+  panels(cells) {
+    const P = this.meta.panels; if (!P?.length) return null; const pos = [], col = [], idx = [];
+    for (const k of cells) for (const p of P) { const o = pos.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { for (let j = 0; j < 3; j++) { pos.push(p[j] + a * p[3 + j] + b * p[6 + j] + (j ? 0 : k * 2 * this.meta.half[0])); } col.push(p[9], p[10], p[11]); } idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(col), 3)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, vertexShader: 'in vec3 glow; out vec3 vG; void main() { vG = glow; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', fragmentShader: 'precision highp float; in vec3 vG; layout(location = 0) out vec4 o; void main() { o = vec4(vG, 1.); }' }));
+    m.frustumCulled = false; m.layers.set(LAYER.MIRROR); return m;
+  }
   captureEnv() {
     const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; const n = this.extra.closed ? [0] : [-1, 0, 1];
     for (const k of n) { const i = this.createInstance(); i.root.position.x = k * 2 * this.meta.half[0]; i.root.updateMatrix(); i.root.updateMatrixWorld(true); scene.add(i.root); }
-    this.env = this.lib.env.capture(scene, this.envU.uEnvPos.value, LAYER.MIRROR); this.envU.tEnvOwn.value = this.env[0].texture; this.envU.tEnvAcc.value = this.env[1].texture; return this;
+    const glow = this.panels(n); if (glow) scene.add(glow); this.env = this.lib.env.capture(scene, this.envU.uEnvPos.value, LAYER.MIRROR, glow); if (glow) { glow.geometry.dispose(); glow.material.dispose(); } this.envU.tEnvOwn.value = this.env[0].texture; this.envU.tEnvAcc.value = this.env[1].texture; return this;
   }
   /** A new set of meshes for one cell. */
   createInstance() {

@@ -5,11 +5,13 @@ Blender axes: x along the concourse, y across, z up. `side` is +1 or -1 (sign of
     walkway   border   bulkhead     side bay          grille   glass
  z: centre ceiling 5.0, side ceiling 3.5
 """
-import math, random
+import math, os, random
 from . import core as K
 CW,CE,CB,CG,HW=4.5,4.9,5.2,11.4,12.0; HC,HS=5.0,3.5
 SEG=1.5; LINES=(-2.2,2.2)                      # fluorescent runs: 16 segments of 1.5 m per 24 m
-P_TUBE=34.0; P_TROF=24.0                       # watts per lit segment / troffer
+# Watts per lit segment / troffer, and the angle they spread to. Louvred fittings throw their light down: bright pools, dark walls and ceilings.
+# LOUVRES=0 bakes with bare tubes, which light a hall evenly.
+LOUVRES=os.environ.get('LOUVRES','0')=='1'; P_TUBE,S_TUBE=(42.0,92) if LOUVRES else (34.0,180); P_TROF,S_TROF=(36.0,112) if LOUVRES else (24.0,180)
 COOL=(.90,1.0,.93)
 # After midnight somebody saves electricity: three segments on, five off, the two runs out of step. Light falls in pools from alternating sides.
 STAGGER={(0,i) for i in range(16) if i not in (1,2,3,9,10,11)}|{(1,i) for i in range(16) if i not in (5,6,7,13,14,15)}
@@ -48,7 +50,7 @@ def luminaire(m, x, y, z, L=SEG, state='on', group='own', light=True):
     """One segment of the continuous fluorescent run, lens facing down."""
     mat={'on':'em_tube','flick':'em_flick','off':'laminate_white'}[state]
     b=(x-L/2+.018,y-.068,x+L/2-.018,y+.068,z-.052); m.detail(lens_off(*b) if state=='off' else lens(*b,mat))
-    if light and state!='off': m.light('flick' if state=='flick' else group,(x,y,z-.06),(L-.04,.136),P_TUBE,COOL)
+    if light and state!='off': m.light('flick' if state=='flick' else group,(x,y,z-.06),(L-.04,.136),P_TUBE,COOL,spread=S_TUBE)
 def luminaire_housing(m, x0, x1, y, z):
     for s in (-1,1): m.detail(K.box((x1-x0,.022,.075),((x0+x1)/2,y+s*.079,z-.0375),'paint_white',.003))
     m.detail(K.floor_quad(x0,y-.07,x1,y+.07,z-.012,'paint_grey',down=True))
@@ -60,7 +62,7 @@ def troffer(m, x, y, z=HS, state='on', group='own', light=True, power=P_TROF, al
     q=(x-a/2+.045,y-b/2+.045,x+a/2-.045,y+b/2-.045,z-.004); m.detail(lens_off(*q) if state=='off' else lens(*q,mat,along))
     for q in (((a,.045,.012),(0,b/2-.0225)),((a,.045,.012),(0,-b/2+.0225)),((.045,b-.09,.012),(a/2-.0225,0)),((.045,b-.09,.012),(-a/2+.0225,0))): m.detail(K.box(q[0],(x+q[1][0],y+q[1][1],z-.006),'paint_white',.002))
     m.detail(K.box(((.004,b-.09,.006) if along=='x' else (a-.09,.004,.006)),(x,y,z-.006),'paint_white'))
-    if light and state!='off': m.light('flick' if state=='flick' else group,(x,y,z-.02),(a-.1,b-.1),power,COOL)
+    if light and state!='off': m.light('flick' if state=='flick' else group,(x,y,z-.02),(a-.1,b-.1),power,COOL,spread=S_TROF)
 
 # ------------------------------------------------------------------ ceilings
 def ceiling_centre(m, x0=-12, x1=12, off=(), flick=(), lines=LINES, planks=True):
@@ -181,9 +183,9 @@ def lights_only(m, group, xo, off=(), on=None):
     """Lights of a standard cell centred at xo, assigned to one group."""
     for li,y in enumerate(LINES):
         for i in range(16):
-            if (li,i) not in off: m.light(group,(xo-12+SEG*(i+.5),y,HC-.06),(SEG-.04,.136),P_TUBE,COOL)
+            if (li,i) not in off: m.light(group,(xo-12+SEG*(i+.5),y,HC-.06),(SEG-.04,.136),P_TUBE,COOL,spread=S_TUBE)
     for s in (-1,1):
-        for r,i in (on or NIGHT[s]): m.light(group,((-9.6,-4.8,0,4.8,9.6)[i]+xo,s*(7.5,10.5)[r],HS-.02),(1.1,.5),P_TROF,COOL)
+        for r,i in (on or NIGHT[s]): m.light(group,((-9.6,-4.8,0,4.8,9.6)[i]+xo,s*(7.5,10.5)[r],HS-.02),(1.1,.5),P_TROF,COOL,spread=S_TROF)
 NIGHT={1:((0,0),(0,3),(1,1)),-1:((0,1),(0,4),(1,3))}   # troffers left on at night on each side
 def ghost_pier(m, xo, group, reach=24):
     """Simplified standard cell next door: blocks and bounces light during the bake and donates its own light as `group`."""

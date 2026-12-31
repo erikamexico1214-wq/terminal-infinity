@@ -84,7 +84,7 @@ export class World {
     const m = this.moduleAt(cx, cz), h = hash01(this.seed, cx, cz, 5), calm = (n, d) => hash01(this.seed, cx + n, cz, 5) > d;
     if (m === 'hub') return { kind: 'hub', own: .55, haze: .12 }; if (ROOM_TUBES[m]) return { kind: 'room', own: ROOM_TUBES[m], haze: m === 'jetway' ? .10 : .13, flick: .6 }; if (m === 'junction') return { kind: 'normal', own: .9, haze: .16 };
     if (Math.abs(cx) + Math.abs(cz) < 2) return { kind: 'normal', own: .95, haze: .165 };                                 // the first hall is the reference for everything that goes wrong later
-    if (h < .17 && calm(-1, .17)) return { kind: 'dark', own: .03, haze: .10 }; if (h < .34) return { kind: 'dim', own: .38, haze: .14 }; if (h < .44) return { kind: 'failing', own: .72, haze: .16 }; return { kind: 'normal', own: .92 + .16 * hash01(cx, cz, 9), haze: .165 };
+    if (h < .20 && calm(-1, .20)) return { kind: 'dark', own: .03, haze: .10 }; if (h < .38) return { kind: 'dim', own: .33, haze: .14 }; if (h < .54) return { kind: 'failing', own: .78, haze: .17 }; return { kind: 'normal', own: .92 + .16 * hash01(cx, cz, 9), haze: .165 };
   }
   /** Brightness of a failing ballast at time t: mostly on, then a stutter, sometimes a long drop-out. */
   flicker(seed, t, depth = 1) {

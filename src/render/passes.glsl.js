@@ -127,11 +127,11 @@ void main() {
   vec3 bloom = texture(tBloom, uv).rgb, wide = texture(tWide, uv).rgb;
   col = mix(col, bloom, uBloom) + wide * vec3(1.2, .55, .30) * uBloom * .10;                                       // last term: halation, red light bouncing off the film base
   // The eye opens up a little in the dark and never enough: a hall without tubes has to stay a hall without tubes.
-  float dk = -1.55 - texelFetch(tExp, ivec2(0), 0).r, ev = uAuto * (dk > 0. ? .55 * (1. - exp(-dk * .5)) : max(dk * .42, -.75));
+  float dk = -1.55 - texelFetch(tExp, ivec2(0), 0).r, ev = uAuto * (dk > 0. ? .50 * (1. - exp(-dk * .5)) : max(dk * .42, -.75));
   float vig = 1. - uVignette * smoothstep(.12, 1.05, r2 * 1.35) - uStrain * smoothstep(.05, .75, r2) * .75;
   col *= uExposure * exp2(ev) * uTint * max(vig, 0.); col += uFlash * vec3(1., .97, .9);
   float l0 = dot(col, vec3(.2126, .7152, .0722)); vec3 a = agx(col);
-  a = pow(max(a, 0.), vec3(1.16)); float l = dot(a, vec3(.2126, .7152, .0722)); a = l + (a - l) * 1.24;             // a little contrast and colour back after AgX
+  a = clamp(a, 0., 1.); a = mix(a, a * a * (3. - 2. * a), .50); float l = dot(a, vec3(.2126, .7152, .0722)); a = max(l + (a - l) * 1.20, 0.);      // contrast round the middle and some colour back after AgX: deep shadows, lamps that hurt
   a += vec3(-.004, .003, .007) * (1. - smoothstep(0., .35, l));                                                     // night stock: shadows lean blue-green
   vec3 o = agxOut(a);
   float g = hash12(gl_FragCoord.xy + fract(uTime * 7.13) * 831.7) + hash12(gl_FragCoord.yx * 1.31 + fract(uTime * 3.71) * 517.3) - 1.;
