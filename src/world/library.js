@@ -104,7 +104,7 @@ export class Library {
 
   /** Materials, texture arrays and props. progress(0..1) */
   async load(progress = () => {}) {
-    const json = this.materials = JSON.parse(new TextDecoder().decode(await this.getAsset('materials.json'))), s = this.shared, an = Math.min(8, this.renderer.capabilities.getMaxAnisotropy()); this.matId = Object.fromEntries(Object.entries(json.materials).map(([k, m]) => [k, m.id]));
+    const json = this.materials = JSON.parse(new TextDecoder().decode(await this.getAsset('materials.json'))), s = this.shared, an = Math.min(8, this.renderer.capabilities.getMaxAnisotropy()); this.matId = Object.fromEntries(Object.entries(json.materials).map(([k, m]) => [k, m.id])); this.glows = new Set(Object.values(json.materials).filter(m => m.emit).map(m => m.id));
     s.tMat.value = buildMaterialTable(json); let done = 0; const total = (json.texL.length + json.texS.length) * 2 + 2, tick = x => { progress(++done / total); return x; };
     const get = (n, k, flat) => decodeImage(this.getAsset, `tex/${n}_${k}.webp`).catch(e => { console.warn('texture missing:', n, k, e.message); const p = PLAIN[n]; return flatBitmap(64, p ? (k === 'a' ? p[0] : `rgb(128,128,${p[1]})`) : flat); }).then(tick);
     const set = async (names, k, flat) => Promise.all(names.map(n => get(n, k, flat)));
@@ -162,6 +162,8 @@ export class ModuleDef {
     for (const [pi, x, y, z, r, q, grp] of meta.place) for (const lod of [0, 1]) { const p = lib.prop(meta.props[pi], lod); if (!p) { lib.missing ??= new Set(); lib.missing.add(meta.props[pi]); continue; } groups[grp][lod].add(p, [Math.cos(r), Math.sin(r), x, y, z, q]); }
     this.litter = footprints(meta, lib.props);
     this.geoProps = groups.map(gs => gs[0].tris ? gs.map(b => b.build((P, Q, A, N) => g.shade(P, Q, A, N))) : null);
+    // from a distance a polished floor only shows architecture and lamps, so the mirror gets just those triangles of the same buffers
+    const all = this.geoProps[0]?.[1]; if (all) { const I = all.index.array, M = all.attributes.mat.array, keep = []; for (let i = 0; i < I.length; i += 3) if (lib.glows.has(M[I[i] * 4])) keep.push(I[i], I[i + 1], I[i + 2]); const q = this.geoLamps = new THREE.BufferGeometry(); for (const k in all.attributes) q.setAttribute(k, all.attributes[k]); q.setIndex(new THREE.BufferAttribute(new I.constructor(keep), 1)); q.boundingSphere = all.boundingSphere; }
     this.tris = { shell: s.i.length / 3, near: groups.reduce((a, b) => a + b[0].tris, 0), far: groups.reduce((a, b) => a + b[1].tris, 0) };
     // ---- glass panes
     if (arrays['glass.p']) { const q = this.geoGlass = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(arrays['glass.p'].data, 3)); const n = arrays['glass.n'], a = new Int8Array(n.n * 4); for (let i = 0; i < n.n; i++) for (let c = 0; c < 3; c++) a[i * 4 + c] = n.data[i * 3 + c]; q.setAttribute('normal', new THREE.BufferAttribute(a, 4, true)); q.setAttribute('uv', new THREE.BufferAttribute(arrays['glass.t'].data, 2)); q.setIndex(new THREE.BufferAttribute(arrays['glass.i'].data, 1)); q.computeBoundingSphere(); }
@@ -194,8 +196,9 @@ export class ModuleDef {
     if (this.geoFloor) add(this.geoFloor, this.matFloor, LAYER.WORLD, 2);
     add(this.geoShell, this.matShell, LAYER.WORLD, 1); add(this.geoShell, this.matShellM, LAYER.MIRROR, 1);
     this.geoProps.forEach((g, k) => { if (!g) return; inst.near[k] = add(g[0], this.matProps, LAYER.WORLD); inst.far[k] = add(g[1], this.matProps, LAYER.WORLD); inst.mirror[k] = add(g[1], this.matPropsM, LAYER.MIRROR); if (k) inst.contact[k] = add(g[1], contactMaterial, LAYER.CONTACT); });        // only what is always there has its shadow in the bake
+    if (this.geoLamps) { inst.lamps = add(this.geoLamps, this.matPropsM, LAYER.MIRROR); inst.lamps.visible = false; }
     if (this.geoGlass) inst.glass = add(this.geoGlass, this.matGlass, LAYER.GLASS);
     return inst;
   }
-  dispose() { this.maps.forEach(t => t.dispose()); for (const g of [this.geoFloor, this.geoShell, this.geoGlass, ...this.geoProps.flat()]) g?.dispose(); for (const m of [this.matFloor, this.matShell, this.matProps, this.matShellM, this.matPropsM, this.matGlass]) m.dispose(); this.env?.forEach(t => t.dispose()); }
+  dispose() { this.maps.forEach(t => t.dispose()); for (const g of [this.geoFloor, this.geoShell, this.geoGlass, this.geoLamps, ...this.geoProps.flat()]) g?.dispose(); for (const m of [this.matFloor, this.matShell, this.matProps, this.matShellM, this.matPropsM, this.matGlass]) m.dispose(); this.env?.forEach(t => t.dispose()); }
 }

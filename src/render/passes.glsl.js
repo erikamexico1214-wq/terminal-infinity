@@ -127,7 +127,7 @@ void main() {
   vec3 bloom = texture(tBloom, uv).rgb, wide = texture(tWide, uv).rgb;
   col = mix(col, bloom, uBloom) + wide * vec3(1.2, .55, .30) * uBloom * .10;                                       // last term: halation, red light bouncing off the film base
   // The eye opens up a little in the dark and never enough: a hall without tubes has to stay a hall without tubes.
-  float dk = -1.55 - texelFetch(tExp, ivec2(0), 0).r, ev = uAuto * (dk > 0. ? .50 * (1. - exp(-dk * .5)) : max(dk * .42, -.75));
+  float dk = -1.55 - texelFetch(tExp, ivec2(0), 0).r, ev = uAuto * (dk > 0. ? .66 * (1. - exp(-dk * .5)) : max(dk * .42, -.75));
   float vig = 1. - uVignette * smoothstep(.12, 1.05, r2 * 1.35) - uStrain * smoothstep(.05, .75, r2) * .75;
   col *= uExposure * exp2(ev) * uTint * max(vig, 0.); col += uFlash * vec3(1., .97, .9);
   float l0 = dot(col, vec3(.2126, .7152, .0722)); vec3 a = agx(col);
