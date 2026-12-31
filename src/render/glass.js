@@ -63,7 +63,8 @@ void main() {
     vec3 d = drops(vUv, uTime); mask = clamp(d.z, 0., 1.) * near;
     if (mask > .01) { vec2 off = -d.xy * vec2(1., 1.) * .035 / max(dist, .6); off.x *= uSceneSize.y / uSceneSize.x; vec3 bg = textureLod(tSceneColor, clamp(suv + off, .002, .998), 0.).rgb; float rim = smoothstep(.35, 1., length(d.xy)); thru = min(bg, vec3(12.)) * T * (1.25 - .75 * rim) + ambient * .02 * (1. - rim); }
   }
-  outColor = vec4(refl + scatter + thru * mask, T * (1. - mask));
+  vec3 o = refl + scatter + thru * mask; if (any(isnan(o)) || any(isinf(o))) o = vec3(0.);
+  outColor = vec4(clamp(o, vec3(0.), vec3(60.)), clamp(T * (1. - mask), 0., 1.));
 }`;
 
 export function createGlassMaterial(shared, env, opts = {}) {

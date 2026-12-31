@@ -218,7 +218,8 @@ void main() {
   }
   color = diffuse * (1. - Fr * (1. - metal)) + spec + emission;
 #endif
-  outColor = vec4(min(color, vec3(60.)), dist);                   // alpha carries the distance travelled: the floor mirror widens its blur with it
+  if (any(isnan(color)) || any(isinf(color))) color = vec3(0.);     // one bad pixel would be spread over the floor by the mirror's mip chain
+  outColor = vec4(clamp(color, vec3(0.), vec3(60.)), dist);                   // alpha carries the distance travelled: the floor mirror widens its blur with it
 }`;
 
 /**

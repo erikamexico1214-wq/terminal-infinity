@@ -35,7 +35,7 @@ vec3 airLight(vec3 p, out float inside) {
   return mix(a, b, smoothstep(.15, .85, fx));
 }
 void main() {
-  vec3 col = texture(tColor, vUv).rgb; float d = texture(tDepth, vUv).r;
+  vec3 col = texture(tColor, vUv).rgb; if (any(isnan(col)) || any(isinf(col))) col = vec3(0.); float d = texture(tDepth, vUv).r;
   vec3 end = worldAt(vUv, min(d, .99999)), rd = end - uCam; float len = length(rd); rd /= len; float tmax = min(len, 190.);
   float j = ign(gl_FragCoord.xy, uFrame), trans = 1.; vec3 scat = vec3(0.); float prev = 0.;
   for (int i = 0; i < uSteps; i++) {
@@ -68,7 +68,7 @@ void main() {
   vec2 px = vUv * uCurSize - uJitter, base = floor(px) + .5; ivec2 ib = ivec2(floor(px));                 // jitter moved the image, so look where this pixel's content landed
   vec3 m = vec3(0.), m2 = vec3(0.), acc = vec3(0.), mn = vec3(1e9), mx = vec3(-1e9); float w = 0., best = 0., near = 1.; ivec2 nearP = ib, lim = ivec2(uCurSize) - 1;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-    ivec2 q = clamp(ib + ivec2(x, y), ivec2(0), lim); vec3 c = enc(texelFetch(tCur, q, 0).rgb); vec2 o = vec2(q) + .5 - px; float k = exp(-2.29 * dot(o, o));
+    ivec2 q = clamp(ib + ivec2(x, y), ivec2(0), lim); vec3 rgb = texelFetch(tCur, q, 0).rgb; if (any(isnan(rgb))) rgb = vec3(0.); vec3 c = enc(rgb); vec2 o = vec2(q) + .5 - px; float k = exp(-2.29 * dot(o, o));
     acc += c * k; w += k; best = max(best, k); m += c; m2 += c * c; mn = min(mn, c); mx = max(mx, c); float d = texelFetch(tDepth, q, 0).r; if (d < near) { near = d; nearP = q; }
   }
   vec3 cur = acc / w; m /= 9.; vec3 sd = sqrt(max(m2 / 9. - m * m, 0.));
