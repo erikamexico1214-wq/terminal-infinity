@@ -8,7 +8,7 @@ the key is in it, and whoever gets in may drive. It is the quickest way through 
 - **Where.** On its platform in the second hall on the other side of the rotunda (lattice cell -2 | 0, and every 384 m along and 192 m across, like everything else). The map
   shows it. There is one car: where one leaves it, there it stays. (The building repeats, and the car with it: it is always the nearest of its
   repetitions.) Only if it stands in the rotunda when something happens there at the end, it is suddenly back on its platform.
-- **Getting in.** At the driver's door (it is a right-hand-drive car): *Get in*. The door opens, one sits down, the door shuts, and the noise of the building goes away. The
+- **Getting in.** At the driver's door (it is a right-hand-drive car), or at the other one, from which one climbs over: *Get in*. The door opens, one sits down, the door shuts, and the noise of the building goes away. The
   engine starts by itself.
 - **Driving.** Gas, brake and reverse, steering, hand brake, horn. Top speed 8.5 m/s, 12.5 with a foot on the floor; walking is 2.55. The head can look about freely and comes back to the road.
   The headlights are on as soon as the engine runs. Walls, columns and seats stop it with a dull thud and nothing worse.

@@ -13,6 +13,8 @@ import { startRpm } from '../audio/car.js';
 /** Where the platform is, metres from the Machine: by the windows of a hall beyond the rotunda. The building repeats every PX along the piers and every PZ across them, and so does it. */
 export const HOME = [-57.1, -7.35, .5], PX = 16 * CELL, PZ = 8 * CELL;
 export const AXLE = 1.12, TOP = 8.5, FLOOR = 12.5;                   // half the wheelbase; metres a second, and with a foot on the floor
+/** Handles, and where one stands for them: driver's side, passenger's side, behind, in front. */
+const RIGHT = [0, 1, 2, 3], LEFT = [1, 0, 2, 3], DOORS = [[-.86, .18], [.86, .18], [0, -1.62], [0, 1.72]], STAND = [[[-1.28, .1], [-1.28, -.7]], [[1.28, 0], [1.28, -.8]], [[0, -2.25]], [[0, 2.3]]];
 /** The platform, and the board beside it in the frame of the parked car (as in car_view.js). */
 const DISC = { r: 2.3, h: .07 }, BOARD = [2.52, 1.15];
 const START = 1.3;                                                   // the key is turned: the engine catches about a second later (audio/car.js)
@@ -32,23 +34,29 @@ export class Car {
   }
   reset() {
     this.mode = 'parked'; this.t = 0; this.v = 0; this.steer = 0; this.angle = 0; this.rpm = 0; this.gear = 0; this.load = 0; this.slip = 0; this.pitch = { x: 0, v: 0 }; this.roll = { x: 0, v: 0 }; this.heave = { x: 0, v: 0 }; this.shut = 1; this.lights = 0; this.glow = 0; this.look = { yaw: 0, pitch: 0, idle: 9 }; this.driven = 0; this.time = 0; this.moved = false; this.braking = 0; this.bumpT = 0; this.honk?.stop?.(); this.honk = null; this.hand = false; this.surface = 'terrazzo'; this.dismiss(); this.rideT = 25; this.looked = 0; this.stopSound(.1);
-    this.x = HOME[0]; this.z = HOME[1]; this.yaw = HOME[2]; this.game.world.solid = this.solid; this.place(); if (this.view) this.picture(0, true);
+    this.ground = null; this.side = 0; this.x = HOME[0]; this.z = HOME[1]; this.yaw = HOME[2]; this.game.world.solid = this.solid; this.place(); if (this.view) this.picture(0, true);
   }
   /** Is somebody in it, or getting in or out? */
   get busy() { return this.mode !== 'parked'; }
   get driving() { return this.mode === 'driving'; }
   snapshot() { return { at: [this.x, this.z, this.yaw], driven: this.driven, moved: this.moved }; }
-  restore(d) { if (!d || !Array.isArray(d.at) || !d.at.every(Number.isFinite)) return; [this.x, this.z, this.yaw] = d.at; this.driven = +d.driven || 0; this.moved = !!d.moved; this.place(); }
+  restore(d) { if (!d || !Array.isArray(d.at) || !d.at.every(Number.isFinite)) return; [this.x, this.z, this.yaw] = d.at; this.driven = +d.driven || 0; this.moved = !!d.moved; this.ground = null; this.place(); }
 
   // ------------------------------------------------------------------ where
   /** A point of the car's frame in the world. */
   point(x, z, o = this._o ??= [0, 0]) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); o[0] = this.x + x * c + z * s; o[1] = this.z - x * s + z * c; return o; }
   /** There is one car, and the building repeats: it is always the nearest one. */
   place() {
-    const P = this.game.player?.pos; if (P && !this.busy) { this.x = near(this.x, P.x, PX); this.z = near(this.z, P.z, PZ); } this.pos.set(this.x, .6, this.z); let o = this.point(-.86, .18); this.door.set(o[0], .95, o[1]);
+    const P = this.game.player?.pos; if (P && !this.busy) { this.x = near(this.x, P.x, PX); this.z = near(this.z, P.z, PZ); } this.pos.set(this.x, .6, this.z); if (!this.busy) this.side = this.way(); const o = this.point(...DOORS[this.busy ? 0 : this.side]); this.door.set(o[0], .95, o[1]);
     if (P) { this.at.set(near(HOME[0], P.x, PX), 0, near(HOME[1], P.z, PZ)); const s = Math.sin(HOME[2]), c = Math.cos(HOME[2]), B = this.board ??= [0, 0]; B[0] = this.at.x + BOARD[0] * c + BOARD[1] * s; B[1] = this.at.z - BOARD[0] * s + BOARD[1] * c; }
     const lift = z => { const q = this.point(0, z), d = Math.hypot(q[0] - this.at.x, q[1] - this.at.z); return DISC.h * ease(clamp((DISC.r - d) / .22)); }, a = lift(AXLE), b = lift(-AXLE); this.base = (a + b) / 2; this.tilt = (a - b) / (2 * AXLE); if (this.game.travellers) this.game.travellers.keep = this.at;
   }
+  /** Where one can get in: at the door one is nearer to (from the left one climbs over), or else through the back. What counts is where somebody can stand. */
+  way() { const w = this.game.world, P = this.game.player?.pos, left = P && (P.x - this.x) * Math.cos(this.yaw) - (P.z - this.z) * Math.sin(this.yaw) > 0; for (const i of left ? LEFT : RIGHT) for (const [x, z] of STAND[i]) { const o = this.point(x, z); if (w.open(o[0], o[1]) > .30) return i; } return 0; }
+  /** Metres of room around it, negative when it stands in something. */
+  depth() { let d = 9; for (const [x, z, r] of HULL) { const o = this.point(x, z); d = Math.min(d, this.room(o[0], o[1]) - r); } return d; }
+  /** The halls change while one is away, and the next repetition of a hall has other luggage in it. It is never left standing in something: this happens when its hall is built, far away. */
+  settle() { if (this.depth() > -.02) return; const at = [this.x, this.z, this.yaw]; for (let r = .3; r < 7; r += .35) for (let k = 0; k < 14; k++) for (const turn of [0, .5, -.5, 1.57]) { const a = k * .449; this.x = at[0] + Math.sin(a) * r; this.z = at[1] + Math.cos(a) * r; this.yaw = wrap(at[2] + turn); if (this.depth() > .05) { this.place(); return; } } [this.x, this.z, this.yaw] = HOME; this.place(); }
   /** Distance from its walls, for everybody who walks: negative inside, as in World.clearance(). */
   solid(x, z) { const B = this.board, e = B ? Math.hypot(x - B[0], z - B[1]) - .30 : 9; return Math.min(e, this.walls(x, z)); }
   walls(x, z) { const dx = x - this.x, dz = z - this.z; if (dx * dx + dz * dz > 25) return 9; const s = Math.sin(this.yaw), c = Math.cos(this.yaw), ex = Math.abs(dx * c - dz * s) - HALF[0], ez = Math.abs(dx * s + dz * c) - HALF[1]; return ex > 0 && ez > 0 ? Math.hypot(ex, ez) : Math.max(ex, ez); }
@@ -63,10 +71,10 @@ export class Car {
 
   // ------------------------------------------------------------------ in and out
   enter() {
-    const g = this.game, p = g.player, c = g.cam; if (this.busy || g.state !== 'play') return; this.mode = 'entering'; this.t = 0; g.things.leave(true); g.ui?.toggleMap?.(false); g.ui?.togglePass?.(false); this.from = { pos: c.position.clone(), quat: c.quaternion.clone() }; this.look.yaw = this.look.pitch = 0; this.look.idle = 9; this.fired = 0; p.speed = 0; p.sprinting = false; g.audio?.play('carDoor', { open: true, pos: this.door }); g.travellers.alone = true;
+    const g = this.game, p = g.player, c = g.cam; if (this.busy || g.state !== 'play' || g.last) return; this.mode = 'entering'; this.t = 0; this.glow = 0; this.across = this.side !== 0; g.things.leave(true); g.ui?.toggleMap?.(false); g.ui?.togglePass?.(false); this.from = { pos: c.position.clone(), quat: c.quaternion.clone() }; this.look.yaw = this.look.pitch = 0; this.look.idle = 9; this.fired = 0; p.speed = 0; p.sprinting = false; g.audio?.play('carDoor', { open: true, pos: this.door }); g.travellers.alone = true;
   }
   leave() {
-    if (!this.driving || Math.abs(this.v) > 1.6) return; const g = this.game; this.spot = this.exit(); this.mode = 'leaving'; this.t = 0; this.v = 0; this.fired = 0; this.honk?.stop?.(); this.honk = null; g.audio?.play('carStop', { pos: this.pos }); g.audio?.play('carDoor', { open: true, pos: this.door }); g.ui?.setDriving?.(false); this.dismiss(); const c = g.cam; this.from = { pos: c.position.clone(), quat: c.quaternion.clone() }; this.fromYaw = this.yaw + Math.PI + this.look.yaw;
+    if (!this.driving || Math.abs(this.v) > 1.6) return; const g = this.game; this.spot = this.exit(); this.across = Math.hypot(this.spot[0] - this.door.x, this.spot[1] - this.door.z) > 1.1; this.mode = 'leaving'; this.t = 0; this.v = 0; this.fired = 0; this.honk?.stop?.(); this.honk = null; g.audio?.play('carStop', { pos: this.pos }); g.audio?.play('carDoor', { open: true, pos: this.door }); g.ui?.setDriving?.(false); this.dismiss(); const c = g.cam; this.from = { pos: c.position.clone(), quat: c.quaternion.clone() }; this.fromYaw = this.yaw + Math.PI + this.look.yaw;
   }
   /** Where one can stand beside it: at one's own door if possible. */
   exit() { const w = this.game.world; for (const [x, z] of [[-1.28, .1], [-1.28, -.7], [1.28, 0], [1.28, -.8], [-1.3, 1.2], [1.3, 1.2], [0, -2.25], [0, 2.3], [-1.9, -1.9], [1.9, -1.9]]) { const o = this.point(x, z); if (w.clearance(o[0], o[1]) > .30) return [o[0], o[1]]; }
@@ -79,10 +87,10 @@ export class Car {
   update(dt, input) {
     const g = this.game, p = g.player; this.t += dt; this.time += dt;
     if (this.mode === 'entering') {
-      const t = this.t, sit = ease(clamp((t - .30) / .9)); this.shut = t < .5 ? 1 - ease(clamp(t / .45)) : ease(clamp((t - .98) / .34)); this.mark([[1.22, () => g.audio?.play('carDoor', { open: false, pos: this.door })], [START, () => g.audio?.play('carStart', { pos: this.pos })]]); this.eye(0); this.blend(sit, .16); this.rpm = t > START ? startRpm(t - START) : 0; this.lights = t > START + .98 ? 1 : 0;
+      const t = this.t, sit = ease(clamp((t - .30) / .9)); this.shut = this.across ? 1 : t < .5 ? 1 - ease(clamp(t / .45)) : ease(clamp((t - .98) / .34)); this.mark([[1.22, () => g.audio?.play('carDoor', { open: false, pos: this.door })], [START, () => g.audio?.play('carStart', { pos: this.pos })]]); this.eye(0); this.blend(sit, .16); this.rpm = t > START ? startRpm(t - START) : 0; this.lights = t > START + .98 ? 1 : 0;
       if (t >= IN) { this.mode = 'driving'; this.moved = true; g.ui?.setDriving?.(true); this.shut = 1; }
     } else if (this.mode === 'leaving') {
-      const t = this.t, k = ease(clamp((t - .3) / .8)); this.shut = t < .5 ? 1 - ease(clamp(t / .4)) : ease(clamp((t - .9) / .3)); this.rpm = damp(this.rpm, 0, 7, dt); p.place(this.spot[0], this.spot[1], this.fromYaw, 0); p.update(0, g.still); this.blend(k, .10); this.mark([[1.05, () => g.audio?.play('carDoor', { open: false, pos: this.door })]]);
+      const t = this.t, k = ease(clamp((t - .3) / .8)); this.shut = this.across ? 1 : t < .5 ? 1 - ease(clamp(t / .4)) : ease(clamp((t - .9) / .3)); this.rpm = damp(this.rpm, 0, 7, dt); p.place(this.spot[0], this.spot[1], this.fromYaw, 0); p.update(0, g.still); this.blend(k, .10); this.mark([[1.05, () => g.audio?.play('carDoor', { open: false, pos: this.door })]]);
       if (t >= OUT) { this.mode = 'parked'; this.shut = 1; this.glow = 2.5; g.travellers.alone = false; p.place(this.spot[0], this.spot[1], this.fromYaw, 0); this.stopSound(.4); return; }
     } else { this.drive(dt, input); this.head(dt, input); this.eye(1); this.back(dt); }
     const o = this.point(EYE.x, EYE.z); if (this.mode !== 'leaving') { p.pos.set(o[0], 0, o[1]); const yaw = this.yaw + Math.PI + this.look.yaw; p.yaw = yaw; p.pitch = this.look.pitch; p.forward.set(-Math.sin(yaw), 0, -Math.cos(yaw)); p.right.set(Math.cos(yaw), 0, -Math.sin(yaw)); p.speed = 0; p.sprinting = p.crouching = false; p.vel.set(0, 0, 0); p.stamina = Math.min(1, p.stamina + dt * .25); }
@@ -126,7 +134,7 @@ export class Car {
       const s = Math.sin(this.yaw), c = Math.cos(this.yaw), into = -(s * gx + c * gz) * Math.sign(this.v || 1), push = Math.min(-deep + .003, .25); this.x += gx * push; this.z += gz * push;
       const lx = gx * c - gz * s, lz = gx * s + gz * c; this.yaw = wrap(this.yaw + clamp((pz * lx - px * lz) * push * 2.4, -.035, .035)); if (into > 0) { const loss = Math.abs(this.v) * into; most = Math.max(most, loss); this.v -= this.v * into * (into > .75 ? 1.05 : into * .55); }
     }
-    for (const [x, z, r] of HULL) { const o = this.point(x, z); if (this.room(o[0], o[1]) < r - .09) { [this.x, this.z, this.yaw] = was; this.v *= -.15; break; } }
+    const now = this.depth(); if (now < -.09) { const at = [this.x, this.z, this.yaw]; [this.x, this.z, this.yaw] = was; if (this.depth() < now) [this.x, this.z, this.yaw] = at; else this.v *= -.15; }          // never back into something worse
     this.bumpT -= dt; if (most > .9 && this.bumpT <= 0) { this.bumpT = .35; const k = clamp(most / 7); this.game.audio?.play('carBump', { pos: this.pos, strength: k }); this.game.director.shake = Math.max(this.game.director.shake, .5 * k); this.jolt = k; } return most;
   }
 
@@ -154,13 +162,14 @@ export class Car {
 
   // ------------------------------------------------------------------ every frame, whether anybody is in it or not
   after(dt) {
-    const g = this.game, w = g.world; if (!this.busy && (g.state === 'surge' || g.state === 'sale') && this.near(g)) this.tidy();
-    if (this.glow > 0 && (this.glow -= dt) <= 0) this.lights = 0; if (this.mode === 'parked' && !(this.glow > 0)) this.lights = 0; this.place(); const c = w.cellAt(this.x, this.z), c_ = w.cellAt(this.at.x, this.at.z); if (c && g.surfaceAt) { this.v3.set(this.x, 0, this.z); this.surface = g.surfaceAt(c, this.v3); }
-    g.travellers.car = this.driving ? this : null; const S = this.spot_, D = this.dash, o = this.point(-.16, .30); S.pos.set(this.at.x + .9, 2.55, this.at.z + 1.9); S.color.copy(S.full).multiplyScalar(c_ ? c_.fl : 0); D.pos.set(o[0], .98 + this.base, o[1]); D.color.copy(D.full).multiplyScalar(this.mode === 'parked' ? 0 : this.lights); this.handle.enabled = g.state === 'play' && !this.busy; this.beam(); this.picture(dt); this.sound(dt);
+    const g = this.game, w = g.world; if (!this.busy && (g.state === 'surge' || g.state === 'sale') && this.near(g)) this.tidy(dt);
+    if (this.glow > 0 && (this.glow -= dt) <= 0) this.lights = 0; if (this.mode === 'parked' && !(this.glow > 0)) this.lights = 0; this.place(); const c = w.cellAt(this.x, this.z), c_ = w.cellAt(this.at.x, this.at.z); if (c !== this.ground) { this.ground = c; if (c && !this.busy) this.settle(); }
+    if (c && g.surfaceAt) { this.v3.set(this.x, 0, this.z); this.surface = g.surfaceAt(c, this.v3); }
+    g.travellers.car = this.driving ? this : null; const S = this.spot_, D = this.dash, o = this.point(-.16, .30); S.pos.set(this.at.x + .9, 2.55, this.at.z + 1.9); S.color.copy(S.full).multiplyScalar(c_ ? c_.fl : 0); D.pos.set(o[0], .98 + this.base, o[1]); D.color.copy(D.full).multiplyScalar(this.mode === 'parked' ? 0 : this.lights); this.handle.enabled = g.state === 'play' && !this.busy && !g.last; this.beam(); this.picture(dt); this.sound(dt);
   }
   /** What happens in the rotunda at the end needs the floor. Somebody puts the car back, in one of the moments when one is not looking or the light is out. */
   near(g) { const m = g.machinePos; return Math.hypot(this.x - m.x, this.z - m.z) < 15; }
-  tidy() { const g = this.game, p = g.player, dx = this.x - p.pos.x, dz = this.z - p.pos.z, l = Math.hypot(dx, dz) || 1; this.late = (this.late || 0) + 1 / 60; if ((dx * p.forward.x + dz * p.forward.z) / l > .2 && this.late < (g.state === 'sale' ? 9 : 2)) return; this.late = 0; this.x = HOME[0]; this.z = HOME[1]; this.yaw = HOME[2]; this.v = 0; this.place(); }
+  tidy(dt) { const g = this.game, p = g.player, dx = this.x - p.pos.x, dz = this.z - p.pos.z, l = Math.hypot(dx, dz) || 1; this.late = (this.late || 0) + dt; if ((dx * p.forward.x + dz * p.forward.z) / l > .2 && this.late < (g.state === 'sale' ? 9 : 2)) return; this.late = 0; this.x = HOME[0]; this.z = HOME[1]; this.yaw = HOME[2]; this.v = 0; this.place(); }
   beam() { const u = this.game.shared, k = this.lights * (this.glow > 0 ? clamp(this.glow / .6) : 1); if (!u.uBeam) return; if (k <= 0) { u.uBeam.value.w = 0; return; } const o = this.point(0, 1.80), f = this.v3.set(Math.sin(this.yaw), -.030 - (this.pitch.x - this.tilt) * .8, Math.cos(this.yaw)).normalize(); u.uBeam.value.set(o[0], .66 + this.heave.x + this.base, o[1], 1 / 46); u.uBeamDir.value.copy(f); u.uBeamCol.value.set(118, 97, 66).multiplyScalar(k); }
   picture(dt, now = false) {
     const V = this.view; if (!V) return; const g = this.game, here = !!g.world.cellAt(this.x, this.z), home = !!g.world.cellAt(this.at.x, this.at.z), o = V.object; o.visible = here; V.stand.visible = home; if (home && (now || this.stoodAt !== this.at.x + this.at.z * 7)) { this.stoodAt = this.at.x + this.at.z * 7; V.stand.position.copy(this.at); now = true; V.stand.rotation.y = HOME[2]; V.stand.updateMatrixWorld(true); } if (!here) return;

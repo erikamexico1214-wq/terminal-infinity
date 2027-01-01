@@ -26,7 +26,7 @@ Maps are at the yellow stands, and check-in machines print them. The first one h
 about can be used: telephones, newspapers, luggage, gate computers, headphones. Some of it tells you where the others are, and what you have been
 told is marked on your map. Nobody tells you everything at once: when you have been to one of the marked rooms there is news again.
 
-There is a car. It stands on a round platform two halls beyond the rotunda, as the first prize of a raffle, and it is on your map. Walk up to the driver's door and get in:
+There is a car. It stands on a round platform two halls beyond the rotunda, as the first prize of a raffle, and it is on your map. Walk up to a door and get in:
 
 |                    | Keyboard and mouse   | Touch                    | Gamepad              |
 | ------------------ | -------------------- | ------------------------ | -------------------- |

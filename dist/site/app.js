@@ -462,8 +462,8 @@ function lerp(x, y, t) {
 function damp(x, y, lambda, dt) {
   return lerp(x, y, 1 - Math.exp(-lambda * dt));
 }
-function pingpong(x, length = 1) {
-  return length - Math.abs(euclideanModulo(x, length * 2) - length);
+function pingpong(x, length2 = 1) {
+  return length2 - Math.abs(euclideanModulo(x, length2 * 2) - length2);
 }
 function smoothstep(x, min3, max3) {
   if (x <= min3) return 0;
@@ -2097,11 +2097,11 @@ function WebGLCubeUVMaps(renderer) {
   }
   function isCubeTextureComplete(image) {
     let count = 0;
-    const length = 6;
-    for (let i = 0; i < length; i++) {
+    const length2 = 6;
+    for (let i = 0; i < length2; i++) {
       if (image[i] !== void 0) count++;
     }
-    return count === length;
+    return count === length2;
   }
   function onTextureDispose(event) {
     const texture = event.target;
@@ -8899,8 +8899,8 @@ var init_three_module = __esm({
         return this;
       }
       clampLength(min3, max3) {
-        const length = this.length();
-        return this.divideScalar(length || 1).multiplyScalar(Math.max(min3, Math.min(max3, length)));
+        const length2 = this.length();
+        return this.divideScalar(length2 || 1).multiplyScalar(Math.max(min3, Math.min(max3, length2)));
       }
       floor() {
         this.x = Math.floor(this.x);
@@ -8965,8 +8965,8 @@ var init_three_module = __esm({
       manhattanDistanceTo(v4) {
         return Math.abs(this.x - v4.x) + Math.abs(this.y - v4.y);
       }
-      setLength(length) {
-        return this.normalize().multiplyScalar(length);
+      setLength(length2) {
+        return this.normalize().multiplyScalar(length2);
       }
       lerp(v4, alpha) {
         this.x += (v4.x - this.x) * alpha;
@@ -10004,8 +10004,8 @@ var init_three_module = __esm({
         return this;
       }
       clampLength(min3, max3) {
-        const length = this.length();
-        return this.divideScalar(length || 1).multiplyScalar(Math.max(min3, Math.min(max3, length)));
+        const length2 = this.length();
+        return this.divideScalar(length2 || 1).multiplyScalar(Math.max(min3, Math.min(max3, length2)));
       }
       floor() {
         this.x = Math.floor(this.x);
@@ -10057,8 +10057,8 @@ var init_three_module = __esm({
       normalize() {
         return this.divideScalar(this.length() || 1);
       }
-      setLength(length) {
-        return this.normalize().multiplyScalar(length);
+      setLength(length2) {
+        return this.normalize().multiplyScalar(length2);
       }
       lerp(v4, alpha) {
         this.x += (v4.x - this.x) * alpha;
@@ -10865,8 +10865,8 @@ var init_three_module = __esm({
         return this;
       }
       clampLength(min3, max3) {
-        const length = this.length();
-        return this.divideScalar(length || 1).multiplyScalar(Math.max(min3, Math.min(max3, length)));
+        const length2 = this.length();
+        return this.divideScalar(length2 || 1).multiplyScalar(Math.max(min3, Math.min(max3, length2)));
       }
       floor() {
         this.x = Math.floor(this.x);
@@ -10914,8 +10914,8 @@ var init_three_module = __esm({
       normalize() {
         return this.divideScalar(this.length() || 1);
       }
-      setLength(length) {
-        return this.normalize().multiplyScalar(length);
+      setLength(length2) {
+        return this.normalize().multiplyScalar(length2);
       }
       lerp(v4, alpha) {
         this.x += (v4.x - this.x) * alpha;
@@ -11442,9 +11442,9 @@ var init_three_module = __esm({
         _v1$6.subVectors(point, this.center);
         const lengthSq = _v1$6.lengthSq();
         if (lengthSq > this.radius * this.radius) {
-          const length = Math.sqrt(lengthSq);
-          const delta = (length - this.radius) * 0.5;
-          this.center.addScaledVector(_v1$6, delta / length);
+          const length2 = Math.sqrt(lengthSq);
+          const delta = (length2 - this.radius) * 0.5;
+          this.center.addScaledVector(_v1$6, delta / length2);
           this.radius += delta;
         }
         return this;
@@ -12375,19 +12375,19 @@ var init_three_module = __esm({
         scale2.z = sz;
         return this;
       }
-      makePerspective(left, right, top, bottom, near, far2, coordinateSystem = WebGLCoordinateSystem) {
+      makePerspective(left, right, top, bottom, near3, far2, coordinateSystem = WebGLCoordinateSystem) {
         const te = this.elements;
-        const x = 2 * near / (right - left);
-        const y = 2 * near / (top - bottom);
+        const x = 2 * near3 / (right - left);
+        const y = 2 * near3 / (top - bottom);
         const a = (right + left) / (right - left);
         const b = (top + bottom) / (top - bottom);
         let c, d;
         if (coordinateSystem === WebGLCoordinateSystem) {
-          c = -(far2 + near) / (far2 - near);
-          d = -2 * far2 * near / (far2 - near);
+          c = -(far2 + near3) / (far2 - near3);
+          d = -2 * far2 * near3 / (far2 - near3);
         } else if (coordinateSystem === WebGPUCoordinateSystem) {
-          c = -far2 / (far2 - near);
-          d = -far2 * near / (far2 - near);
+          c = -far2 / (far2 - near3);
+          d = -far2 * near3 / (far2 - near3);
         } else {
           throw new Error("THREE.Matrix4.makePerspective(): Invalid coordinate system: " + coordinateSystem);
         }
@@ -12409,19 +12409,19 @@ var init_three_module = __esm({
         te[15] = 0;
         return this;
       }
-      makeOrthographic(left, right, top, bottom, near, far2, coordinateSystem = WebGLCoordinateSystem) {
+      makeOrthographic(left, right, top, bottom, near3, far2, coordinateSystem = WebGLCoordinateSystem) {
         const te = this.elements;
         const w = 1 / (right - left);
         const h = 1 / (top - bottom);
-        const p = 1 / (far2 - near);
+        const p = 1 / (far2 - near3);
         const x = (right + left) * w;
         const y = (top + bottom) * h;
         let z, zInv;
         if (coordinateSystem === WebGLCoordinateSystem) {
-          z = (far2 + near) * p;
+          z = (far2 + near3) * p;
           zInv = -2 * p;
         } else if (coordinateSystem === WebGPUCoordinateSystem) {
-          z = near * p;
+          z = near3 * p;
           zInv = -1 * p;
         } else {
           throw new Error("THREE.Matrix4.makeOrthographic(): Invalid coordinate system: " + coordinateSystem);
@@ -15616,13 +15616,13 @@ var init_three_module = __esm({
     _minTarget = /* @__PURE__ */ new Vector2();
     _maxTarget = /* @__PURE__ */ new Vector2();
     PerspectiveCamera = class extends Camera {
-      constructor(fov2 = 50, aspect2 = 1, near = 0.1, far2 = 2e3) {
+      constructor(fov2 = 50, aspect2 = 1, near3 = 0.1, far2 = 2e3) {
         super();
         this.isPerspectiveCamera = true;
         this.type = "PerspectiveCamera";
         this.fov = fov2;
         this.zoom = 1;
-        this.near = near;
+        this.near = near3;
         this.far = far2;
         this.focus = 10;
         this.aspect = aspect2;
@@ -15757,8 +15757,8 @@ var init_three_module = __esm({
         this.updateProjectionMatrix();
       }
       updateProjectionMatrix() {
-        const near = this.near;
-        let top = near * Math.tan(DEG2RAD * 0.5 * this.fov) / this.zoom;
+        const near3 = this.near;
+        let top = near3 * Math.tan(DEG2RAD * 0.5 * this.fov) / this.zoom;
         let height = 2 * top;
         let width = this.aspect * height;
         let left = -0.5 * width;
@@ -15771,8 +15771,8 @@ var init_three_module = __esm({
           height *= view.height / fullHeight;
         }
         const skew = this.filmOffset;
-        if (skew !== 0) left += near * skew / this.getFilmWidth();
-        this.projectionMatrix.makePerspective(left, left + width, top, top - height, near, this.far, this.coordinateSystem);
+        if (skew !== 0) left += near3 * skew / this.getFilmWidth();
+        this.projectionMatrix.makePerspective(left, left + width, top, top - height, near3, this.far, this.coordinateSystem);
         this.projectionMatrixInverse.copy(this.projectionMatrix).invert();
       }
       toJSON(meta) {
@@ -15792,28 +15792,28 @@ var init_three_module = __esm({
     fov = -90;
     aspect = 1;
     CubeCamera = class extends Object3D {
-      constructor(near, far2, renderTarget) {
+      constructor(near3, far2, renderTarget) {
         super();
         this.type = "CubeCamera";
         this.renderTarget = renderTarget;
         this.coordinateSystem = null;
         this.activeMipmapLevel = 0;
-        const cameraPX = new PerspectiveCamera(fov, aspect, near, far2);
+        const cameraPX = new PerspectiveCamera(fov, aspect, near3, far2);
         cameraPX.layers = this.layers;
         this.add(cameraPX);
-        const cameraNX = new PerspectiveCamera(fov, aspect, near, far2);
+        const cameraNX = new PerspectiveCamera(fov, aspect, near3, far2);
         cameraNX.layers = this.layers;
         this.add(cameraNX);
-        const cameraPY = new PerspectiveCamera(fov, aspect, near, far2);
+        const cameraPY = new PerspectiveCamera(fov, aspect, near3, far2);
         cameraPY.layers = this.layers;
         this.add(cameraPY);
-        const cameraNY = new PerspectiveCamera(fov, aspect, near, far2);
+        const cameraNY = new PerspectiveCamera(fov, aspect, near3, far2);
         cameraNY.layers = this.layers;
         this.add(cameraNY);
-        const cameraPZ = new PerspectiveCamera(fov, aspect, near, far2);
+        const cameraPZ = new PerspectiveCamera(fov, aspect, near3, far2);
         cameraPZ.layers = this.layers;
         this.add(cameraPZ);
-        const cameraNZ = new PerspectiveCamera(fov, aspect, near, far2);
+        const cameraNZ = new PerspectiveCamera(fov, aspect, near3, far2);
         cameraNZ.layers = this.layers;
         this.add(cameraNZ);
       }
@@ -16981,7 +16981,7 @@ var init_three_module = __esm({
     _e1$1 = /* @__PURE__ */ new Euler();
     _m1$1 = /* @__PURE__ */ new Matrix4();
     OrthographicCamera = class extends Camera {
-      constructor(left = -1, right = 1, top = 1, bottom = -1, near = 0.1, far2 = 2e3) {
+      constructor(left = -1, right = 1, top = 1, bottom = -1, near3 = 0.1, far2 = 2e3) {
         super();
         this.isOrthographicCamera = true;
         this.type = "OrthographicCamera";
@@ -16991,7 +16991,7 @@ var init_three_module = __esm({
         this.right = right;
         this.top = top;
         this.bottom = bottom;
-        this.near = near;
+        this.near = near3;
         this.far = far2;
         this.updateProjectionMatrix();
       }
@@ -17111,7 +17111,7 @@ var init_three_module = __esm({
        * and far planes ensure the scene is rendered in its entirety (the cubeCamera
        * is placed at the origin).
        */
-      fromScene(scene, sigma = 0, near = 0.1, far2 = 100) {
+      fromScene(scene, sigma = 0, near3 = 0.1, far2 = 100) {
         _oldTarget = this._renderer.getRenderTarget();
         _oldActiveCubeFace = this._renderer.getActiveCubeFace();
         _oldActiveMipmapLevel = this._renderer.getActiveMipmapLevel();
@@ -17120,7 +17120,7 @@ var init_three_module = __esm({
         this._setSize(256);
         const cubeUVRenderTarget = this._allocateTargets();
         cubeUVRenderTarget.depthBuffer = true;
-        this._sceneToCubeUV(scene, near, far2, cubeUVRenderTarget);
+        this._sceneToCubeUV(scene, near3, far2, cubeUVRenderTarget);
         if (sigma > 0) {
           this._blur(cubeUVRenderTarget, 0, 0, sigma);
         }
@@ -17239,10 +17239,10 @@ var init_three_module = __esm({
         const tmpMesh = new Mesh(this._lodPlanes[0], material);
         this._renderer.compile(tmpMesh, _flatCamera);
       }
-      _sceneToCubeUV(scene, near, far2, cubeUVRenderTarget) {
+      _sceneToCubeUV(scene, near3, far2, cubeUVRenderTarget) {
         const fov2 = 90;
         const aspect2 = 1;
-        const cubeCamera = new PerspectiveCamera(fov2, aspect2, near, far2);
+        const cubeCamera = new PerspectiveCamera(fov2, aspect2, near3, far2);
         const upSign = [1, -1, 1, 1, 1, 1];
         const forwardSign = [1, 1, 1, -1, -1, -1];
         const renderer = this._renderer;
@@ -18195,14 +18195,14 @@ void main() {
           const ipd = cameraLPos.distanceTo(cameraRPos);
           const projL = cameraL2.projectionMatrix.elements;
           const projR = cameraR2.projectionMatrix.elements;
-          const near = projL[14] / (projL[10] - 1);
+          const near3 = projL[14] / (projL[10] - 1);
           const far2 = projL[14] / (projL[10] + 1);
           const topFov = (projL[9] + 1) / projL[5];
           const bottomFov = (projL[9] - 1) / projL[5];
           const leftFov = (projL[8] - 1) / projL[0];
           const rightFov = (projR[8] + 1) / projR[0];
-          const left = near * leftFov;
-          const right = near * rightFov;
+          const left = near3 * leftFov;
+          const right = near3 * rightFov;
           const zOffset = ipd / (-leftFov + rightFov);
           const xOffset = zOffset * -leftFov;
           cameraL2.matrixWorld.decompose(camera.position, camera.quaternion, camera.scale);
@@ -18214,7 +18214,7 @@ void main() {
             camera.projectionMatrix.copy(cameraL2.projectionMatrix);
             camera.projectionMatrixInverse.copy(cameraL2.projectionMatrixInverse);
           } else {
-            const near22 = near + zOffset;
+            const near22 = near3 + zOffset;
             const far22 = far2 + zOffset;
             const left2 = left - xOffset;
             const right2 = right + (ipd - xOffset);
@@ -19891,11 +19891,11 @@ void main() {
       }
     };
     Fog = class _Fog {
-      constructor(color, near = 1, far2 = 1e3) {
+      constructor(color, near3 = 1, far2 = 1e3) {
         this.isFog = true;
         this.name = "";
         this.color = new Color(color);
-        this.near = near;
+        this.near = near3;
         this.far = far2;
       }
       clone() {
@@ -23056,15 +23056,15 @@ void main() {
       }
     };
     CapsuleGeometry = class _CapsuleGeometry extends LatheGeometry {
-      constructor(radius = 1, length = 1, capSegments = 4, radialSegments = 8) {
+      constructor(radius = 1, length2 = 1, capSegments = 4, radialSegments = 8) {
         const path = new Path();
-        path.absarc(0, -length / 2, radius, Math.PI * 1.5, 0);
-        path.absarc(0, length / 2, radius, 0, Math.PI * 0.5);
+        path.absarc(0, -length2 / 2, radius, Math.PI * 1.5, 0);
+        path.absarc(0, length2 / 2, radius, 0, Math.PI * 0.5);
         super(path.getPoints(capSegments), radialSegments);
         this.type = "CapsuleGeometry";
         this.parameters = {
           radius,
-          length,
+          length: length2,
           capSegments,
           radialSegments
         };
@@ -30336,9 +30336,9 @@ void main() {
     };
     _matrix = /* @__PURE__ */ new Matrix4();
     Raycaster = class {
-      constructor(origin, direction, near = 0, far2 = Infinity) {
+      constructor(origin, direction, near3 = 0, far2 = Infinity) {
         this.ray = new Ray(origin, direction);
-        this.near = near;
+        this.near = near3;
         this.far = far2;
         this.camera = null;
         this.layers = new Layers();
@@ -31288,7 +31288,7 @@ void main() {
     _axis = /* @__PURE__ */ new Vector3();
     ArrowHelper = class extends Object3D {
       // dir is assumed to be normalized
-      constructor(dir = new Vector3(0, 0, 1), origin = new Vector3(0, 0, 0), length = 1, color = 16776960, headLength = length * 0.2, headWidth = headLength * 0.2) {
+      constructor(dir = new Vector3(0, 0, 1), origin = new Vector3(0, 0, 0), length2 = 1, color = 16776960, headLength = length2 * 0.2, headWidth = headLength * 0.2) {
         super();
         this.type = "ArrowHelper";
         if (_lineGeometry === void 0) {
@@ -31305,7 +31305,7 @@ void main() {
         this.cone.matrixAutoUpdate = false;
         this.add(this.cone);
         this.setDirection(dir);
-        this.setLength(length, headLength, headWidth);
+        this.setLength(length2, headLength, headWidth);
       }
       setDirection(dir) {
         if (dir.y > 0.99999) {
@@ -31318,11 +31318,11 @@ void main() {
           this.quaternion.setFromAxisAngle(_axis, radians);
         }
       }
-      setLength(length, headLength = length * 0.2, headWidth = headLength * 0.2) {
-        this.line.scale.set(1, Math.max(1e-4, length - headLength), 1);
+      setLength(length2, headLength = length2 * 0.2, headWidth = headLength * 0.2) {
+        this.line.scale.set(1, Math.max(1e-4, length2 - headLength), 1);
         this.line.updateMatrix();
         this.cone.scale.set(headWidth, headLength, headWidth);
-        this.cone.position.y = length;
+        this.cone.position.y = length2;
         this.cone.updateMatrix();
       }
       setColor(color) {
@@ -31609,10 +31609,24 @@ void main() {
 });
 
 // src/render/lighting.glsl.js
-var LIGHTING_GLSL, NUM_POINT_LIGHTS;
+var BEAM_GLSL, LIGHTING_GLSL, NUM_POINT_LIGHTS;
 var init_lighting_glsl = __esm({
   "src/render/lighting.glsl.js"() {
-    LIGHTING_GLSL = /* glsl */
+    BEAM_GLSL = /* glsl */
+    `
+uniform vec4 uBeam;            // xyz: middle between the lamps, w: 1/range (0 = off)
+uniform vec3 uBeamDir;         // where they point
+uniform vec3 uBeamCol;
+/** What arrives at p from the lamp on one side (s = -1, 1), and from where. */
+vec3 beamFrom(vec3 p, float s, out vec3 d) {
+  vec3 side = normalize(vec3(-uBeamDir.z, 0., uBeamDir.x)), up = cross(side, uBeamDir); d = uBeam.xyz + side * s * .53 - p; float f = -dot(d, uBeamDir); if (f <= .02) return vec3(0.);
+  float x = -dot(d, side) / f, y = -dot(d, up) / f, r2 = dot(d, d), q = r2 * uBeam.w * uBeam.w, win = max(0., 1. - q * q);
+  float fan = .42 * exp(-x * x * 1.9) + exp(-x * x * 26.), low = smoothstep(.045, -.012, y) * (exp(min(y, 0.) * 4.2) * .9 + .1) + .035 * exp(-abs(y) * 2.6);
+  return uBeamCol * fan * low * win * win / (r2 + 7.);
+}
+vec3 beamAir(vec3 p) { if (uBeam.w <= 0.) return vec3(0.); vec3 d; return beamFrom(p, -1., d) + beamFrom(p, 1., d); }
+`;
+    LIGHTING_GLSL = BEAM_GLSL + /* glsl */
     `
 #define NUM_PT 3
 uniform vec3 uAmb[6];          // baked irradiance arriving from +X,-X,+Y,-Y,+Z,-Z (ambient cube)
@@ -31632,6 +31646,7 @@ vec3 pointDiffuse(vec3 p, vec3 n, float wrap) {
     float ndl = max(0., (dot(n, d) * inversesqrt(r2 + 1e-4) + wrap) / (1. + wrap));
     sum += uPtCol[i] * (ndl * win * win / (r2 + .06));
   }
+  if (uBeam.w > 0.) for (int k = -1; k < 2; k += 2) { vec3 d, c = beamFrom(p, float(k), d); d.y += .85; sum += c * max(0., (dot(n, d) * inversesqrt(dot(d, d) + 1e-4) + wrap) / (1. + wrap)); }          // (a little from above, or a floor would hardly get any of it)
   return sum;
 }
 // GGX lobe from the moving lights.
@@ -31881,6 +31896,7 @@ var FS_VERT, NOISE_GLSL, DEPTH_GLSL, HAZE_FRAG, TAA_FRAG, BLOOM_DOWN, BLOOM_UP, 
 var init_passes_glsl = __esm({
   "src/render/passes.glsl.js"() {
     init_surface();
+    init_lighting_glsl();
     FS_VERT = /* glsl */
     `out vec2 vUv; void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }`;
     NOISE_GLSL = /* glsl */
@@ -31900,7 +31916,7 @@ precision highp float; precision highp int;
 in vec2 vUv; layout(location = 0) out vec4 outColor;
 uniform sampler2D tColor; uniform float uFrame; uniform float uFogDensity; uniform float uTime; uniform int uSteps;
 uniform vec4 uPt[3]; uniform vec3 uPtCol[3]; uniform float uGlow;
-${DEPTH_GLSL}${CELL_GLSL}${NOISE_GLSL}
+${DEPTH_GLSL}${CELL_GLSL}${NOISE_GLSL}${BEAM_GLSL}
 vec3 airLight(vec3 p, out float inside) {
   float iz = floor(p.z / ${CELL.toFixed(1)} + .5), row = floor(iz / 4. + .25) * 4., dz = p.z - row * ${CELL.toFixed(1)}, fx, k;
   inside = step(abs(dz), 12.);
@@ -31920,7 +31936,7 @@ void main() {
   for (int i = 0; i < uSteps; i++) {
     float s = (float(i) + j) / float(uSteps), t = tmax * s * s * .35 + tmax * s * .65; vec3 p = uCam + rd * t; float inside; vec3 L = airLight(p, inside);
     float drift = .82 + .18 * sin(p.x * .21 + uTime * .07 + sin(p.z * .33 - uTime * .05) * 1.7), dens = uFogDensity * inside * max(1.25 - .16 * p.y, 0.) * drift, seg = t - prev; prev = t;
-    dens *= 1. + 9. * smoothstep(95., 175., t); float a = exp(-dens * seg); scat += trans * (1. - a) * L; trans *= a;
+    dens *= 1. + 9. * smoothstep(95., 175., t); float a = exp(-dens * seg); scat += trans * (1. - a) * (L + beamAir(p) * .42); trans *= a;
   }
   // light scattered around crystals, the machine and the portal: closed-form integral of 1/r^2 along the ray
   vec3 glow = vec3(0.);
@@ -32085,6 +32101,9 @@ function createShared() {
     uHaze: v4(V3()),
     uPt: v4([V4(), V4(), V4()]),
     uPtCol: v4([V3(), V3(), V3()]),
+    uBeam: v4(V4()),
+    uBeamDir: v4(V3().set(0, 0, 1)),
+    uBeamCol: v4(V3()),
     tMirror: v4(null),
     uMirrorVP: v4(new Matrix4()),
     uMirrorSize: v4(new Vector2(1, 1)),
@@ -32168,7 +32187,7 @@ var init_pipeline = __esm({
         this.glassCam.matrixAutoUpdate = false;
         this.look = { exposure: 1, bloom: 0.075, grain: 0.8, vignette: 0.42, aberration: 14e-4, strain: 0, tint: new Vector3(1, 1, 1), flash: 0, fade: new Vector4(0, 0, 0, 0), warp: 0, sharp: 0.55, auto: 1, glow: 0.012 };
         const u = (v4) => ({ value: v4 }), depth = () => ({ tDepth: u(null), uInvRel: u(this.invRel), uCam: u(this.camPos) });
-        this.mHaze = this.mat(HAZE_FRAG, { ...depth(), tColor: u(null), tCells: shared.tCells, uFrame: u(0), uFogDensity: shared.uFogDensity, uTime: shared.uTime, uSteps: u(10), uPt: shared.uPt, uPtCol: shared.uPtCol, uGlow: u(0.01) });
+        this.mHaze = this.mat(HAZE_FRAG, { ...depth(), tColor: u(null), tCells: shared.tCells, uFrame: u(0), uFogDensity: shared.uFogDensity, uTime: shared.uTime, uSteps: u(10), uPt: shared.uPt, uPtCol: shared.uPtCol, uBeam: shared.uBeam, uBeamDir: shared.uBeamDir, uBeamCol: shared.uBeamCol, uGlow: u(0.01) });
         this.mTaa = this.mat(TAA_FRAG, { ...depth(), tCur: u(null), tHist: u(null), uCurSize: u(new Vector2()), uOutSize: u(this.size), uJitter: u(this.jitter), uPrevRel: u(this.prevRel), uReset: u(1), uBlend: u(0.085) });
         this.mDown = this.mat(BLOOM_DOWN, { tSrc: u(null), uTexel: u(new Vector2()), uFirst: u(1) });
         this.mUp = this.mat(BLOOM_UP, { tSrc: u(null), tAdd: u(null), uTexel: u(new Vector2()), uMix: u(0.5) });
@@ -32956,8 +32975,8 @@ var init_library = __esm({
       }
       /** Fill w[8]/idx[8] with the trilinear footprint of a point in module space. */
       locate(x, y, z, w, idx) {
-        const { nx, nz, ny, ys, hx, hz } = this;
-        let fx = (x + hx) / (2 * hx) * (nx - 1), fz = (z + hz) / (2 * hz) * (nz - 1);
+        const { nx, nz, ny, ys, hx, hz: hz2 } = this;
+        let fx = (x + hx) / (2 * hx) * (nx - 1), fz = (z + hz2) / (2 * hz2) * (nz - 1);
         fx = Math.min(Math.max(fx, 0), nx - 1.0001);
         fz = Math.min(Math.max(fz, 0), nz - 1.0001);
         let j = 0;
@@ -33147,8 +33166,8 @@ var init_library = __esm({
           q.computeBoundingSphere();
         }
         const [bA, bB, bM] = bitmaps, [tA, tB, tM] = this.maps = [bA, bB, bM].map((b) => lib.refiner ? lib.refiner.run(imageTexture(b)) : imageTexture(b));
-        const hx = meta.half[0], hz = meta.half[1], through2 = this.extra.closed ? 0 : 18;
-        this.envU = { tEnvOwn: v4(null), tEnvAcc: v4(null), uBoxMin: v4(new Vector3(-hx - through2, 0, -hz)), uBoxMax: v4(new Vector3(hx + through2, meta.height, hz)), uEnvPos: v4(new Vector3(...this.extra.env_pos || [0, 1.7, 0])), uEnvMips: v4(EnvCapture.MIPS - 1) };
+        const hx = meta.half[0], hz2 = meta.half[1], through2 = this.extra.closed ? 0 : 18;
+        this.envU = { tEnvOwn: v4(null), tEnvAcc: v4(null), uBoxMin: v4(new Vector3(-hx - through2, 0, -hz2)), uBoxMax: v4(new Vector3(hx + through2, meta.height, hz2)), uEnvPos: v4(new Vector3(...this.extra.env_pos || [0, 1.7, 0])), uEnvMips: v4(EnvCapture.MIPS - 1) };
         this.lmU = { tLmA: v4(tA), tLmB: v4(tB), tLmM: v4(tM), uLmRange: v4(new Vector4(lm.own, lm.accent, lm.left, lm.right)), uLmRange2: v4(new Vector4(lm.flick, lm.special, lm.flash, 0)) };
         this.vlU = { uRangeV0: v4(new Vector4(own, acc, left, right)), uRangeV1: v4(new Vector4(flick, special2, flash, 0)) };
         const one = { uUvScale: v4(1) };
@@ -33494,11 +33513,11 @@ void main() {
         this.object.updateMatrixWorld(true);
         this.show(false);
       }
-      show(near) {
-        if (near === this.near) return;
-        this.near = near;
+      show(near3) {
+        if (near3 === this.near) return;
+        this.near = near3;
         this.parts.forEach((p, far2) => p.forEach((m) => {
-          m.visible = near !== !!far2;
+          m.visible = near3 !== !!far2;
         }));
       }
       /** calm: the leaves do not tremble, the limbs still breathe. */
@@ -33589,7 +33608,7 @@ function noise3(n = 256) {
     let s = 0;
     for (const v4 of f) s += v4 * v4;
     s = Math.sqrt(s / f.length);
-    for (let i = 0; i < f.length; i++) out[i * 4 + c] = Math.round(clamp19(0.5 + f[i] / s * 0.2) * 255);
+    for (let i = 0; i < f.length; i++) out[i * 4 + c] = Math.round(clamp21(0.5 + f[i] / s * 0.2) * 255);
   }
   const t = new DataTexture(out, n, n, RGBAFormat);
   t.wrapS = t.wrapT = RepeatWrapping;
@@ -33638,7 +33657,7 @@ function standIn() {
     m.dispose();
   } };
 }
-var CARD, clamp19, TIERS, RINGS3, COMMON3, HASH, PLANT, BLADE_VERT, BLADE_FRAG, TUFT_VERT, TUFT_FRAG, GROUND_VERT2, GROUND_FRAG2, SKY_VERT2, SKY_FRAG2, DEPTH, MIST_VERT, MIST_FRAG, MOTE_VERT, MOTE_FRAG, WISPS, WISP_VERT, WISP_FRAG, Field;
+var CARD, clamp21, TIERS, RINGS3, COMMON3, HASH, PLANT, BLADE_VERT, BLADE_FRAG, TUFT_VERT, TUFT_FRAG, GROUND_VERT2, GROUND_FRAG2, SKY_VERT2, SKY_FRAG2, DEPTH, MIST_VERT, MIST_FRAG, MOTE_VERT, MOTE_FRAG, WISPS, WISP_VERT, WISP_FRAG, Field;
 var init_field = __esm({
   "src/world/field.js"() {
     init_three_module();
@@ -33646,7 +33665,7 @@ var init_field = __esm({
     init_pipeline();
     init_rng();
     CARD = 0.62;
-    clamp19 = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+    clamp21 = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
     TIERS = { low: { amount: 0.36, reach: 0.74, wide: 1.5, motes: 24 }, medium: { amount: 0.7, reach: 0.88, wide: 1.16, motes: 44 }, high: { amount: 1, reach: 1, wide: 1, motes: 70 }, ultra: { amount: 1, reach: 1.3, wide: 1, motes: 90 } };
     RINGS3 = [
       { blade: true, cell: 1, n: 176, seg: 4, from: [-2, -1], to: [4.2, 7] },
@@ -34032,7 +34051,7 @@ void main() {
         const u = this.u;
         u.uTime.value = time2;
         if (player) u.uFeet.value.copy(player);
-        u.uLow.value = 1 - clamp19((eye - 0.25) / 0.85);
+        u.uLow.value = 1 - clamp21((eye - 0.25) / 0.85);
         this.wisps.visible = u.uLow.value > 0.05;
         if (this.kept) this.hush();
         this.plant.update({ time: time2, camera, calm });
@@ -35181,6 +35200,31 @@ var DRAW = {
     g.fill();
     disc(g, 24, 59, 5);
     disc(g, 76, 59, 5);
+  },
+  car(g, paper3) {
+    g.beginPath();
+    g.moveTo(2, 63);
+    g.bezierCurveTo(1, 53, 4, 46.5, 12, 45);
+    g.bezierCurveTo(18, 31, 25, 23, 38, 23);
+    g.lineTo(52, 23);
+    g.bezierCurveTo(62, 23, 67, 31, 73, 43);
+    g.bezierCurveTo(88, 44, 98, 47, 98, 60);
+    g.lineTo(98, 65);
+    g.arcTo(98, 71, 92, 71, 6);
+    g.lineTo(8, 71);
+    g.arcTo(2, 71, 2, 65, 6);
+    g.closePath();
+    g.fill();
+    const ink2 = g.fillStyle;
+    g.fillStyle = paper3;
+    for (const x of [24, 76]) disc(g, x, 70, 14.4);
+    poly(g, [20.5, 44, 27, 35, 33, 30.6, 42.5, 30.4, 42.5, 44]);
+    g.fill();
+    poly(g, [48, 30.4, 54, 30.6, 59, 34.8, 64.4, 44, 48, 44]);
+    g.fill();
+    disc(g, 89.6, 54.4, 3.9);
+    g.fillStyle = ink2;
+    for (const x of [24, 76]) disc(g, x, 70, 10.2);
   }
 };
 var PICTOGRAMS = Object.keys(DRAW);
@@ -35361,12 +35405,12 @@ function acrylic(g, W3, H3, r, colour, ghost) {
     fill2(g, "rgba(255,244,190,.35)", x + 1.5, 0, 2.5, H3);
   }
 }
-function assetSticker(g, W3, H3, tag2, colour = "rgba(40,28,4,.62)") {
-  if (tag2) text(g, tag2, W3 - 16, H3 - 14, Math.min(17, H3 * 0.05), { weight: 500, align: "right", color: colour });
+function assetSticker(g, W3, H3, tag3, colour = "rgba(40,28,4,.62)") {
+  if (tag3) text(g, tag3, W3 - 16, H3 - 14, Math.min(17, H3 * 0.05), { weight: 500, align: "right", color: colour });
 }
 var metres = (d) => d >= 995 ? `${(d / 1e3).toFixed(1)} km` : `${Math.max(1, Math.round(d))} m`;
 var side = (dir) => /left/.test(dir) ? "l" : /right/.test(dir) ? "r" : "c";
-function way(g, { W: W3, H: H3, items, home, tag: tag2, ghost, seed }) {
+function way(g, { W: W3, H: H3, items, home, tag: tag3, ghost, seed }) {
   const r = rng(seed);
   acrylic(g, W3, H3, r, YELLOW, ghost);
   let x0 = 0, x1 = W3;
@@ -35430,7 +35474,7 @@ function way(g, { W: W3, H: H3, items, home, tag: tag2, ghost, seed }) {
     run3(groups.c, wl || wr ? lo + Math.max(0, hi - lo - wc) / 2 : 0, false);
   }
   g.restore();
-  assetSticker(g, W3, H3, tag2);
+  assetSticker(g, W3, H3, tag3);
 }
 function numeral(g, label2, x, y, w, cap, align, ink2, paper3) {
   const str = label2.text, natural = label2.art ? 0 : measure(g, str, cap / CAP, { track: -0.02 }) * 0.88;
@@ -35517,7 +35561,7 @@ function numeral(g, label2, x, y, w, cap, align, ink2, paper3) {
       text(g, str, ox, y, size, o);
   }
 }
-function gate(g, { W: W3, H: H3, label: label2, tag: tag2, seed, home }) {
+function gate(g, { W: W3, H: H3, label: label2, tag: tag3, seed, home }) {
   const r = rng(seed);
   acrylic(g, W3, H3, r, YELLOW, "");
   const upright2 = W3 / H3 < 1.35, pad = Math.min(W3, H3) * 0.1, sub = label2.sub;
@@ -35545,7 +35589,7 @@ function gate(g, { W: W3, H: H3, label: label2, tag: tag2, seed, home }) {
     numeral(g, label2, x, y, w, cap, "left", INK, YELLOW);
     if (sub) text(g, sub, x + H3 * 0.01, H3 * 0.875, H3 * 0.105, { color: INK, max: w });
   }
-  assetSticker(g, W3, H3, tag2);
+  assetSticker(g, W3, H3, tag3);
 }
 var GREEN = "#009a4e";
 var LIT = "#f4fff6";
@@ -35713,7 +35757,7 @@ var LOOK = {
   log: { bg: "#eceee6", ink: "#1a1d1e", sub: "#2c3438", tab: "#50636e", tabInk: "#f0f4f2" },
   slate: { bg: "#1b2126", ink: "#e8ecec", sub: "#aeb9be", tab: "#1b2126", tabInk: "#e8ecec" }
 };
-function notice(g, { W: W3, H: H3, look, icon: icon2, title, body: body2, tag: tag2 }) {
+function notice(g, { W: W3, H: H3, look, icon: icon2, title, body: body2, tag: tag3 }) {
   if (look === "map") return mapStand(g, { W: W3, H: H3, title, body: body2 });
   const c = LOOK[look] || LOOK.plain, m = Math.min(W3, H3) * 0.085, tall = H3 / W3 > 1.05, u = Math.min(W3 / 420, H3 / (tall ? 594 : 300));
   fill2(g, c.bg, 0, 0, W3, H3);
@@ -35735,9 +35779,9 @@ function notice(g, { W: W3, H: H3, look, icon: icon2, title, body: body2, tag: t
     plate(g, c.tab, m, m, band, band, 8 * u);
     pictogram(g, icon2, m + band * 0.17, m + band * 0.17, band * 0.66, c.tabInk, c.tab);
     y = m + 31 * u;
-    return noticeWide(g, { W: W3, H: H3, look, title, body: body2, tag: tag2, c, m, u, x: m + band + 26 * u, y });
+    return noticeWide(g, { W: W3, H: H3, look, title, body: body2, tag: tag3, c, m, u, x: m + band + 26 * u, y });
   }
-  if (look === "log") return logTable(g, { x: m, y: y - 6 * u, w: inner, u, body: body2, c, H: H3, m, W: W3, tag: tag2 });
+  if (look === "log") return logTable(g, { x: m, y: y - 6 * u, w: inner, u, body: body2, c, H: H3, m, W: W3, tag: tag3 });
   for (const p of body2) {
     for (const l of wrap(g, p, 27 * u, inner, { weight: 500 })) {
       text(g, l, m, y, 27 * u, { weight: 500, color: c.sub, max: inner });
@@ -35747,18 +35791,18 @@ function notice(g, { W: W3, H: H3, look, icon: icon2, title, body: body2, tag: t
   }
   fill2(g, c.sub, m, H3 - m - 26 * u, 46 * u, 2.4 * u);
   text(g, "Terminal ∞ Operations", m, H3 - m * 0.78, 13.5 * u, { weight: 500, color: c.sub });
-  text(g, tag2, W3 - m, H3 - m * 0.78, 11.5 * u, { weight: 500, align: "right", color: c.sub });
+  text(g, tag3, W3 - m, H3 - m * 0.78, 11.5 * u, { weight: 500, align: "right", color: c.sub });
 }
-function noticeWide(g, { W: W3, H: H3, look, title, body: body2, tag: tag2, c, m, u, x, y }) {
+function noticeWide(g, { W: W3, H: H3, look, title, body: body2, tag: tag3, c, m, u, x, y }) {
   const w = W3 - x - m;
   text(g, title, x, y, 37 * u, { color: c.ink, max: w });
   y += 42 * u;
-  if (look === "log") return logTable(g, { x, y: y - 14 * u, w, u: u * 0.86, body: body2, c, H: H3, m, W: W3, tag: tag2 });
+  if (look === "log") return logTable(g, { x, y: y - 14 * u, w, u: u * 0.86, body: body2, c, H: H3, m, W: W3, tag: tag3 });
   for (const p of body2) for (const l of wrap(g, p, 24 * u, w, { weight: 500 })) {
     text(g, l, x, y, 24 * u, { weight: 500, color: c.sub, max: w });
     y += 31 * u;
   }
-  text(g, tag2, W3 - m, H3 - m * 0.7, 11 * u, { weight: 500, align: "right", color: c.sub });
+  text(g, tag3, W3 - m, H3 - m * 0.7, 11 * u, { weight: 500, align: "right", color: c.sub });
 }
 function mapStand(g, { W: W3, H: H3, title, body: body2 }) {
   const u = Math.min(W3 / 300, H3 / 200), m = 22 * u;
@@ -35771,7 +35815,7 @@ function mapStand(g, { W: W3, H: H3, title, body: body2 }) {
   arrow(g, "ahead", -27 * u, -27 * u, 54 * u, YELLOW);
   g.restore();
 }
-function logTable(g, { x, y, w, u, body: body2, c, H: H3, m, W: W3, tag: tag2 }) {
+function logTable(g, { x, y, w, u, body: body2, c, H: H3, m, W: W3, tag: tag3 }) {
   const rh = 45 * u;
   body2.forEach((row, k) => {
     const [a, b] = row.split("|"), base = y + rh * (k + 0.68);
@@ -35780,7 +35824,7 @@ function logTable(g, { x, y, w, u, body: body2, c, H: H3, m, W: W3, tag: tag2 })
     if (a[0] === "0") script(g, b, x + w * 0.58, base, 34 * u);
     else text(g, b, x + w, base, 27 * u, { align: "right", color: c.ink });
   });
-  text(g, tag2, W3 - m, H3 - m * 0.78, 11.5 * u, { weight: 500, align: "right", color: c.sub });
+  text(g, tag3, W3 - m, H3 - m * 0.78, 11.5 * u, { weight: 500, align: "right", color: c.sub });
 }
 function script(g, word2, x, y, s) {
   g.save();
@@ -35894,6 +35938,11 @@ var ICONS = {
   ticket: '<path fill-rule="evenodd" d="M2 6h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4zM15 8.2v1.6h1.5V8.2zm0 3v1.6h1.5v-1.6zm0 3v1.6h1.5v-1.6z"/>',
   map: '<path fill-rule="evenodd" d="M2.6 5.6 8.9 3.2l6.2 2.4 6.3-2.4v15.2l-6.3 2.4-6.2-2.4-6.3 2.4zM8.1 5.7 4.4 7.1v11.1l3.7-1.4zM9.9 5.7v11.1l4.2 1.6V7.3zM15.9 7.3v11.1l3.7-1.4V5.9z"/>',
   mouse: line2("M12 2.4a5.6 5.6 0 0 1 5.6 5.6v8a5.6 5.6 0 0 1-11.2 0V8A5.6 5.6 0 0 1 12 2.4Z", 1.7) + line2("M12 5.8v4", 2),
+  // behind the wheel: a bulb horn, the hand brake as every dashboard has it, a door that stands open, and a stick that goes both ways
+  horn: '<circle cx="5.4" cy="15.7" r="4.1"/><path d="M8.7 11.6 11.3 10.4C14.9 8.8 16.3 6 16.6 2.4L18.6 1.5 23.6 13.1 21.6 14C18.8 11.8 15.9 11.3 12.9 13.1L10.3 14.8Z"/>',
+  handbrake: '<circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.9"/>' + line2("M4.9 4.6a10.3 10.3 0 0 0 0 14.8M19.1 4.6a10.3 10.3 0 0 1 0 14.8", 1.9) + '<path fill-rule="evenodd" d="M9.9 8.2h2.7a2.5 2.5 0 0 1 0 5h-.8v2.7H9.9zm1.9 1.6v1.8h.7a.9.9 0 0 0 0-1.8z"/>',
+  getout: '<path fill-rule="evenodd" d="M5.4 1.8h4.2a3.6 3.6 0 0 1 3.6 3.6v13.2a3.6 3.6 0 0 1-3.6 3.6H5.4a3.6 3.6 0 0 1-3.6-3.6V5.4a3.6 3.6 0 0 1 3.6-3.6zM4 7.2 4.7 10h5.6L11 7.2Q7.5 5.9 4 7.2zM4.5 16.4v2.3h6v-2.3z"/>' + line2("M13 7.6 18.6 3.4", 2.1) + line2("M12 13.4h9.2M17.6 9.4l4 4-4 4", 2.3),
+  drive: '<circle cx="12" cy="12" r="9.4" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="3"/><path d="M12 4.2 14.6 7.4H9.4zM12 19.8 9.4 16.6h5.2zM4.2 12l3.2-2.6v5.2zM19.8 12l-3.2 2.6V9.4z"/>',
   phones: line2("M4 15v-2.6a8 8 0 0 1 16 0V15", 1.8) + '<path d="M2.9 13.8h3.9v7H4.9a2 2 0 0 1-2-2zM17.2 13.8h3.9v5a2 2 0 0 1-2 2h-1.9z"/>'
 };
 var icon = (name, cls = "") => `<svg class="ti-icon ${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -35977,6 +36026,8 @@ var HEADLINES = [
 var SIDEBARS = [
   ["Weather", "Indoors: dry, 19°. Outdoors: continuing."],
   ["Births", "None tonight."],
+  ["Prize draw", "The red car two halls beyond the rotunda has not been won. The keys are in it."],
+  ["Motoring", "Small red car, one careful owner. Goes to every room. Honks back."],
   ["Correction", "Yesterday’s paper was dated tonight. So is tonight’s. We regret the error."],
   ["For sale", "One pair of brown shoes. Still standing."],
   ["Lost", "One name. It begins with the usual letter."],
@@ -36579,6 +36630,62 @@ function paintHere(g, x, y, s, { turn: turn2 = null, label: label2 = "", type: t
   g.fill();
   g.restore();
 }
+var AROUND = [[0, 0]];
+for (const d of [1.42, 2.15, 3.1]) for (let i = 0; i < 8; i++) AROUND.push([Math.cos(i * Math.PI / 4) * d, Math.sin(i * Math.PI / 4) * d]);
+for (const a of [-0.8, 0.8]) for (const b of [-1.42, 1.42, -2.15, 2.15, -3.1, 3.1]) AROUND.push([a, b], [b, a]);
+var TALL = 0.8;
+function parkCar(x, y, s, r, lists, { was = -1, upright: upright2 = false } = {}) {
+  const w = s * 0.56, h = s * 0.56 * TALL;
+  let best = 0, low = Infinity;
+  for (let i = 0; i < AROUND.length; i++) {
+    const [dx, dy] = AROUND[i], X3 = x + dx * s, Y3 = y + dy * s;
+    let cost = Math.hypot(dx, dy) * 3 + Math.abs(upright2 ? dx : dy) * 2 - (i === was ? 3 : 0), mx = (x + X3) / 2, my = (y + Y3) / 2;
+    if (X3 - w < r.x || X3 + w > r.x + r.w || Y3 - h < r.y || Y3 + h > r.y + r.h) cost += 90;
+    for (const [boxes, k] of lists) for (const b of boxes) if (X3 + w > b[0] && X3 - w < b[2] && Y3 + h > b[1] && Y3 - h < b[3]) cost += k;
+    else if (i && k < 40 && mx > b[0] && mx < b[2] && my > b[1] && my < b[3]) cost += k * 0.4;
+    if (cost < low) {
+      low = cost;
+      best = i;
+    }
+  }
+  return best;
+}
+function carBox(x, y, s, spot = 0, out = [0, 0, 0, 0]) {
+  const [dx, dy] = AROUND[spot], X3 = x + dx * s, Y3 = y + dy * s, w = s * 0.56, h = w * TALL;
+  out[0] = X3 - w;
+  out[1] = Y3 - h;
+  out[2] = X3 + w;
+  out[3] = Y3 + h;
+  return out;
+}
+function paintCar(g, x, y, s, spot = 0, { ink: ink2 = COLOR.ink, paper: paper3 = COLOR.paper } = {}) {
+  const [dx, dy] = AROUND[spot], X3 = x + dx * s, Y3 = y + dy * s, w = s, h = s * TALL, t = s * 0.045;
+  g.save();
+  g.lineJoin = "round";
+  g.lineCap = "butt";
+  if (spot) for (const over2 of [0, 1]) {
+    g.strokeStyle = g.fillStyle = over2 ? ink2 : paper3;
+    g.lineWidth = t * (over2 ? 1.3 : 3.6);
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(X3, Y3);
+    g.stroke();
+    g.beginPath();
+    g.arc(x, y, t * (over2 ? 2.1 : 3.3), 0, 7);
+    g.fill();
+  }
+  const plate6 = (o, c) => {
+    g.fillStyle = c;
+    g.beginPath();
+    g.roundRect(X3 - w / 2 - o, Y3 - h / 2 - o, w + o * 2, h + o * 2, s * 0.09 + o);
+    g.fill();
+  };
+  plate6(t * 1.7, paper3);
+  plate6(0, "#161514");
+  plate6(-t, COLOR.yellow);
+  pictogram(g, "car", X3 - s * 0.41, Y3 - s * 0.41 + s * 0.025, s * 0.82, "#161514", COLOR.yellow);
+  g.restore();
+}
 
 // src/world/kioskart.js
 var WHITE = "#f4f8fb";
@@ -36792,7 +36899,7 @@ function kiosk2(g, s) {
 }
 var QUEUE = ["Nobody is waiting", "You were here first", "Takes about one night", "Now serving: you", "One passenger at a time", "Have yourself ready", "All others are in use", "Open until you finish"];
 function idle(ctx, n = 0) {
-  const { seed = 1, i = 0, row = 0 } = ctx, near = Math.abs(i) + Math.abs(row) < 2, h = near ? 0 : hash(seed, i, row, 7454), page = kiosk({ seed, key: 0, turn: 0, left: 5 }, "idle"), k = (h + n) % QUEUE.length;
+  const { seed = 1, i = 0, row = 0 } = ctx, near3 = Math.abs(i) + Math.abs(row) < 2, h = near3 ? 0 : hash(seed, i, row, 7454), page = kiosk({ seed, key: 0, turn: 0, left: 5 }, "idle"), k = (h + n) % QUEUE.length;
   return { ...page, lines: k ? [QUEUE[k]] : page.lines, small: "Maps and boarding passes", left: h >>> 8 & 1 ^ n & 1 };
 }
 var DARK = "#10141a";
@@ -36801,9 +36908,12 @@ var RED2 = "#ff4a36";
 var PLAN = { x: 30, y: 118, w: 660, h: 1030 };
 var HALF3 = 12;
 function beside(g, x, z, left, words, color) {
-  const [X3, Y3] = pointOn(PLAN, x, z + (left ? HALF3 : -HALF3), true), size = 27.5, rows = words.split(" ");
+  const [X3, Y3] = pointOn(PLAN, x, z + (left ? HALF3 : -HALF3), true), size = 27.5, rows = words.split(" "), wide3 = Math.max(...rows.map((t) => measure(g, t, size)));
   rows.forEach((t, k) => text(g, t, X3 + (left ? -9 : 9), Y3 + size * CAP2 / 2 + (k - (rows.length - 1) / 2) * size * 1.04, size, { align: left ? "right" : "left", color }));
+  const tall = rows.length * size * 0.55;
+  return [left ? X3 - 9 - wide3 : X3 + 9, Y3 - tall, left ? X3 - 9 : X3 + 9 + wide3, Y3 + tall];
 }
+var printed = /* @__PURE__ */ new WeakMap();
 var board2 = [
   (g, { W: W3, H: H3 }) => {
     fill3(g, DARK, 0, 0, W3, H3);
@@ -36815,11 +36925,12 @@ var board2 = [
     text(g, "Please do not fold.", W3 - 30, H3 - 42, 23, { ...small3, align: "right" });
   },
   (g, { plan, known }) => {
-    if (plan) paintPlan(g, plan, PLAN, { known, upright: true, ink: LINE, paper: DARK, type: 1.25, names: false });
+    if (plan) printed.set(g, paintPlan(g, plan, PLAN, { known, upright: true, ink: LINE, paper: DARK, type: 1.25, names: false }));
   },
-  (g, { W: W3, plan, known, here }) => {
+  (g, { W: W3, plan, known, here, car }) => {
     if (!plan) return;
-    for (const { id, x, z } of plan.rooms) if (known?.[id]) beside(g, x, z, id === 4 || z > 48, PLACES2[id], LINE);
+    const names = [...printed.get(g) || []];
+    for (const { id, x, z } of plan.rooms) if (known?.[id]) names.push(beside(g, x, z, id === 4 || z > 48, PLACES2[id], LINE));
     const [X3, Y3] = pointOn(PLAN, 0, 0, true), [e, f] = pointOn(PLAN, -4, HALF3, true), name = [e - 9, f - 9], o = { align: "right", color: YELLOW };
     g.fillStyle = YELLOW;
     g.beginPath();
@@ -36834,8 +36945,13 @@ var board2 = [
     g.strokeStyle = DARK;
     g.strokeText("The machine", ...name);
     text(g, "The machine", ...name, 27.5, o);
-    if (here) {
-      const [x, y] = pointOn(PLAN, here[0], here[1], true), side3 = x > W3 / 2 ? -1 : 1;
+    const red = here && pointOn(PLAN, here[0], here[1], true), side3 = red?.[0] > W3 / 2 ? -1 : 1, wide3 = red ? 64 + measure(g, "You are here", 34) : 0;
+    if (car) {
+      const [x, y] = pointOn(PLAN, car.x, car.z, true), s = 50, mine = red ? [[red[0] - 26, red[1] - 26, red[0] + 26, red[1] + 26], [Math.min(red[0], red[0] + side3 * wide3), red[1] - 22, Math.max(red[0], red[0] + side3 * wide3), red[1] + 22]] : [];
+      paintCar(g, x, y, s, parkCar(x, y, s, PLAN, [[names, 9], [mine, 40], [[[name[0] - 176, name[1] - 24, name[0] + 4, name[1] + 8], [X3 - 28, Y3 - 28, X3 + 28, Y3 + 28]], 22]], { upright: true }), { ink: LINE, paper: DARK });
+    }
+    if (red) {
+      const [x, y] = red;
       paintHere(g, x, y, 40, { paper: DARK, color: RED2, label: "You are here", type: 34, dx: side3 * 50, align: side3 > 0 ? "left" : "right" });
     }
   }
@@ -37745,7 +37861,7 @@ function* watches(g) {
   letter(g, "didone", "HALVARD", W3 - 96, 934, 50, { track: 0.3, align: "right", color: "#f4ece1" });
 }
 function* perfume(g) {
-  const W3 = 1e3, H3 = 1500, ph = plate4(g, W3, H3), FLOOR2 = 1172, bw = 226, top = 640, cy = (top + FLOOR2) / 2, bh = (FLOOR2 - top) / 2, T = [0, 0, 0];
+  const W3 = 1e3, H3 = 1500, ph = plate4(g, W3, H3), FLOOR4 = 1172, bw = 226, top = 640, cy = (top + FLOOR4) / 2, bh = (FLOOR4 - top) / 2, T = [0, 0, 0];
   const back = (X3, Y3, o) => {
     const dx = (X3 - 500) / 400, dy = (Y3 - 850) / 520, q = dx * dx + dy * dy, a = Math.exp(-q * 1.35), b = Math.exp(-q * 5.5), v4 = fbm(X3 * 16e-4 + 3, Y3 * 11e-4, 3) * 0.12;
     o[0] = 0.026 + 0.74 * a * (1 + v4) + 1.1 * b;
@@ -37778,7 +37894,7 @@ function* perfume(g) {
       if (wall < 0) {
         const in0 = -wall, thick = 0.35 + 0.65 * Math.sqrt(clamp2(in0 / 90)), men = Y3 - level - 7 * Math.exp(-in0 / 16) * -1;
         if (men > 0) {
-          const dep = thick * (1 + 0.5 * smooth(level, FLOOR2, Y3)), hot = Math.exp(-(((x + 40) / 200) ** 2) - ((Y3 - 990) / 210) ** 2);
+          const dep = thick * (1 + 0.5 * smooth(level, FLOOR4, Y3)), hot = Math.exp(-(((x + 40) / 200) ** 2) - ((Y3 - 990) / 210) ** 2);
           r = T[0] * Math.exp(-0.12 * dep) * 0.98 + 0.36 * hot;
           u = T[1] * Math.exp(-1.02 * dep) * 1.1 + 0.085 * hot;
           b = T[2] * Math.exp(-2.9 * dep) + 0.012 * hot;
@@ -37813,7 +37929,7 @@ function* perfume(g) {
       r *= 1 - dark;
       u *= 1 - dark;
       b *= 1 - dark;
-      const rim = bevel ** 5 * (sx < 0 ? 1.15 : 0.75) * (side3 ? 1 : 0.6), flash = strip(x, Y3, -172, -132, top + 34, FLOOR2 - 96, 2, 14) * (0.3 - 0.2 * smooth(top, FLOOR2, Y3)) + strip(x, Y3, 189, 197, top + 60, FLOOR2 - 130, 1.5, 2.5) * 0.62 + strip(x, Y3, -205, -199, top + 46, FLOOR2 - 74, 1.5, 2.5) * 0.7;
+      const rim = bevel ** 5 * (sx < 0 ? 1.15 : 0.75) * (side3 ? 1 : 0.6), flash = strip(x, Y3, -172, -132, top + 34, FLOOR4 - 96, 2, 14) * (0.3 - 0.2 * smooth(top, FLOOR4, Y3)) + strip(x, Y3, 189, 197, top + 60, FLOOR4 - 130, 1.5, 2.5) * 0.62 + strip(x, Y3, -205, -199, top + 46, FLOOR4 - 74, 1.5, 2.5) * 0.7;
       const w = rim + flash;
       r += w;
       u += w * 0.9;
@@ -37842,23 +37958,23 @@ function* perfume(g) {
     }
   };
   const mirror = new Photo(250, 375, W3, H3);
-  yield* mirror.expose((X3, Y3, o) => scene(X3, Y3, o, 1058), [0, 780, W3, FLOOR2]);
-  const near = [0, 1, 2].map((c) => {
+  yield* mirror.expose((X3, Y3, o) => scene(X3, Y3, o, 1058), [0, 780, W3, FLOOR4]);
+  const near3 = [0, 1, 2].map((c) => {
     const f = new Float32Array(250 * 375);
     for (let i = 0; i < f.length; i++) f[i] = Math.min(mirror.d[i * 3 + c], 2);
     return blur(f, 250, 375, 0.6, 1.2);
-  }), far2 = near.map((f) => blur(f.slice(), 250, 375, 3.2, 9));
+  }), far2 = near3.map((f) => blur(f.slice(), 250, 375, 3.2, 9));
   yield;
   yield* ph.expose((X3, Y3, o) => {
-    if (Y3 < FLOOR2) {
+    if (Y3 < FLOOR4) {
       scene(X3, Y3, o, 772);
-      const dim = smooth(FLOOR2 - 26, FLOOR2, Y3) * 0.35;
+      const dim = smooth(FLOOR4 - 26, FLOOR4, Y3) * 0.35;
       if (Math.abs(X3 - 500) > bw) for (let c = 0; c < 3; c++) o[c] *= 1 - dim;
       return;
     }
-    const q = (Y3 - FLOOR2) / 328, m = 2 * FLOOR2 - Y3, t = smooth(0, 0.8, q), k = 0.3 * (1 - q) ** 1.6 + 0.035, touch2 = Math.exp(-(((Y3 - FLOOR2) / 5) ** 2)) * (Math.abs(X3 - 500) < bw + 6 ? 0.85 : 0.2);
-    for (let c = 0; c < 3; c++) o[c] = (mix(sample(near[c], mirror, X3, m), sample(far2[c], mirror, X3, m), t) * k + [55e-4, 15e-4, 28e-4][c]) * (1 - touch2);
-  }, null, (X3, Y3) => Y3 < FLOOR2 && Y3 > 380 && X3 > 262 && X3 < 738 && (Math.abs(X3 - 500) > 172 || Y3 < top + 60 || Y3 > FLOOR2 - 110));
+    const q = (Y3 - FLOOR4) / 328, m = 2 * FLOOR4 - Y3, t = smooth(0, 0.8, q), k = 0.3 * (1 - q) ** 1.6 + 0.035, touch2 = Math.exp(-(((Y3 - FLOOR4) / 5) ** 2)) * (Math.abs(X3 - 500) < bw + 6 ? 0.85 : 0.2);
+    for (let c = 0; c < 3; c++) o[c] = (mix(sample(near3[c], mirror, X3, m), sample(far2[c], mirror, X3, m), t) * k + [55e-4, 15e-4, 28e-4][c]) * (1 - touch2);
+  }, null, (X3, Y3) => Y3 < FLOOR4 && Y3 > 380 && X3 > 262 && X3 < 738 && (Math.abs(X3 - 500) > 172 || Y3 < top + 60 || Y3 > FLOOR4 - 110));
   yield* ph.bloom(0.16, 34, 0.95);
   yield* ph.develop(g, { exposure: 1.05, grain: 0.022, seed: 21 });
   letter(g, "garamond", "ALMOST", 500 + 6, 936, 62, { track: 0.2, align: "center", color: "rgba(255,240,226,.95)" });
@@ -37886,7 +38002,7 @@ function* airline(g) {
     o[1] += c * 0.36;
     o[2] += c * 0.22;
   });
-  const N4 = 250, near = 1.15, grow = Math.pow(75 / near, 1 / N4), prev = new Float32Array(N4 + 1), zs = Float32Array.from({ length: N4 + 1 }, (_, i) => near * grow ** i), puff2 = (x, z) => {
+  const N4 = 250, near3 = 1.15, grow = Math.pow(75 / near3, 1 / N4), prev = new Float32Array(N4 + 1), zs = Float32Array.from({ length: N4 + 1 }, (_, i) => near3 * grow ** i), puff2 = (x, z) => {
     let s = 0, a = 1, k = 0, X3 = x, Z3 = z;
     for (let i = 0; i < 5; i++) {
       const n = Math.min(1, Math.abs(noise(X3, Z3)) * 1.55);
@@ -37904,7 +38020,7 @@ function* airline(g) {
     return -1.34 + 0.34 * big + (0.66 + 0.4 * big) * puff2(x * 0.5, z * 0.5);
   };
   for (let X3 = 0; X3 < w; X3++) {
-    const px2 = (X3 + 0.5) * ph.sx, dirx = (px2 - W3 / 2) / F, sunx = (px2 - SUN3[0]) / 1e3, hz = sky(px2, HZ - 2, [0, 0, 0]), sx = (SUN3[0] - W3 / 2) / F;
+    const px2 = (X3 + 0.5) * ph.sx, dirx = (px2 - W3 / 2) / F, sunx = (px2 - SUN3[0]) / 1e3, hz2 = sky(px2, HZ - 2, [0, 0, 0]), sx = (SUN3[0] - W3 / 2) / F;
     let y = h, pr = 0, pg = 0, pb = 0, ph0 = 0;
     for (let i = 0; i <= N4; i++) {
       const z = zs[i], x = dirx * z, v4 = field2(x, z), Yp = (HZ + F * -v4 / z * 0.62) / ph.sy;
@@ -37917,9 +38033,9 @@ function* airline(g) {
       const inv = 1 / Math.sqrt(1 + dzx * dzx * 0.8 + dzz * dzz * 0.8), nx = -dzx * inv, nz = -dzz * inv, ny = inv, sun = clamp2((nx * sx * 0.9 + nz * 0.9 + ny * 0.3) * 0.62 + 0.3), top = smooth(-1.12, -0.46, v4), open2 = 0.3 + 0.7 * top, fog = 1 - Math.exp(-z / 21);
       const lit = sun ** 1.6 * (0.5 + 0.75 * Math.exp(-sunx * sunx * 1.2)) * (0.35 + 0.75 * top), back = Math.exp(-sunx * sunx * 2.4) * top * 0.16;
       let r = 0.235 * open2 + 1.12 * lit + back, gg = 0.24 * open2 + 0.6 * lit + back * 0.62, b = 0.375 * open2 + 0.36 * lit + back * 0.36;
-      r = mix(r, hz[0] * 0.96, fog);
-      gg = mix(gg, hz[1] * 0.95, fog);
-      b = mix(b, hz[2] * 1.05, fog);
+      r = mix(r, hz2[0] * 0.96, fog);
+      gg = mix(gg, hz2[1] * 0.95, fog);
+      b = mix(b, hz2[2] * 1.05, fog);
       const y0 = Math.max(0, Math.ceil(Yp - 0.5)), y1 = Math.min(h, y);
       if (y === h) {
         pr = r;
@@ -38222,9 +38338,9 @@ function* insurer(g) {
   yield* ph.bloom(0.3, 34, 0.8);
   yield* ph.develop(g, { exposure: 1.55, grain: 0.018, seed: 41 });
   for (let i = 0; i < 240; i++) {
-    const near = i > 215, x = r.range(0, W3), y2 = r.range(0, H3), q = near ? r.range(7, 15) : r.range(1.2, 3.4), a = near ? r.range(0.1, 0.22) : r.range(0.25, 0.7), l = g.createRadialGradient(x, y2, 0, x, y2, q);
+    const near3 = i > 215, x = r.range(0, W3), y2 = r.range(0, H3), q = near3 ? r.range(7, 15) : r.range(1.2, 3.4), a = near3 ? r.range(0.1, 0.22) : r.range(0.25, 0.7), l = g.createRadialGradient(x, y2, 0, x, y2, q);
     l.addColorStop(0, `rgba(226,234,250,${a})`);
-    l.addColorStop(near ? 0.7 : 0.4, `rgba(226,234,250,${a * 0.8})`);
+    l.addColorStop(near3 ? 0.7 : 0.4, `rgba(226,234,250,${a * 0.8})`);
     l.addColorStop(1, "rgba(226,234,250,0)");
     g.fillStyle = l;
     g.fillRect(x - q, y2 - q, 2 * q, 2 * q);
@@ -38242,7 +38358,7 @@ function* insurer(g) {
   text(g, "Home. Contents. Home. Contents.", 104, y, 31, { weight: 500, color: "#fff" });
 }
 function* beach(g) {
-  const W3 = 2e3, H3 = 1e3, ph = plate4(g, W3, H3), HZ = 408, F = 1250, UP2 = 4.6, EYE2 = 1.55, VX = 860, C = [0, 0, 0], fr = (v4) => v4 - Math.floor(v4), seed = (a, b) => fr(Math.sin(a * 127.1 + b * 311.7) * 43758.5);
+  const W3 = 2e3, H3 = 1e3, ph = plate4(g, W3, H3), HZ = 408, F = 1250, UP2 = 4.6, EYE3 = 1.55, VX = 860, C = [0, 0, 0], fr = (v4) => v4 - Math.floor(v4), seed = (a, b) => fr(Math.sin(a * 127.1 + b * 311.7) * 43758.5);
   const roof = (X3, Y3, o, soft) => {
     const h = Math.max(1.2, HZ - Y3), z = UP2 * F / h, x = (X3 - VX) / F * z, px2 = z / F * 2 + soft * z * 0.012, pz2 = z / h * 2 + soft * z * 0.05, u = x / 1.8, v4 = z / 2.4, i = Math.floor(u), j = Math.floor(v4), dx = Math.abs(u - i - 0.5) * 1.8, dz = Math.abs(v4 - j - 0.5) * 2.4;
     const ex = clamp2((0.1 - dx) / px2 + 0.5), ez = clamp2((0.86 - dz) / pz2 + 0.5), fx = smooth(0.5, 1.6, px2 / 0.5), fz = smooth(0.35, 1.1, pz2 / 1.6), far2 = Math.max(fx, fz), dead = seed(i, j) < 0.035 ? mix(0.06, 1, fz) : 1, tube = mix(ex, 0.111, fx) * mix(ez, 0.717, fz) * dead, spill = mix(Math.exp(-dx * 3.2), 0.33, fx) * mix(0.45 + 0.55 * clamp2((1.05 - dz) / 0.5), 0.86, fz) * dead;
@@ -38258,7 +38374,7 @@ function* beach(g) {
       roof(X3, Y3, o, 0);
       return;
     }
-    const z = EYE2 * F / (Y3 - HZ + 0.6), x = (X3 - VX) / F * z, s = shore(X3), d = Y3 - s;
+    const z = EYE3 * F / (Y3 - HZ + 0.6), x = (X3 - VX) / F * z, s = shore(X3), d = Y3 - s;
     if (d < 0) {
       const a = clamp2(1.4 / Math.sqrt(z), 0.02, 1), n1 = fbm(x * 0.9 + 2, z * 1.7, 3), n2 = noise(x * 3.1, z * 5.2), wy = (n1 * 0.8 + n2 * 0.35) * a, wx = noise(x * 1.7 + 9, z * 2.3) * a, depth = smooth(0, 190, -d), fres = 0.03 + 0.75 * Math.pow(clamp2(1 - (Y3 - HZ) / 260), 3.5);
       roof(X3 + wx * 90, Math.min(HZ - 2, HZ - (Y3 - HZ) * (1 + wy * 0.9) * 0.95 - 3), C, 1.6);
@@ -38410,14 +38526,14 @@ function* bank(g) {
     }
   });
   yield;
-  const { w, h } = ph, near = blur(house.slice(), w, h, 1.2, 1.6);
+  const { w, h } = ph, near3 = blur(house.slice(), w, h, 1.2, 1.6);
   yield;
   const far2 = blur(house.slice(), w, h, 4.4, 6);
   yield;
   const ribs = 9, T = [0.012, 0.07, 0.052];
   yield* ph.expose((X3, Y3, o) => {
     const pl = 1 + 0.035 * fbm(X3 * 5e-3, Y3 * 5e-3, 4) + 0.018 * noise(X3 * 0.5, Y3 * 0.5) + 0.014 * noise(X3 * 0.13, Y3 * 0.16), k = pl * (1.02 - 0.3 * smooth(1500, 0, Y3) - 0.13 * smooth(200, 1050, X3));
-    let sh = mix(sample(near, ph, X3, Y3), sample(far2, ph, X3, Y3), smooth(BY - 40, BY - 440, Y3)) * mix(0.9, 0.72, smooth(BY, 700, Y3));
+    let sh = mix(sample(near3, ph, X3, Y3), sample(far2, ph, X3, Y3), smooth(BY - 40, BY - 440, Y3)) * mix(0.9, 0.72, smooth(BY, 700, Y3));
     if (Y3 > BY - 60) {
       const q2 = Math.hypot((X3 - BX - BW2 / 2 - 18) / (BW2 * 0.62), (Y3 - BY - 2) / 20);
       sh = Math.max(sh, 0.85 * Math.exp(-q2 * q2 * 1.6));
@@ -38448,7 +38564,7 @@ function* bank(g) {
     const d = roundBox(x, y, BW2 / 2, BH2 / 2, 40);
     if (d > 1.5) return;
     const e = -d, f = (hx * 0.5 + 0.5) * ribs, rib = f - Math.floor(f) - 0.5, inside = smooth(6, 20, e) * (Math.abs(y) < BH2 / 2 - 34 ? 1 : smooth(BH2 / 2 - 14, BH2 / 2 - 40, Math.abs(y))), side3 = Math.abs(x) - BW2 / 2 > Math.abs(y) - BH2 / 2 ? 1 : 0, bev = clamp2(1 - e / 26);
-    const nx = Math.sin(rib * Math.PI * 2) * 0.55 * inside + Math.sign(x) * bev * bev * side3 * 0.95 + hx * 0.16, ny = -Math.sign(y) * bev * bev * (1 - side3) * 0.95 + 0.06, nz = Math.sqrt(Math.max(0.05, 1 - nx * nx - ny * ny)), dif = Math.max(0, nx * -0.62 + ny * 0.3 + nz * 0.62), hz = Math.max(0, nx * -0.36 + ny * 0.2 + nz * 0.91), spec = Math.pow(hz, 46) * 0.55 + Math.pow(hz, 9) * 0.05, sky = 0.5 + 0.5 * ny;
+    const nx = Math.sin(rib * Math.PI * 2) * 0.55 * inside + Math.sign(x) * bev * bev * side3 * 0.95 + hx * 0.16, ny = -Math.sign(y) * bev * bev * (1 - side3) * 0.95 + 0.06, nz = Math.sqrt(Math.max(0.05, 1 - nx * nx - ny * ny)), dif = Math.max(0, nx * -0.62 + ny * 0.3 + nz * 0.62), hz2 = Math.max(0, nx * -0.36 + ny * 0.2 + nz * 0.91), spec = Math.pow(hz2, 46) * 0.55 + Math.pow(hz2, 9) * 0.05, sky = 0.5 + 0.5 * ny;
     let r = T[0] * (1.75 * dif + 0.22 * sky) + spec * 1, q = T[1] * (1.4 * dif + 0.25 * sky) + spec * 0.8, b = T[2] * (1.1 * dif + 0.3 * sky) + spec * 0.56;
     const groove = 1 - 0.42 * Math.exp(-(((Math.abs(rib) - 0.5) / 0.06) ** 2)) * inside;
     r *= groove;
@@ -38759,7 +38875,7 @@ function* coffee(g) {
     B2 *= 1 - sh * 0.9;
     const PW = [0.84, 0.8, 0.74];
     const china = (nx, ny, shade2) => {
-      const nz = Math.sqrt(Math.max(0.02, 1 - nx * nx - ny * ny)), l = lit(nx, ny, nz), hz = Math.max(0, nx * -0.302 + ny * 0.286 + nz * 0.909), s = hz ** 150 * 2.6 + hz ** 22 * 0.1, d = (0.95 * l + 0.22) * shade2;
+      const nz = Math.sqrt(Math.max(0.02, 1 - nx * nx - ny * ny)), l = lit(nx, ny, nz), hz2 = Math.max(0, nx * -0.302 + ny * 0.286 + nz * 0.909), s = hz2 ** 150 * 2.6 + hz2 ** 22 * 0.1, d = (0.95 * l + 0.22) * shade2;
       R = PW[0] * d * 1.03 + s;
       G3 = PW[1] * d + s * 0.97;
       B2 = PW[2] * (d * 0.98 + 0.03) + s * 0.92;
@@ -38915,7 +39031,7 @@ function grainTexture() {
 var SIZE2 = 2048;
 var LEVELS2 = 7;
 var WIDE = 2048;
-var TALL = 1024;
+var TALL2 = 1024;
 var Slots = class {
   constructor(layers) {
     this.roots = Array.from({ length: layers }, (_, l) => ({ x: 0, y: 0, w: SIZE2, h: SIZE2, l, up: null, kids: null, used: false }));
@@ -38981,7 +39097,7 @@ var Atlas = class {
     t.needsUpdate = true;
     this.canvas = document.createElement("canvas");
     this.canvas.width = WIDE;
-    this.canvas.height = TALL;
+    this.canvas.height = TALL2;
     this.g = this.canvas.getContext("2d", { willReadFrequently: true });
     renderer.initTexture(t);
   }
@@ -39168,21 +39284,21 @@ function facing(e, yaw, rear) {
   return rear ? FLIP[e.dir] || e.dir : e.dir || "ahead";
 }
 function describe(a, k, nth, ctx, rear, all) {
-  const W3 = Math.round(a.w * 1e3), H3 = Math.round(a.h * 1e3), n = a.n ?? nth, tag2 = assetTag(ctx, k), seed = hash(ctx.seed || 1, ctx.i | 0, ctx.row | 0, k) & 65535, yaw = a.r || 0, turned = ctx.rot || 0;
+  const W3 = Math.round(a.w * 1e3), H3 = Math.round(a.h * 1e3), n = a.n ?? nth, tag3 = assetTag(ctx, k), seed = hash(ctx.seed || 1, ctx.i | 0, ctx.row | 0, k) & 65535, yaw = a.r || 0, turned = ctx.rot || 0;
   switch (a.t) {
     case "way": {
-      const hx = (rear ? 1 : -1) * Math.sin(yaw + turned), hz = (rear ? 1 : -1) * Math.cos(yaw + turned), along = Math.abs(hx) > 0.7;
+      const hx = (rear ? 1 : -1) * Math.sin(yaw + turned), hz2 = (rear ? 1 : -1) * Math.cos(yaw + turned), along = Math.abs(hx) > 0.7;
       const room2 = Math.max(1, Math.round(W3 / H3 / 3.8) - (ctx.home && W3 / H3 < 8.5 ? 1 : 0));
-      const items = (a.ways || ctx.ways || trueWays(waysFor(ctx, n, along ? Math.sign(hx) : 0, Math.sign(-hz)), ctx, n, room2)).map((w, j) => ({ icon: w.icon, label: w.label, sub: w.sub ?? (a.ways ? "" : waySub(w.icon, ctx, j)), dir: w.own ? w.dir : facing(w, yaw, rear) }));
+      const items = (a.ways || ctx.ways || trueWays(waysFor(ctx, n, along ? Math.sign(hx) : 0, Math.sign(-hz2)), ctx, n, room2)).map((w, j) => ({ icon: w.icon, label: w.label, sub: w.sub ?? (a.ways ? "" : waySub(w.icon, ctx, j)), dir: w.own ? w.dir : facing(w, yaw, rear) }));
       const home = ctx.home ? { dir: facing(ctx.home, yaw, rear), dist: Math.round(ctx.home.dist) } : null;
-      return { type: "way", W: W3, H: H3, items, home, tag: tag2, ghost: seed % 5 === 0 ? "Gates 1–19" : "", seed };
+      return { type: "way", W: W3, H: H3, items, home, tag: tag3, ghost: seed % 5 === 0 ? "Gates 1–19" : "", seed };
     }
     case "gate":
-      return { type: "gate", W: W3, H: H3, label: a.text !== void 0 ? { text: a.text, sub: a.sub || "", art: a.art } : pick(gateLabel(ctx, n), ["text", "sub", "art"]), tag: tag2, seed: seed & 7 };
+      return { type: "gate", W: W3, H: H3, label: a.text !== void 0 ? { text: a.text, sub: a.sub || "", art: a.art } : pick(gateLabel(ctx, n), ["text", "sub", "art"]), tag: tag3, seed: seed & 7 };
     case "exit":
       return { type: "exit", W: W3, H: H3, pose: exitPose(ctx, n), dir: facing(a.dir || a.to ? a : { dir: seed & 1 ? "right" : "left" }, yaw, rear), word: !!a.word };
     case "notice":
-      return { type: "notice", W: W3, H: H3, ...a.notice || noticeFor(ctx, n), tag: tag2, ...a.notice?.look === "map" && { ppm: 1400, tag: void 0 } };
+      return { type: "notice", W: W3, H: H3, ...a.notice || noticeFor(ctx, n), tag: tag3, ...a.notice?.look === "map" && { ppm: 1400, tag: void 0 } };
     case "lane":
       return { type: "lane", W: W3, H: H3, ...laneText(ctx, a.n ?? nth + 1) };
     case "carousel":
@@ -39251,6 +39367,7 @@ var SignSystem = class {
         uSharp: { value: 1 },
         uBias: { value: -0.5 },
         uCeil: { value: new Vector4(5, 2.2, 0.05, 13) },
+        ...shared?.uBeam ? { uBeam: shared.uBeam, uBeamDir: shared.uBeamDir, uBeamCol: shared.uBeamCol } : {},
         uPt: shared?.uPt || { value: Array.from({ length: NUM_POINT_LIGHTS }, () => new Vector4()) },
         uPtCol: shared?.uPtCol || { value: Array.from({ length: NUM_POINT_LIGHTS }, () => new Vector3()) }
       }
@@ -39307,7 +39424,7 @@ var SignSystem = class {
       return art;
     }
     const t = TYPE[spec.as], ppm = spec.ppm || t.ppm;
-    let w = ad ? spec.pw : side2((t.px?.[0] || side2(spec.W / 1e3 * ppm, WIDE)) >> level, WIDE), h = ad ? spec.ph : side2((t.px?.[1] || side2(spec.H / 1e3 * ppm, TALL)) >> level, TALL), node2;
+    let w = ad ? spec.pw : side2((t.px?.[0] || side2(spec.W / 1e3 * ppm, WIDE)) >> level, WIDE), h = ad ? spec.ph : side2((t.px?.[1] || side2(spec.H / 1e3 * ppm, TALL2)) >> level, TALL2), node2;
     while (!(node2 = this.atlas.slots.alloc(w, h)) && this.#evict()) ;
     if (!node2) {
       small3 = true;
@@ -39324,7 +39441,7 @@ var SignSystem = class {
       }
       if (!node2) return null;
     }
-    art = { key, small: small3, spec, node: node2, over: !ad && level && w * 2 <= WIDE && h * 2 <= TALL ? 2 : 1, bright: !!t.bright, refs: 0, done: false, faces: /* @__PURE__ */ new Set(), used: this.time };
+    art = { key, small: small3, spec, node: node2, over: !ad && level && w * 2 <= WIDE && h * 2 <= TALL2 ? 2 : 1, bright: !!t.bright, refs: 0, done: false, faces: /* @__PURE__ */ new Set(), used: this.time };
     this.art.set(key, art);
     if (first) this.queue.unshift(art);
     else this.queue.push(art);
@@ -40184,9 +40301,9 @@ var Outside = class {
     try {
       const [pack, json] = await Promise.all([this.getAsset("outside.tpk").then(readTpak), this.getAsset("materials.json").then((b) => JSON.parse(new TextDecoder().decode(b)))]), table2 = [];
       for (const [name, m] of Object.entries(json.materials)) table2[m.id] = { name, ...m };
-      const near = planeShape(pack, "airliner", table2), far2 = planeShape(pack, "airliner_far", table2) || near;
-      if (near) {
-        this.sets.near = this.set(near, MAX.near);
+      const near3 = planeShape(pack, "airliner", table2), far2 = planeShape(pack, "airliner_far", table2) || near3;
+      if (near3) {
+        this.sets.near = this.set(near3, MAX.near);
         this.sets.plane = this.set(far2, MAX.plane);
         this.sig = null;
       }
@@ -40934,7 +41051,7 @@ var Pose = class {
     const look = this.look;
     let turn2 = 0;
     if (look) {
-      const hx = P[B.head * 3] || 0, hz = P[B.head * 3 + 2] || 0, a = atan2(look[0] - hx, look[2] - hz);
+      const hx = P[B.head * 3] || 0, hz2 = P[B.head * 3 + 2] || 0, a = atan2(look[0] - hx, look[2] - hz2);
       if (abs(a) > 2.62) turn2 = this.side * abs(a);
       else {
         turn2 = a;
@@ -41154,9 +41271,9 @@ var cross = (o, a, b) => {
   return o;
 };
 var Bob = class {
-  constructor(length, damping = 0.22) {
-    this.l = length;
-    this.w = sqrt2(9.81 / length);
+  constructor(length2, damping = 0.22) {
+    this.l = length2;
+    this.w = sqrt2(9.81 / length2);
     this.z = damping;
     this.x = 0;
     this.v = 0;
@@ -41660,6 +41777,7 @@ var Library2 = class {
     t.needsUpdate = true;
     const V4 = () => new Vector4(), V3 = () => new Vector3(), own = (k) => this.uniforms[k];
     this.shared = { uBones: { value: t }, uFrame: own("uFrame") || { value: 0 }, uDither: { value: this.dither ? 1 : 0 } };
+    for (const k of ["uBeam", "uBeamDir", "uBeamCol"]) if (own(k)) this.shared[k] = own(k);
     this.uPt = own("uPt") || null;
     this.uPtCol = own("uPtCol") || null;
     this.makePts = () => Array.from({ length: NUM_POINT_LIGHTS }, V4);
@@ -42140,12 +42258,12 @@ function sweep(x, freq, q = 0.8, type3 = "bp") {
   }
   return x;
 }
-function ring2(out, at3, f, t60, amp, phase = 0, wrap8 = false) {
+function ring2(out, at3, f, t60, amp, phase = 0, wrap9 = false) {
   if (f > SR * 0.45 || amp === 0) return;
-  const N4 = out.length, start = Math.round(at3 * SR), n = wrap8 ? Math.min(Math.ceil(t60 * 1.15 * SR), N4) : Math.min(Math.ceil(t60 * 1.15 * SR), N4 - start);
+  const N4 = out.length, start = Math.round(at3 * SR), n = wrap9 ? Math.min(Math.ceil(t60 * 1.15 * SR), N4) : Math.min(Math.ceil(t60 * 1.15 * SR), N4 - start);
   const w = TAU3 * f / SR, d = Math.exp(-6.9078 / (t60 * SR)), k = 2 * d * Math.cos(w), dd = d * d;
   let y2 = amp * Math.sin(phase - w) / d, y1 = amp * Math.sin(phase), j = start;
-  if (wrap8) j = (start % N4 + N4) % N4;
+  if (wrap9) j = (start % N4 + N4) % N4;
   let y0 = y1;
   for (let i = 0; i < n; i++) {
     if (j >= 0) out[j] += y0;
@@ -42153,31 +42271,31 @@ function ring2(out, at3, f, t60, amp, phase = 0, wrap8 = false) {
     y2 = y1;
     y1 = y0;
     if (++j >= N4) {
-      if (!wrap8) break;
+      if (!wrap9) break;
       j = 0;
     }
   }
 }
 var contact = (f, tc) => (1 + (2 * f * tc) ** 2) ** -0.75;
 var retuned = (modes, k) => modes.map(([f, t60, amp]) => [f * k, t60, amp]);
-function strike(out, at3, modes, tc, amp, r = null, jitter = 0, wrap8 = false) {
+function strike(out, at3, modes, tc, amp, r = null, jitter = 0, wrap9 = false) {
   for (const [f, t60, a] of modes) {
     const g = r ? 1 + (r() * 2 - 1) * jitter : 1, l = r ? 1 + (r() * 2 - 1) * Math.min(0.6, jitter * 5) : 1;
-    ring2(out, at3, f * g, t60 * (r ? 1 + (r() * 2 - 1) * jitter * 2 : 1), amp * a * l * contact(f, tc), 0, wrap8);
+    ring2(out, at3, f * g, t60 * (r ? 1 + (r() * 2 - 1) * jitter * 2 : 1), amp * a * l * contact(f, tc), 0, wrap9);
   }
 }
-function puff(out, at3, attack, decay, amp, r, spec, wrap8 = false) {
+function puff(out, at3, attack, decay, amp, r, spec, wrap9 = false) {
   const n = len(attack + decay * 1.2), t = new Float32Array(n), a = Math.max(1, attack * SR);
   white(t, r);
   filter(t, ...spec);
   for (let i = 0; i < n; i++)
     t[i] *= (i < a ? i / a : Math.exp(-5.5 * (i - a) / (decay * SR))) * amp * Math.min(1, (n - i) / 64);
-  add(out, t, at3, 1, wrap8);
+  add(out, t, at3, 1, wrap9);
 }
-function add(out, src, at3 = 0, gain = 1, wrap8 = false) {
+function add(out, src, at3 = 0, gain = 1, wrap9 = false) {
   const N4 = out.length;
   let j = Math.round(at3 * SR), i = 0;
-  if (wrap8) {
+  if (wrap9) {
     j = (j % N4 + N4) % N4;
     for (; i < src.length; i++) {
       out[j] += src[i] * gain;
@@ -42192,10 +42310,10 @@ function add(out, src, at3 = 0, gain = 1, wrap8 = false) {
   for (; i < src.length && j < N4; i++, j++) out[j] += src[i] * gain;
   return out;
 }
-function pan(out, src, at3, gain, p, wrap8 = false) {
+function pan(out, src, at3, gain, p, wrap9 = false) {
   const a = (p + 1) * Math.PI / 4;
-  add(out[0], src, at3, gain * Math.cos(a), wrap8);
-  add(out[1], src, at3, gain * Math.sin(a), wrap8);
+  add(out[0], src, at3, gain * Math.cos(a), wrap9);
+  add(out[1], src, at3, gain * Math.sin(a), wrap9);
   return out;
 }
 function table(partials) {
@@ -42259,9 +42377,9 @@ function warm(x, drive = 1) {
   for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * drive) / k;
   return x;
 }
-function unsteady(n, hz, r) {
+function unsteady(n, hz2, r) {
   const x = white(new Float32Array(n), r);
-  filter(x, "lp", hz, 0.7);
+  filter(x, "lp", hz2, 0.7);
   const peak = peakOf([x]);
   return (i) => x[i] / peak;
 }
@@ -42446,7 +42564,7 @@ function* tail(ch, { size, rt, tilt }, r) {
 }
 function* mirrorImages({ size: [X3, Y3, Z3], soft, early }, r) {
   const me = [0, 1.62 - Y3 / 2, Z3 * 0.06], source = [2.7, 0.4 - Y3 / 2, -Z3 * 0.05], direct = Math.hypot(...source.map((v4, i) => v4 - me[i]));
-  const out = [mono(0.14), mono(0.14)], mirrored = (k, length, at3) => k * length + (k & 1 ? -1 : 1) * at3;
+  const out = [mono(0.14), mono(0.14)], mirrored = (k, length2, at3) => k * length2 + (k & 1 ? -1 : 1) * at3;
   for (let a = -3; a <= 3; a++) {
     yield;
     for (let b = -9; b <= 9; b++)
@@ -42505,8 +42623,8 @@ function energy(chans) {
 function grit(out, r, n, from, to, lo, hi, amp) {
   for (let i = 0; i < n; i++) ring2(out, from + (to - from) * r() ** 1.6, r.range(lo, hi), r.range(15e-4, 5e-3), amp * r() ** 2, r() * 6);
 }
-function drag(out, r, at3, seconds, f, amp, hz = 55) {
-  const x = white(mono(seconds), r), grip = unsteady(x.length, hz, r);
+function drag(out, r, at3, seconds, f, amp, hz2 = 55) {
+  const x = white(mono(seconds), r), grip = unsteady(x.length, hz2, r);
   filter(x, "bp", f, 0.65, "hp", f * 0.35, 0.7);
   for (let i = 0; i < x.length; i++) x[i] *= 0.35 + 0.65 * Math.abs(grip(i));
   shape(x, (_, u) => Math.sin(Math.PI * u ** 0.7) ** 1.5);
@@ -42693,9 +42811,9 @@ var SURFACES = {
     }
   }
 };
-function stalks(out, r, at3, seconds, amp, hz) {
+function stalks(out, r, at3, seconds, amp, hz2) {
   const x = white(mono(seconds), r), low = unsteady(x.length, 70, r), fine = unsteady(x.length, 420, r);
-  filter(x, "hp", 900, 0.7, "bp", hz, 0.42, "lp", 7600, 0.6);
+  filter(x, "hp", 900, 0.7, "bp", hz2, 0.42, "lp", 7600, 0.6);
   for (let i = 0; i < x.length; i++) x[i] *= (0.2 + 0.8 * Math.abs(low(i))) * (0.35 + 0.65 * Math.abs(fine(i)));
   shape(x, (_, u) => Math.sin(Math.PI * u ** 0.8) ** 1.2);
   add(out, x, at3, 1.1 * amp);
@@ -42716,12 +42834,12 @@ var STEP_RECIPES = {
     return finish(x, -46);
   })
 };
-for (const [name, surface] of Object.entries(SURFACES))
+for (const [name, surface2] of Object.entries(SURFACES))
   for (const [part, dB] of [["heel", 0], ["ball", -4.5]])
-    Object.assign(STEP_RECIPES, takes(`step.${name}.${part}`, surface.takes, (r) => {
+    Object.assign(STEP_RECIPES, takes(`step.${name}.${part}`, surface2.takes, (r) => {
       const out = mono(RINGS[name] ?? 0.22);
-      surface[part](out, r);
-      return finish(fade(out, 4e-4, 0.03), surface.lufs + dB);
+      surface2[part](out, r);
+      return finish(fade(out, 4e-4, 0.03), surface2.lufs + dB);
     }));
 
 // src/audio/air.js
@@ -42909,8 +43027,8 @@ var AIR_RECIPES = {
     return finish(filter(x, "lp", 1700, 0.6), -27);
   },
   "far.lift": function* (r) {
-    const T = 5.5, x = mono(T), motor = table([[1, 1], [2, 0.7, 1], [3, 0.35], [5, 0.16], [8, 0.06]]);
-    osc(x, motor, (t) => lerp2(41, 62, smooth4(0, 1.4, t)) - 24 * smooth4(3.8, 5.4, t), (t) => smooth4(0, 0.5, t) * (1 - smooth4(4.4, 5.4, t)));
+    const T = 5.5, x = mono(T), motor2 = table([[1, 1], [2, 0.7, 1], [3, 0.35], [5, 0.16], [8, 0.06]]);
+    osc(x, motor2, (t) => lerp2(41, 62, smooth4(0, 1.4, t)) - 24 * smooth4(3.8, 5.4, t), (t) => smooth4(0, 0.5, t) * (1 - smooth4(4.4, 5.4, t)));
     yield;
     const n = white(mono(T), r);
     filter(n, "bp", 260, 0.8);
@@ -43044,9 +43162,9 @@ function bell(out, at3, f, partials, life, amp, r, split = 12e-4) {
 }
 function* piano(out, at3, f, r, amp = 1, life = 1) {
   const stiff = 45e-5 * (f / 262) ** 1.1, count = Math.min(16, Math.floor(6200 / f)), t60 = 4.2 * (262 / f) ** 0.45 * life;
-  for (const cents2 of [-5.5, 0.6, 6.2]) {
+  for (const cents3 of [-5.5, 0.6, 6.2]) {
     for (let k = 1; k <= count; k++) {
-      const pitch = f * k * Math.sqrt(1 + stiff * k * k) * 2 ** (cents2 * (0.8 + 0.4 * r()) / 1200);
+      const pitch = f * k * Math.sqrt(1 + stiff * k * k) * 2 ** (cents3 * (0.8 + 0.4 * r()) / 1200);
       const hammer = Math.abs(Math.sin(Math.PI * k * 0.121)), a = amp * 0.4 * k ** -0.85 * Math.exp(-k * f / 2600) * hammer * 2.2;
       ring2(out, at3, pitch, t60 / (1 + 0.16 * k), a * 0.35, r() * 6);
       ring2(out, at3, pitch, t60 * 0.28 / (1 + 0.1 * k), a * 0.75, r() * 6);
@@ -43107,8 +43225,8 @@ var CRYSTAL_RECIPES = {
     const breathIn = (p) => smooth4(0, 1.7, p) * (1 - smooth4(1.9, 2.5, p)) * 0.78, breathOut = (p) => smooth4(2.75, 3.7, p) * (1 - smooth4(4.1, 6.05, p));
     const breath2 = (t) => (t < BREATH ? 1 : 0.92) * (t % BREATH < 2.5 ? breathIn(t % BREATH) : breathOut(t % BREATH));
     const reed = (slope, bite) => table(Array.from({ length: 18 }, (_, i) => {
-      const k = i + 1, hz = k * f;
-      return [k, k ** -slope * (1 + 1.5 * bump(hz, 640, 260) + bite * bump(hz, 1500, 420)), k * k * 0.11];
+      const k = i + 1, hz2 = k * f;
+      return [k, k ** -slope * (1 + 1.5 * bump(hz2, 640, 260) + bite * bump(hz2, 1500, 420)), k * k * 0.11];
     }));
     const dark = reed(1.7, 0), bright = reed(0.95, 1.6), sag = (t) => 1 - 52e-4 * (1 - Math.min(1, breath2(t) * 1.6));
     yield;
@@ -43305,9 +43423,9 @@ for (let id = 0; id < 5; id++) {
   };
   CRYSTAL_RECIPES[`bloom.${id}`] = function* (r) {
     const T = 6.2, out = yield* voice(id, T, r, true), ah = table([[1, 1], [2, 0.42, 1], [3, 0.2, 2], [4, 0.1], [5, 0.05, 1]]);
-    for (const [k, gain, cents2, side3] of [[0.5, 0.5, -4, -0.5], [0.5, 0.5, 3, 0.6], [1, 0.7, 5, -0.8], [1, 0.7, -3, 0.8], [2, 0.26, 2, -0.3], [2, 0.26, -5, 0.4]]) {
+    for (const [k, gain, cents3, side3] of [[0.5, 0.5, -4, -0.5], [0.5, 0.5, 3, 0.6], [1, 0.7, 5, -0.8], [1, 0.7, -3, 0.8], [2, 0.26, 2, -0.3], [2, 0.26, -5, 0.4]]) {
       const x = mono(T), w = r() * 6, vibrato = (t) => 5 * Math.sin(w + t * 27) * smooth4(0.6, 2.4, t);
-      osc(x, ah, (t) => f * k * 2 ** ((cents2 + vibrato(t)) / 1200), (t) => 0.3 * gain * swell(t, 1.15, 0.5, 3.4));
+      osc(x, ah, (t) => f * k * 2 ** ((cents3 + vibrato(t)) / 1200), (t) => 0.3 * gain * swell(t, 1.15, 0.5, 3.4));
       pan(out, x, 0, 1, side3);
       yield;
     }
@@ -43745,10 +43863,10 @@ var THING_RECIPES = {
     const grow = (from, to, curve = 1.3) => (t) => 10 ** (lerp2(from, to, clamp6(t / cut3) ** curve) / 20);
     const mellow = table([[1, 0.8], [2, 1, 1], [3, 0.6, 2], [4, 0.5], [5, 0.3, 1], [6, 0.25], [8, 0.12]]);
     const harsh = table(Array.from({ length: 44 }, (_, i) => [i + 1, (i + 1) ** -0.62 * Math.exp(-i / 34), i * i * 0.21]));
-    const near = grow(-22, -4), rasp = grow(-46, 0, 1.6), octave = grow(-70, 0, 1.9), twelfth = grow(-90, 0, 2.2);
+    const near3 = grow(-22, -4), rasp = grow(-46, 0, 1.6), octave = grow(-70, 0, 1.9), twelfth = grow(-90, 0, 2.2);
     yield;
     for (const [ch, detune] of [[before[0], 0.9988], [before[1], 1.0011]]) {
-      osc(ch, mellow, (t) => climb(t) * detune, (t) => 0.5 * near(t) * (1 - 0.55 * bump(t, 0.25, 0.28)));
+      osc(ch, mellow, (t) => climb(t) * detune, (t) => 0.5 * near3(t) * (1 - 0.55 * bump(t, 0.25, 0.28)));
       yield;
       osc(ch, harsh, (t) => climb(t) * detune, (t) => 0.34 * rasp(t));
       yield;
@@ -43965,7 +44083,7 @@ var THING_RECIPES = {
   // The last two bars of the tune, on a real piano in the next room, with every note present.
   "home.arrive": function* (r) {
     const T = 9.5, x = mono(T), last = [note2("D", 3) / 2, note2("D", 3), note2("A", 3), note2("Fs", 4), note2("A", 4), note2("D", 5)];
-    const score = [
+    const score2 = [
       // [seconds, Hz, touch]
       [1.1, note2("E", 5), 0.5],
       [1.1, note2("A", 3), 0.34],
@@ -43975,7 +44093,7 @@ var THING_RECIPES = {
       ...last.map((f, i) => [3.75 + i * 0.055, f, [0.42, 0.34, 0.3, 0.36, 0.28, 0.52][i]])
     ];
     strike(x, 0.02, [[92, 0.12, 0.8], [168, 0.09, 0.7], [345, 0.06, 0.5], [1100, 0.03, 0.3]], 16e-4, 0.16, r, 0.03);
-    for (const [at3, f, touch2] of score) yield* piano(x, at3, f, r, touch2, 1.15);
+    for (const [at3, f, touch2] of score2) yield* piano(x, at3, f, r, touch2, 1.15);
     filter(x, "lp", 2100, 0.6, "peak", 420, 0.8, 3);
     fade(x, 1e-3, 2.4);
     const out = stereo(T);
@@ -43993,8 +44111,8 @@ var THING_RECIPES = {
       yield;
       filter(ch, "lp", 4200, 0.5, "lp", 9e3, 0.6, true);
       yield;
-      const ease5 = wander(r, 2.2, [1, 2, 3, 5]);
-      shape(ch, (_, u) => ease5(u));
+      const ease6 = wander(r, 2.2, [1, 2, 3, 5]);
+      shape(ch, (_, u) => ease6(u));
       yield;
     }
     for (let i = 0; i < 700; i++) {
@@ -44043,8 +44161,8 @@ var THING_RECIPES = {
   ...takes("home.bird", 5, function* (r, i) {
     const x = mono(2.3), whistle = table([[1, 1], [2, 0.1]]);
     const sing = (at3, seconds, f0, f1, bend, amp, trill = 0) => {
-      const hz = (t2) => lerp2(f0, f1, t2 / seconds) + bend * Math.sin(Math.PI * t2 / seconds) + trill * Math.sin(TAU3 * 28 * t2);
-      osc(x, whistle, hz, (t2) => amp * Math.sin(Math.PI * Math.min(1, t2 / seconds) ** 0.8) ** 1.3, { at: at3, dur: seconds });
+      const hz2 = (t2) => lerp2(f0, f1, t2 / seconds) + bend * Math.sin(Math.PI * t2 / seconds) + trill * Math.sin(TAU3 * 28 * t2);
+      osc(x, whistle, hz2, (t2) => amp * Math.sin(Math.PI * Math.min(1, t2 / seconds) ** 0.8) ** 1.3, { at: at3, dur: seconds });
     };
     let t = 0.02;
     if (i < 3) {
@@ -44113,8 +44231,8 @@ function* sheet(r, T, haste, flaps, { from = 950, to = 10500, rub = 0.17, hand: 
   }
   return x;
 }
-function crease(x, t, hz, seconds, amp, r) {
-  const n = Math.round(seconds * SR), from = Math.round(t * SR), k = Math.min(1, TAU3 * hz / SR);
+function crease(x, t, hz2, seconds, amp, r) {
+  const n = Math.round(seconds * SR), from = Math.round(t * SR), k = Math.min(1, TAU3 * hz2 / SR);
   for (let i = 0, high = 0, low = 0; i < n && from + i < x.length; i++) {
     high += k * (r() * 2 - 1 - high);
     low += 0.12 * (high - low);
@@ -44138,16 +44256,16 @@ var HOOK = [[1180, 0.03, 0.6], [1960, 0.026, 1], [3140, 0.02, 0.9], [4870, 0.013
 var GONGS = [[1064, 1, 1], [1330, 0.8, 0.8], [1724, 0.5, 0.3], [2155, 0.4, 0.25]];
 var CABINET = [[168, 0.05, 0.9], [322, 0.045, 1], [641, 0.032, 0.8], [1190, 0.022, 0.7], [2080, 0.014, 0.6], [3430, 9e-3, 0.5]];
 var small = (x) => filter(x, "hp", 430, 0.8, "peak", 1700, 1.1, 4, "lp", 5600, 0.7);
-var beep = (x, at3, seconds, hz, partials, amp, ease5 = 6e-3) => osc(x, table(partials), hz, (t) => amp * smooth4(0, ease5, t) * (1 - smooth4(seconds - ease5 * 1.5, seconds, t)), { at: at3, dur: seconds + 0.01 });
+var beep = (x, at3, seconds, hz2, partials, amp, ease6 = 6e-3) => osc(x, table(partials), hz2, (t) => amp * smooth4(0, ease6, t) * (1 - smooth4(seconds - ease6 * 1.5, seconds, t)), { at: at3, dur: seconds + 0.01 });
 function flex(x, r, at3, n, amp) {
   for (let i = 0; i < n; i++, at3 += r.range(0.025, 0.07), amp *= 0.8)
     strike(x, at3, [[2380, 0.02, 1], [3710, 0.014, 0.8], [5620, 8e-3, 0.5], [420, 0.02, 0.4]], 2e-4, amp * r.range(0.5, 1), r, 0.12);
 }
-function drop(x, at3, hz, life, amp, bend = 0.5) {
+function drop(x, at3, hz2, life, amp, bend = 0.5) {
   const from = Math.round(at3 * SR), n = Math.min(x.length - from, Math.ceil(life * 1.6 * SR));
   for (let i = 0, phase = 0; i < n; i++) {
     const t = i / SR;
-    phase += hz * (1 + bend * (1 - Math.exp(-t * 40))) / SR;
+    phase += hz2 * (1 + bend * (1 - Math.exp(-t * 40))) / SR;
     x[from + i] += amp * Math.sin(TAU3 * phase) * Math.min(1, t / 8e-4) * Math.exp(-4.6 * t / life);
   }
 }
@@ -44193,7 +44311,7 @@ var GADGET_RECIPES = {
   // A motor no larger than a pea, with its weight on one side, and the loose case around it. It turns at F sharp: whoever is
   // calling is calling from home.
   "buzz": function* (r) {
-    const T = 0.62, x = mono(T), hz = note2("Fs", 3), speed = (t) => hz * smooth4(-0.03, 0.07, t) * (1 - 0.55 * smooth4(0.42, 0.56, t));
+    const T = 0.62, x = mono(T), hz2 = note2("Fs", 3), speed = (t) => hz2 * smooth4(-0.03, 0.07, t) * (1 - 0.55 * smooth4(0.42, 0.56, t));
     const level = (t) => smooth4(0, 0.05, t) * (1 - smooth4(0.43, 0.55, t)) * (1 + 0.12 * Math.sin(TAU3 * 13 * t)), loose = white(mono(T), r);
     yield;
     osc(x, table([[1, 0.7], [2, 1, 1], [3, 0.55, 0.4], [4, 0.5, 2], [5, 0.25], [6, 0.28, 1], [8, 0.14], [10, 0.07, 2]]), speed, (t) => 0.5 * level(t));
@@ -44332,12 +44450,12 @@ var GADGET_RECIPES = {
   // Thermal paper: a stepping motor that takes one step for every row of dots, a little faster over the empty ones, its
   // gears, and the paper hissing out past the edge of the cutter. Then the blade.
   "printer": function* (r) {
-    const T = 2.95, x = mono(T), { cut: cut3 } = PRINT, hz = note2("D", 5);
+    const T = 2.95, x = mono(T), { cut: cut3 } = PRINT, hz2 = note2("D", 5);
     const runs = [[0.05, 0.31, 1.25], [0.37, 0.66, 1], [0.69, 0.97, 1], [1.02, 1.13, 1.25], [1.17, 1.66, 1], [1.69, 1.93, 1], [1.97, 2.2, 1.35]];
     const gear = table([[1, 0.5], [2, 1, 1], [3, 0.35], [4, 0.5, 2], [6, 0.22], [8, 0.14, 1], [11, 0.06]]), rows = unsteady(x.length, 46, r);
     for (const [from, to, pace] of runs) {
       const t1 = to - from;
-      osc(x, gear, (t) => hz * pace * smooth4(-0.02, 0.025, t) * (1 - 0.3 * smooth4(t1 - 0.02, t1, t)), (t) => 0.3 * smooth4(0, 0.012, t) * (1 - smooth4(t1 - 0.015, t1, t)), { at: from, dur: t1 });
+      osc(x, gear, (t) => hz2 * pace * smooth4(-0.02, 0.025, t) * (1 - 0.3 * smooth4(t1 - 0.02, t1, t)), (t) => 0.3 * smooth4(0, 0.012, t) * (1 - smooth4(t1 - 0.015, t1, t)), { at: from, dur: t1 });
       strike(x, from, CABINET, 8e-4, 0.22, r, 0.05);
       strike(x, to, CABINET, 1e-3, 0.16, r, 0.05);
     }
@@ -44457,16 +44575,16 @@ var GADGET_RECIPES = {
   // Something very large, very low, going over from left to right. What gives it away is the comb that slides through the roar: its own
   // echo from the roof, late by less and less, and then by more.
   "jet": function* (r) {
-    const T = 7, over2 = 2.9, out = stereo(T), near = (t) => 1 / (1 + ((t - over2) / (t < over2 ? 1.5 : 2)) ** 2);
-    const level = (t) => near(t) ** 0.85 * smooth4(0, 0.9, t) * (1 - smooth4(5.2, 7, t)), ragged = unsteady(out[0].length, 9, r);
+    const T = 7, over2 = 2.9, out = stereo(T), near3 = (t) => 1 / (1 + ((t - over2) / (t < over2 ? 1.5 : 2)) ** 2);
+    const level = (t) => near3(t) ** 0.85 * smooth4(0, 0.9, t) * (1 - smooth4(5.2, 7, t)), ragged = unsteady(out[0].length, 9, r);
     const roar = white(mono(T), r), fans = white(mono(T), r), echo2 = mono(T);
     yield;
     pink(roar);
     yield;
-    sweep(roar, (t) => 210 + 4200 * near(t) ** 1.2, 0.6, "lp");
+    sweep(roar, (t) => 210 + 4200 * near3(t) ** 1.2, 0.6, "lp");
     yield;
     for (let i = 0, late = 0; i < echo2.length; i++) {
-      if ((i & 31) === 0) late = (9e-4 + 75e-4 * (1 - near(i / SR)) ** 0.7) * SR;
+      if ((i & 31) === 0) late = (9e-4 + 75e-4 * (1 - near3(i / SR)) ** 0.7) * SR;
       const j = Math.floor(i - late), u = i - late - j;
       if (j >= 0) echo2[i] = roar[j] * (1 - u) + roar[j + 1] * u;
       if (i % 6e4 === 59999) yield;
@@ -44500,11 +44618,11 @@ var GADGET_RECIPES = {
   // For a pair of headphones: a tap running into a full bowl, the plates going into the rack one by one, and whoever does it
   // humming what she remembers of the tune. She stops where everybody stops.
   "sink": function* (r) {
-    const T = 9.4, x = mono(T), tap = white(mono(T), r), ease5 = wander(r, 1.6, [3, 5, 8]);
+    const T = 9.4, x = mono(T), tap = white(mono(T), r), ease6 = wander(r, 1.6, [3, 5, 8]);
     filter(tap, "bp", 900, 0.4, "hp", 240, 0.7);
     yield;
     filter(tap, "lp", 4600, 0.6);
-    shape(tap, (t, u) => 0.2 * ease5(u) * (1 - 0.72 * smooth4(5.2, 5.5, t)));
+    shape(tap, (t, u) => 0.2 * ease6(u) * (1 - 0.72 * smooth4(5.2, 5.5, t)));
     add(x, tap);
     yield;
     for (let i = 0, t = 0; t < T - 0.1; t += 9e-3 * r.range(0.1, 1.9), i++) {
@@ -44522,15 +44640,15 @@ var GADGET_RECIPES = {
     let before = 0;
     for (const n of TUNE) {
       if (n.lost || n.beat > 8) continue;
-      const hz = n.hz / 2, from = before || hz, long = held(n), waver = (t) => Math.sin(TAU3 * 5.1 * t);
+      const hz2 = n.hz / 2, from = before || hz2, long = held(n), waver = (t) => Math.sin(TAU3 * 5.1 * t);
       osc(
         x,
         voice2,
-        (t) => lerp2(from, hz, smooth4(0, 0.09, t)) * (1 + 7e-3 * smooth4(0.25, 0.6, t) * waver(t)),
+        (t) => lerp2(from, hz2, smooth4(0, 0.09, t)) * (1 + 7e-3 * smooth4(0.25, 0.6, t) * waver(t)),
         (t) => 0.055 * smooth4(0, 0.07, t) * (1 - smooth4(long - 0.18, long, t)) * (1 + 0.1 * waver(t + 0.2)),
         { at: 0.55 + n.beat * beat, dur: long }
       );
-      before = n.beat % 6 === 2 ? 0 : hz;
+      before = n.beat % 6 === 2 ? 0 : hz2;
       yield;
     }
     return yield* finishInSlices(filter(fade(x, 0.1, 0.2), "hp", 120, 0.7), -26);
@@ -45045,6 +45163,26 @@ var LINES = [
     "file": "voice/forbidden_sale.mp3"
   },
   {
+    "id": "car_owner",
+    "voice": "f",
+    "tags": ["car"],
+    "text": "Would the owner of the small red car please continue. You are doing very well.",
+    "keep": [6, 7, 9],
+    "words": [0.06, 0.16, 0.21, 0.31, 0.39, 0.69, 0.74, 0.81, 0.86, 0.94, 1.04, 1.41, 1.46, 1.66, 1.74, 1.96, 2.01, 2.31, 2.36, 2.94, 3.99, 4.14, 4.19, 4.24, 4.29, 4.59, 4.64, 4.89, 4.94, 5.3],
+    "duration": 5.42,
+    "file": "voice/car_owner.mp3"
+  },
+  {
+    "id": "car_won",
+    "voice": "f",
+    "tags": ["car"],
+    "text": "The car has now been won. Nobody else had entered. Please keep to the right.",
+    "keep": [1, 5, 9, 14],
+    "words": [0.04, 0.09, 0.17, 0.49, 0.54, 0.69, 0.74, 0.97, 1.02, 1.17, 1.22, 1.57, 2.27, 2.64, 2.69, 2.92, 2.94, 3.02, 3.07, 3.54, 4.32, 4.64, 4.72, 4.92, 4.97, 5.02, 5.07, 5.12, 5.17, 5.62],
+    "duration": 5.74,
+    "file": "voice/car_won.mp3"
+  },
+  {
     "id": "forbidden",
     "voice": "her",
     "tags": ["forbidden"],
@@ -45260,10 +45398,10 @@ var Scene2 = class {
     this.#halls(ring4);
     this.#lamp(t0, calm, gain, ring4);
     for (let i = 1; i <= 3; i++) {
-      const pos = this.spots[i], near = FORBIDDEN[`near${i}`], foot = { pos, ref: 2.1, wet: 0.5, hrtf: true };
-      ring4(`step.terrazzo.heel.${i}`, near, { ...foot, gain: [0.62, 0.58, 0.42][i - 1], rate: 0.93, lp: 7e3 });
-      ring4(`step.terrazzo.ball.${i + 1}`, near + 0.16, { ...foot, gain: [0.6, 0.56, 0.42][i - 1], rate: 0.95, lp: 6e3 });
-      ring4("dark.sleeve", near + 0.1, { pos: { ...pos, y: 1.2 }, ref: 1, wet: 0.1, hrtf: true, gain: [0.5, 0.9, 1.1][i - 1], rate: 1 + 0.06 * i });
+      const pos = this.spots[i], near3 = FORBIDDEN[`near${i}`], foot = { pos, ref: 2.1, wet: 0.5, hrtf: true };
+      ring4(`step.terrazzo.heel.${i}`, near3, { ...foot, gain: [0.62, 0.58, 0.42][i - 1], rate: 0.93, lp: 7e3 });
+      ring4(`step.terrazzo.ball.${i + 1}`, near3 + 0.16, { ...foot, gain: [0.6, 0.56, 0.42][i - 1], rate: 0.95, lp: 6e3 });
+      ring4("dark.sleeve", near3 + 0.1, { pos: { ...pos, y: 1.2 }, ref: 1, wet: 0.1, hrtf: true, gain: [0.5, 0.9, 1.1][i - 1], rate: 1 + 0.06 * i });
     }
     const gate2 = engine.gate.gain;
     gate2.cancelScheduledValues(t0);
@@ -45389,9 +45527,9 @@ var Player = class {
     source.start(now2, offset);
     return Object.assign(this.#part(source, gain, into), { began: now2 - offset });
   }
-  tone(hz, gain = 1, into = this.into) {
+  tone(hz2, gain = 1, into = this.into) {
     const source = this.engine.make("Oscillator");
-    source.frequency.value = hz;
+    source.frequency.value = hz2;
     source.start();
     return this.#part(source, gain, into);
   }
@@ -45423,9 +45561,9 @@ var CrystalPlayer = class extends Player {
     this.strain.connect(into);
     const semitone = f * 16 / 15;
     const cluster = [[f, 1, 0.5], [f, -1, 0.5], [f * 2, 0.7, 0.26], [f * 2, -0.7, 0.22], [semitone, 0, 0], [semitone, 0, 0]];
-    this.partials = cluster.map(([hz, side3, level], i) => {
-      const { source, gain } = this.tone(hz, level, this.strain);
-      return { pitch: source.frequency, gain, hz, side: side3, drift: side3 ? 0 : i === 4 ? 0.5 : -0.5 };
+    this.partials = cluster.map(([hz2, side3, level], i) => {
+      const { source, gain } = this.tone(hz2, level, this.strain);
+      return { pitch: source.frequency, gain, hz: hz2, side: side3, drift: side3 ? 0 : i === 4 ? 0.5 : -0.5 };
     });
   }
   stop(at3) {
@@ -45461,8 +45599,8 @@ var CrystalPlayer = class extends Player {
   }
   /** Where the piano itself is out of earshot, single notes of it still get through. */
   #strayNote() {
-    const { r } = this, hz = r.pick([NOTES2[2], note2("D", 4), note2("E", 4), note2("A", 4), note2("B", 4)]), i = pianoRoot(hz);
-    this.hit(`piano.${i}`, this.next, r.range(0.25, 0.6), pianoRate(hz, i) * cents(r.range(-24, 9)), 2600);
+    const { r } = this, hz2 = r.pick([NOTES2[2], note2("D", 4), note2("E", 4), note2("A", 4), note2("B", 4)]), i = pianoRoot(hz2);
+    this.hit(`piano.${i}`, this.next, r.range(0.25, 0.6), pianoRate(hz2, i) * cents(r.range(-24, 9)), 2600);
     this.next += r.range(2.4, 6.5);
   }
   /** Bells that gather themselves out of the air and stop at the blow; drops that fall upwards. */
@@ -45569,9 +45707,9 @@ var PianoPlayer = class extends Player {
   tick(now2) {
     while (this.next < now2 + AHEAD) this.#play();
   }
-  #key(hz, gain, delay = 0) {
-    const i = pianoRoot(hz);
-    this.hit(`piano.${i}`, this.next + delay, gain, pianoRate(hz, i) * cents(-19 + 13 * Math.sin(hz * 1.7)), 3600);
+  #key(hz2, gain, delay = 0) {
+    const i = pianoRoot(hz2);
+    this.hit(`piano.${i}`, this.next + delay, gain, pianoRate(hz2, i) * cents(-19 + 13 * Math.sin(hz2 * 1.7)), 3600);
   }
   #play() {
     const { r } = this, n = TUNE[this.at], wrong = r() < 0.07, silent = r() < 0.16 || n.lost && r() < 0.7;
@@ -45840,7 +45978,7 @@ var FieldPlayer = class extends Player {
   }
   tick(now2) {
     const { engine, home, r } = this, { ear, ahead, time: time2 } = engine, turn2 = Math.hypot(ahead.x, ahead.z) || 1, rx = -ahead.z / turn2 * SIDES, rz = ahead.x / turn2 * SIDES;
-    const here = gustAt(ear.x, ear.z, time2), near = clamp6(home.tree);
+    const here = gustAt(ear.x, ear.z, time2), near3 = clamp6(home.tree);
     this.wind = here;
     this.air.level.to(0.28 + 0.85 * here, now2, 0.25);
     this.air.cut.to(500 + 1500 * here, now2, 0.25);
@@ -45850,9 +45988,9 @@ var FieldPlayer = class extends Player {
       blade.cut.to(1900 + 5600 * g, now2, 0.16);
     }
     const gust = gustAt(CROWN.x, CROWN.z, time2), rustle2 = 0.16 + gust ** 1.1;
-    this.leaves.level.to(near ** 2 * 1.3 * rustle2, now2, 0.2);
+    this.leaves.level.to(near3 ** 2 * 1.3 * rustle2, now2, 0.2);
     this.leaves.cut.to(1800 + 7e3 * gust, now2, 0.2);
-    this.far.level.to((1 - near * 0.7) * rustle2 * 0.5 * clamp6(9 / (engine.distance(CROWN) + 1), 0.05, 1), now2, 0.2);
+    this.far.level.to((1 - near3 * 0.7) * rustle2 * 0.5 * clamp6(9 / (engine.distance(CROWN) + 1), 0.05, 1), now2, 0.2);
     this.#lark(now2);
     for (const c of this.crickets) this.#cricket(now2, c);
     if (now2 < this.chime) return;
@@ -45903,10 +46041,682 @@ var FieldPlayer = class extends Player {
   }
 };
 
+// src/audio/car.js
+var IDLE = 850;
+var START = { turn: 0.07, cough: 0.74, catch: 0.98, over: 2.4 };
+var startRpm = (t) => t < START.turn ? 0 : t < START.catch ? 235 + 45 * Math.sin((t - START.turn) * TAU3 * 7.4) : IDLE + 1150 * smooth4(0, 0.3, t - START.catch) * Math.exp(-Math.max(0, t - START.catch - 0.3) * 3.2);
+var BANDS = [[950, 26], [1750, 40], [3e3, 64], [4800, 92]];
+var length = ([rpm, cycles]) => Math.round(cycles * 120 / rpm * 24e3);
+var TURNS2 = BANDS.map((band) => band[1] * 120 * 24e3 / length(band));
+var WHEELBASE = 2.24;
+var FLOORS = {
+  terrazzo: { hard: 1, soft: 0.1, joint: 6, clack: 0.75, squeal: 1 },
+  carpet: { hard: 0, soft: 1, joint: 12, clack: 0.16, squeal: 0.08 },
+  rubber: { hard: 0.35, soft: 0.6, joint: 4, clack: 0.35, squeal: 0.45 },
+  metal: { hard: 1.2, soft: 0.2, joint: 3, clack: 1.1, squeal: 0.5 }
+};
+var UNEVEN = [1, 0.76, 1.12, 0.86];
+var LATE = [0, 9e-3, -6e-3, 0.012];
+function* motor(r, band, load2) {
+  const [rpm, cycles] = band, n = length(band), cycle = n / SR / cycles, k = clamp6((rpm - 900) / 3900);
+  const blow = new Float32Array(n), gulp = new Float32Array(n), metal2 = new Float32Array(n), tall = lerp2(42e-4, 17e-4, k), rise = tall * 0.28;
+  const pulse = (out, at3, amp, a, d) => {
+    const count = Math.ceil(d * 7 * SR);
+    let j = Math.round(at3 * SR) % n;
+    if (j < 0) j += n;
+    for (let i = 0; i < count; i++) {
+      const t = i / SR;
+      out[j] += amp * (1 - Math.exp(-t / a)) * Math.exp(-t / d);
+      if (++j >= n) j = 0;
+    }
+  };
+  const tappets = Array.from({ length: 8 }, (_, i) => [(i + 0.5) / 8 + r.range(-0.02, 0.02), r.range(0.3, 1), r.range(2100, 3600)]);
+  for (let c = 0; c < cycles; c++) {
+    const breath2 = 1 + (load2 ? 0.05 : 0.16) * (r() * 2 - 1);
+    for (let j = 0; j < 4; j++) {
+      const at3 = (c + 0.1 + j / 4 + LATE[j] * lerp2(1, 0.4, k) + (r() * 2 - 1) * lerp2(4e-3, 15e-4, k)) * cycle;
+      let amp = UNEVEN[j] * breath2 * (1 + (load2 ? 0.05 : 0.2) * (r() * 2 - 1));
+      if (!load2) amp *= r() < 0.1 ? 0.3 : r() < 0.09 ? 1.55 : 1;
+      pulse(blow, at3, amp, rise, tall);
+      pulse(gulp, at3 + cycle * (j & 1 ? 0.14 : 0.1), (j & 1 ? 0.62 : 1) * UNEVEN[j + 2 & 3] * (0.85 + 0.3 * r()), 5e-4, tall * 0.9);
+      const hit = (load2 ? 1 : 0.5) * amp;
+      ring2(metal2, at3, 640 * r.range(0.97, 1.03), 0.014, 0.07 * hit, 0, true);
+      ring2(metal2, at3, 1180 * r.range(0.96, 1.04), 9e-3, 0.075 * hit, 0, true);
+      ring2(metal2, at3, 1930 * r.range(0.95, 1.05), 6e-3, 0.055 * hit, 0, true);
+    }
+    for (const [phase, amp, f] of tappets) ring2(metal2, (c + phase) * cycle, f, 4e-3, 0.022 * amp * r.range(0.7, 1.2), 0, true);
+    if (c % 16 === 15) yield;
+  }
+  const x = yield* bodyInSlices(blow, [[52, 1.6, 1.1], [98, 2, 0.85], [166, 2.5, 0.52], [262, 3.2, 0.62], [405, 3.4, 0.3], [640, 3, 0.14], [980, 2.5, 0.06]], true);
+  add(x, blow, 0, 0.16);
+  yield;
+  if (load2) {
+    const box4 = yield* bodyInSlices(gulp, [[142, 3, 0.2], [213, 4, 1], [318, 4.5, 1], [447, 4.5, 0.7], [655, 4, 0.35]], true);
+    add(x, box4, 0, 0.62);
+    const air = white(new Float32Array(n), r);
+    filter(air, "bp", 520, 0.6, "lp", 1500, 0.6, true);
+    for (let i = 0; i < n; i++) air[i] *= Math.min(1.5, gulp[i]);
+    add(x, air, 0, 0.5);
+    yield;
+  } else {
+    const crackle = white(new Float32Array(n), r), grip = wander(r, 12, [5, 7, 11, 17, 23]);
+    filter(crackle, "bp", 240, 0.8, "lp", 700, 0.6, true);
+    for (let i = 0; i < n; i++) crackle[i] *= blow[i] * clamp6(grip(i / n) - 0.6, 0, 1.4);
+    add(x, crackle, 0, 1.1);
+    yield;
+  }
+  add(x, metal2, 0, lerp2(0.9, 0.55, k));
+  filter(x, "hp", 26, 0.7, "lp", lerp2(3800, 5200, k), 0.6, true);
+  yield;
+  let top = 0;
+  for (let i = 0; i < n; i++) top = Math.max(top, Math.abs(x[i]));
+  for (let i = 0; i < n; i++) x[i] = Math.tanh(1.3 * x[i] / top);
+  return yield* finishInSlices(x, -20, true);
+}
+var overRound = (fn) => (_, u) => fn(u);
+var SHELL2 = [[58, 0.16, 1], [83, 0.15, 0.9], [127, 0.11, 0.8], [196, 0.09, 0.6], [311, 0.07, 0.4], [487, 0.05, 0.25], [820, 0.03, 0.12]];
+function tag2(x, at3, amp, r) {
+  for (let i = 0, t = at3, a = amp; i < 4; i++, t += r.range(0.016, 0.05), a *= r.range(0.4, 0.75)) {
+    strike(x, t, [[2750, 0.035, 1], [4380, 0.025, 0.7], [6900, 0.014, 0.4]], 1e-4, a * 0.35, r, 0.05);
+    strike(x, t + 3e-3, [[640, 0.012, 1], [1350, 8e-3, 0.8]], 4e-4, a * 0.8, r, 0.08);
+  }
+}
+var CAR_RECIPES = {
+  ...Object.fromEntries(BANDS.flatMap((band, i) => [[`car.on.${i}`, (r) => motor(r, band, 1)], [`car.off.${i}`, (r) => motor(r, band, 0)]])),
+  /** What the cabin makes of any sound in it: the sound itself, dull; a dozen panes and panels at arm's length; and a handful of notes at which a
+   *  steel box of two and a half cubic metres booms. */
+  "car.cabin": (r) => {
+    const out = stereo(0.15);
+    for (const [c, x] of out.entries()) {
+      x[0] = 0.72;
+      for (let i = 0; i < 16; i++) x[Math.round((9e-4 + 75e-4 * r()) * SR)] += 0.2 * (r() < 0.4 ? -1 : 1) * r.range(0.4, 1) * 0.9 ** i;
+      filter(x, "lp", 4600, 0.55);
+      for (const [f, t60, g] of [[61, 0.13, 0.3], [93, 0.15, 0.5], [128, 0.12, 0.32], [171, 0.1, 0.4], [236, 0.08, 0.3], [318, 0.06, 0.24], [447, 0.045, 0.2]])
+        ring2(x, 4e-4 * c, f * (c ? 1.012 : 1), t60, g * 13.8 / (t60 * SR), c * 0.5);
+      fade(x, 0, 0.03);
+    }
+    return out;
+  },
+  // --- rolling
+  /** Terrazzo: the tread sings one note, the air in the tyre another, and the shell carries both. At rate 1 it is 8.5 m/s. */
+  "car.roll.hard": function* (r) {
+    const T = 5.2, x = white(mono(T), r), turn2 = T * 5;
+    pink(x, true);
+    yield;
+    const hum = yield* bodyInSlices(x, [[74, 1.6, 1.2], [132, 2.4, 0.9], [214, 9, 1.3], [305, 14, 1.5], [610, 16, 0.5], [1150, 1.2, 0.16]], true);
+    yield;
+    const tread = table([[60, 0.6], [61, 0.35, 1], [59, 0.3, 2], [120, 0.18], [1, 0]]);
+    osc(hum, tread, turn2 / T, 0.16);
+    const round2 = wander(r, 3, [Math.round(turn2), Math.round(turn2) * 2, 7, 11]);
+    shape(hum, (_, u) => 0.7 + 0.3 * round2(u));
+    yield;
+    return yield* finishInSlices(hum, -24, true);
+  },
+  /** Carpet: only the weight of the car. */
+  "car.roll.soft": function* (r) {
+    const T = 4.7, x = white(mono(T), r);
+    pink(x, true);
+    yield;
+    filter(x, "hp", 38, 0.7, "lp", 210, 0.6, "lp", 520, 0.5, true);
+    shape(x, overRound(wander(r, 4, [9, 13, 17, 23])));
+    yield;
+    return yield* finishInSlices(x, -27, true);
+  },
+  /** Rubber on a polished floor, as in a car park: grips, lets go, grips, a few hundred times a second. */
+  "car.squeal": function* (r) {
+    const T = 3.4, out = mono(T), wave = table([[1, 1], [2, 0.42, 1], [3, 0.24, 2], [4, 0.1], [5, 0.06, 1]]);
+    for (const [f, a] of [[610, 1], [742, 0.7], [905, 0.35]]) {
+      const cycles = Math.round(f * T), loud = wander(r, 8, [3, 5, 7, 11]), slides = [2, 3, 5, 8].map((k) => [k * TAU3, r() * TAU3, 0.011 * f * T / (k * TAU3)]);
+      for (let i = 0; i < out.length; i++) {
+        const u = i / out.length, phase = (cycles * u + slides.reduce((sum, [w, p, depth]) => sum + depth * Math.sin(w * u + p), 0) + 99) % 1 * 2048, k = phase | 0;
+        out[i] += a * loud(u) ** 2 * lerp2(wave[k], wave[k + 1], phase - k);
+        if (i % 12e3 === 11999) yield;
+      }
+      yield;
+    }
+    const rub = white(mono(T), r);
+    filter(rub, "bp", 900, 0.8, "lp", 2200, 0.6, true);
+    add(out, rub, 0, 0.5);
+    filter(out, "lp", 1900, 0.6, "hp", 260, 0.6, true);
+    yield;
+    return yield* finishInSlices(out, -24, true);
+  },
+  ...takes("car.chirp", 3, (r) => {
+    const x = mono(0.16), f = r.range(780, 1060), wave = table([[1, 1], [2, 0.3, 1], [3, 0.12]]);
+    osc(x, wave, (t) => f * (1 + 0.1 * Math.sin(t * 31)), (t) => Math.sin(Math.PI * clamp6(t / 0.13)) ** 1.4 * 0.5);
+    return finish(filter(fade(x, 4e-3, 0.02), "lp", 2400, 0.6), -31);
+  }),
+  /** Air: past the door seals outside, and out of the heater inside. */
+  "car.air": function* (r) {
+    const x = white(mono(4.1), r);
+    pink(x, true);
+    yield;
+    shape(filter(x, "hp", 130, 0.6, true), overRound(wander(r, 4, [3, 5, 7, 11])));
+    return yield* finishInSlices(x, -25, true);
+  },
+  /** One axle over the strip of brass between two slabs. */
+  ...takes("car.joint", 4, (r) => {
+    const x = mono(0.4);
+    strike(x, 2e-3, [[49, 0.13, 1], [77, 0.12, 0.8], [118, 0.09, 0.5], [205, 0.06, 0.3]], 6e-3, 1, r, 0.05);
+    strike(x, 4e-3, [[420, 0.03, 1], [760, 0.02, 0.6]], 16e-4, 0.09, r, 0.08);
+    return finish(filter(fade(x, 1e-3, 0.1), "lp", 1100, 0.6), -27);
+  }),
+  /** Trim that was pressed in the year nobody ordered enough clips. */
+  ...takes("car.rattle", 4, (r) => {
+    const x = mono(0.35);
+    for (let i = 0, t = 2e-3, a = 1; i < 6; i++, t += r.range(0.011, 0.03), a *= r.range(0.5, 0.9)) strike(x, t, [[510, 0.022, 0.9], [930, 0.016, 1], [1720, 0.01, 0.6]], 4e-4, a * 0.5, r, 0.12);
+    return finish(filter(fade(x, 1e-3, 0.08), "lp", 3e3, 0.6), -35);
+  }),
+  ...takes("car.tag", 3, (r) => {
+    const x = mono(0.45);
+    tag2(x, 2e-3, 1, r);
+    return finish(filter(fade(x, 6e-4, 0.1), "lp", 7e3, 0.6), -37);
+  }),
+  /** Something burns in the exhaust that should have burnt in the engine. */
+  ...takes("car.pop", 4, (r) => {
+    const x = mono(0.28);
+    puff(x, 1e-3, 12e-4, 0.035, 1, r, ["bp", 210, 0.7]);
+    strike(x, 1e-3, [[88, 0.08, 1], [143, 0.07, 0.8], [262, 0.05, 0.5]], 3e-3, 1.1, r, 0.08);
+    return finish(filter(fade(x, 1e-3, 0.06), "lp", 900, 0.6), -25);
+  }),
+  // --- once
+  "car.door.open": (r) => {
+    const x = mono(1.1), hinge = white(mono(0.55), r), grip = unsteady(hinge.length, 34, r);
+    strike(x, 4e-3, [[1480, 0.03, 1], [2650, 0.02, 0.7], [620, 0.04, 0.8]], 3e-4, 0.5, r, 0.05);
+    strike(x, 0.055, steel(r, 0.6), 6e-4, 0.55, r, 0.05);
+    strike(x, 0.058, retuned(SHELL2, 1.5), 3e-3, 0.5, r, 0.04);
+    sweep(hinge, (t) => lerp2(300, 460, t / 0.55), 5);
+    for (let i = 0; i < hinge.length; i++) hinge[i] *= clamp6(grip(i) + 0.2) * Math.sin(Math.PI * i / hinge.length);
+    add(x, hinge, 0.14, 0.5);
+    strike(x, 0.68, [[170, 0.08, 1], [330, 0.06, 0.6]], 3e-3, 0.35, r, 0.05);
+    return finish(filter(fade(x, 1e-3, 0.2), "lp", 7e3, 0.6), -27);
+  },
+  /** Thin doors make a small noise first and a large one after it. */
+  "car.door.shut": (r) => {
+    const x = mono(1.1);
+    puff(x, 0, 0.05, 0.03, 0.16, r, ["lp", 420, 0.6]);
+    strike(x, 0.062, SHELL2, 42e-4, 1.5, r, 0.03);
+    strike(x, 0.06, steel(r, 0.55), 6e-4, 0.55, r, 0.05);
+    strike(x, 0.083, steel(r, 0.8), 4e-4, 0.26, r, 0.05);
+    for (let i = 0, t = 0.1; i < 5; i++, t += r.range(0.012, 0.024)) strike(x, t, [[260, 0.03, 1], [415, 0.025, 0.8], [980, 0.012, 0.5]], 9e-4, 0.22 * 0.6 ** i, r, 0.06);
+    tag2(x, 0.12, 0.1, r);
+    return finish(warm(filter(fade(x, 1e-3, 0.25), "lp", 5600, 0.6), 1.2), -21);
+  },
+  /** A solenoid, three turns of a motor that is a little too small for it, one cylinder that is willing, and all of them. */
+  "car.start": function* (r) {
+    const x = mono(START.over), { turn: turn2, cough, catch: on } = START, squeeze = (t) => 0.5 - 0.5 * Math.cos((t - turn2) * TAU3 * 7.4);
+    strike(x, 4e-3, steel(r, 0.7), 6e-4, 0.5, r, 0.04);
+    strike(x, 6e-3, SHELL2, 3e-3, 0.35, r, 0.03);
+    const gate2 = (t) => smooth4(turn2, turn2 + 0.03, t) * (1 - smooth4(on + 0.02, on + 0.09, t)), pinion = table([[1, 1], [2, 0.6, 1], [3, 0.42, 2], [4, 0.2], [6, 0.14, 1], [8, 0.07]]);
+    const pitch = (t) => 408 * (1 - 0.17 * squeeze(t)) * (1 - 0.35 * Math.exp(-Math.max(0, t - turn2) * 26));
+    osc(x, pinion, pitch, (t) => 0.17 * gate2(t) * (0.55 + 0.45 * squeeze(t)));
+    yield;
+    osc(x, table([[1, 1], [2, 0.5, 1], [3, 0.2]]), (t) => pitch(t) * 0.118, (t) => 0.34 * gate2(t) * (0.3 + 0.7 * squeeze(t)));
+    const brush = white(mono(on + 0.1), r);
+    filter(brush, "bp", 1300, 0.7, "lp", 3200, 0.6);
+    shape(brush, (t) => 0.16 * gate2(t) * (0.35 + 0.65 * squeeze(t)));
+    add(x, brush);
+    yield;
+    for (const [at3, amp] of [[cough, 0.5], [cough + 0.034, 0.32], [on - 0.06, 0.7]]) puff(x, at3, 3e-3, 0.05, amp * 1.2, r, ["lp", 260, 0.8]);
+    for (let i = 0, t = on, gap2 = 0.06; t < START.over - 0.1; i++, t += gap2) {
+      const amp = 0.9 * Math.exp(-(t - on) * 3.4) * UNEVEN[i & 3] * r.range(0.8, 1.1);
+      if (amp < 0.05) break;
+      strike(x, t, [[56, 0.05, 1], [101, 0.045, 1], [170, 0.035, 0.7], [270, 0.025, 0.4]], 3e-3, amp * 0.7, r, 0.03);
+      puff(x, t, 2e-3, 0.016, amp * 0.35, r, ["bp", 420, 0.6]);
+      gap2 = lerp2(gap2, 0.0165, 0.3);
+    }
+    tag2(x, on + 0.03, 0.1, r);
+    yield;
+    return finish(warm(filter(fade(x, 1e-3, 0.15), "lp", 4600, 0.6), 1.3), -21.5);
+  },
+  /** Switched off: it turns over a few times more by itself, rocks on its rubbers, and begins to cool. */
+  "car.stop": function* (r) {
+    const x = mono(3.4);
+    strike(x, 3e-3, [[1900, 0.02, 1], [3100, 0.014, 0.7], [900, 0.03, 0.6]], 3e-4, 0.14, r, 0.04);
+    tag2(x, 0.03, 0.2, r);
+    for (const [at3, amp] of [[0.05, 0.55], [0.115, 0.5], [0.19, 0.42], [0.285, 0.36], [0.41, 0.5], [0.5, 0.22]]) {
+      strike(x, at3, [[39, 0.12, 1], [56, 0.1, 0.9], [92, 0.07, 0.6], [155, 0.05, 0.3]], 7e-3, amp, r, 0.04);
+      puff(x, at3, 4e-3, 0.03, amp * 0.18, r, ["bp", 300, 0.7]);
+    }
+    for (let i = 0; i < 3; i++) strike(x, 0.44 + i * r.range(0.03, 0.05), retuned(SHELL2, 1.2), 4e-3, 0.18 * 0.5 ** i, r, 0.05);
+    yield;
+    for (let i = 0, t = 1.1; t < 3.1; i++, t += r.range(0.28, 0.75)) ring2(x, t, r.pick([2340, 2910, 3480]) * r.range(0.98, 1.02), r.range(0.04, 0.09), 0.028 * 0.85 ** i);
+    yield;
+    return finish(filter(fade(x, 1e-3, 0.3), "lp", 6e3, 0.6), -26);
+  },
+  /** Two discs of steel behind the grille, a fourth apart and tuned to the building, like everything in it that means well. Two seconds of it go round. */
+  "car.horn": function* (r) {
+    const T = 2, x = mono(T);
+    for (const [f, a, skew] of [[400, 1, 0], [300, 0.85, 0.7]]) {
+      const reed = table(Array.from({ length: 14 }, (_, i) => {
+        const k = i + 1, hz2 = k * f;
+        return [k, k ** -0.9 * (1 + 2.2 * Math.exp(-(((hz2 - 1250) / 520) ** 2))) * (hz2 > 4200 ? 0.3 : 1), k * k * 0.13 + skew];
+      }));
+      osc(x, reed, f, a * 0.5);
+      osc(x, reed, f + 1, a * 0.11);
+      yield;
+    }
+    return yield* finishInSlices(filter(x, "lp", 3600, 0.6, "hp", 220, 0.6, true), -19, true);
+  },
+  ...takes("car.bump", 3, (r) => {
+    const x = mono(0.9);
+    strike(x, 2e-3, retuned(SHELL2, r.range(0.9, 1.1)), 75e-4, 1.6, r, 0.05);
+    puff(x, 1e-3, 5e-3, 0.05, 0.5, r, ["lp", 180, 0.7]);
+    strike(x, 0.012, steel(r, 0.45), 16e-4, 0.12, r, 0.05);
+    for (let i = 0, t = 0.05; i < 5; i++, t += r.range(0.02, 0.05)) strike(x, t, [[240, 0.03, 1], [530, 0.02, 0.8], [930, 0.015, 0.6]], 1e-3, 0.14 * 0.7 ** i, r, 0.1);
+    tag2(x, 0.07, 0.12, r);
+    return finish(filter(fade(x, 1e-3, 0.2), "lp", 3800, 0.6), -20);
+  }),
+  "car.brake.on": (r) => {
+    const x = mono(0.75);
+    for (let i = 0; i < 6; i++) strike(x, 0.01 + i * 0.042 * (1 + 0.05 * i), [[1250 + 45 * i, 0.016, 1], [2480, 0.01, 0.8], [410, 0.025, 0.8], [180, 0.03, 0.5]], 4e-4, 0.7 * (0.7 + 0.06 * i), r, 0.03);
+    puff(x, 0.1, 0.09, 0.12, 0.06, r, ["bp", 330, 4]);
+    return finish(filter(fade(x, 1e-3, 0.15), "lp", 5200, 0.6), -30);
+  },
+  "car.brake.off": (r) => {
+    const x = mono(0.5);
+    strike(x, 4e-3, [[2200, 0.012, 1], [3600, 8e-3, 0.6]], 2e-4, 0.25, r, 0.04);
+    strike(x, 0.085, [[140, 0.06, 1], [270, 0.05, 0.9], [610, 0.03, 0.5], [1250, 0.015, 0.4]], 17e-4, 0.8, r, 0.04);
+    return finish(filter(fade(x, 1e-3, 0.12), "lp", 4600, 0.6), -30);
+  },
+  /** The lever finds the next gate. */
+  "car.gear": (r) => {
+    const x = mono(0.3);
+    strike(x, 2e-3, [[155, 0.04, 1], [330, 0.03, 0.8], [760, 0.018, 0.4]], 26e-4, 0.8, r, 0.04);
+    strike(x, 0.075, [[130, 0.05, 1], [290, 0.035, 0.9], [680, 0.02, 0.5]], 2e-3, 1, r, 0.04);
+    return finish(filter(fade(x, 1e-3, 0.08), "lp", 2200, 0.6), -33);
+  }
+};
+var CarPlayer = class extends Player {
+  constructor(engine, into, loop2) {
+    super(engine, into);
+    const now2 = engine.ctx.currentTime, start = now2 + 0.03;
+    this.home = loop2;
+    this.nodes = [];
+    const gain = (value) => {
+      const n = this.#make("Gain");
+      n.gain.value = value;
+      return n;
+    };
+    const filter2 = (type3, hz2, q = 0.5) => {
+      const n = this.#make("BiquadFilter");
+      n.type = type3;
+      n.frequency.value = hz2;
+      n.Q.value = q;
+      return n;
+    };
+    const hall2 = engine.convolver("car.cabin"), side3 = this.side = this.#make("StereoPanner"), close = gain(0);
+    this.cabin = gain(1);
+    this.cabin.channelCount = 1;
+    this.cabin.channelCountMode = "explicit";
+    this.nodes.push(hall2);
+    this.cabin.connect(hall2).connect(close).connect(side3).connect(engine.groups.car.dry);
+    this.close = new Knob(close.gain, 0);
+    this.turned = new Knob(side3.pan, 0);
+    this.shaft = this.#make("ConstantSource");
+    this.shaft.offset.value = this.rpm = Math.max(0, loop2.rpm);
+    this.shaft.start(now2);
+    this.exhaust = gain(1);
+    const muffled = filter2("lowpass", 1200);
+    this.exhaust.connect(muffled).connect(this.cabin);
+    this.exhaust.connect(gain(0.7)).connect(into);
+    this.dull = new Knob(muffled.frequency, 1200);
+    this.bands = BANDS.map((_, i) => {
+      const ratio = gain(1 / TURNS2[i]);
+      this.shaft.connect(ratio);
+      const voice2 = (name) => {
+        const source = this.#make("BufferSource"), level = gain(0);
+        source.buffer = engine.bank.get(`${name}.${i}`);
+        source.loop = true;
+        source.playbackRate.value = 0;
+        ratio.connect(source.playbackRate);
+        source.connect(level).connect(this.exhaust);
+        source.start(start);
+        return Object.assign(new Knob(level.gain, 0), { source });
+      };
+      return { on: voice2("car.on"), off: voice2("car.off") };
+    });
+    const whine = this.tone(100, 0, this.cabin);
+    this.whine = { pitch: new Knob(whine.source.frequency, 100), level: new Knob(whine.gain, 0) };
+    whine.source.type = "triangle";
+    const rolling = (name) => {
+      const part = this.loop(name, 0, this.cabin);
+      return { level: new Knob(part.gain, 0), rate: new Knob(part.source.playbackRate, 1) };
+    };
+    this.hard = rolling("car.roll.hard");
+    this.soft = rolling("car.roll.soft");
+    this.squeal = rolling("car.squeal");
+    const seals = filter2("bandpass", 620, 0.5), heater = filter2("lowpass", 420);
+    seals.connect(this.cabin);
+    heater.connect(this.cabin);
+    this.wind = new Knob(this.loop("car.air", 0, seals).gain, 0);
+    this.heater = new Knob(this.loop("car.air", 0, heater).gain, 0);
+    this.metres = 0;
+    this.joint = 2;
+    this.chirp = now2;
+    this.load = loop2.load;
+    this.pushed = now2 - 9;
+    this.gear = loop2.gear;
+  }
+  #make(type3) {
+    const n = this.engine.make(type3);
+    this.nodes.push(n);
+    return n;
+  }
+  tick(now2, dt) {
+    const { engine, home, r } = this, { spot } = home, inside = clamp6(home.inside), speed = Math.abs(home.speed), load2 = clamp6(home.load), slip = clamp6(home.slip);
+    const floor2 = FLOORS[home.surface] ?? FLOORS.terrazzo;
+    this.#turn(now2, home.rpm, load2);
+    const heard = engine.reach(home.pos ?? engine.ear, 3.4);
+    spot.near.to(heard.gain * (1 - inside), now2, 0.08);
+    spot.far.to(spot.wet * Math.sqrt(heard.gain) * lerp2(1, 0.9, inside), now2, 0.12);
+    spot.cut.to(lerp2(heard.cut, 1500, inside), now2, 0.1);
+    this.close.to(0.5 * inside * home.gain, now2, 0.08);
+    if (home.yaw !== null) {
+      const { x, z } = engine.ahead, ahead = Math.hypot(x, z) || 1;
+      this.turned.to(0.32 * inside * (x * Math.cos(home.yaw) - z * Math.sin(home.yaw)) / ahead, now2, 0.08);
+    }
+    const pace = speed / 8.5, roll = pace < 0.02 ? 0 : Math.min(1.5, pace) ** 0.85;
+    this.hard.level.to(0.62 * roll * floor2.hard, now2, 0.12);
+    this.soft.level.to(0.95 * roll * floor2.soft, now2, 0.12);
+    this.hard.rate.to(0.3 + 0.7 * pace, now2, 0.1);
+    this.soft.rate.to(0.5 + 0.5 * pace, now2, 0.1);
+    const grip = smooth4(0.14, 0.75, slip) * lerp2(0.35, 1, smooth4(0.6, 4, speed)) * floor2.squeal;
+    this.squeal.level.to(1.25 * grip, now2, 0.05);
+    this.squeal.rate.to(0.82 + 0.16 * slip + 0.09 * smooth4(2, 10, speed) + 0.02 * Math.sin(now2 * 5.3), now2, 0.06);
+    this.wind.to(0.72 * smooth4(6.5, 14, speed) ** 1.2, now2, 0.25);
+    this.heater.to(home.rpm > 400 ? 0.22 : 0, now2, 0.5);
+    this.whine.pitch.to(24 + 50 * speed, now2, 0.06);
+    this.whine.level.to((home.gear < 0 ? 0.05 : 0.012) * smooth4(0.5, 3, speed) * (1 - 0.5 * smooth4(6, 12, speed)) * (0.5 + 0.7 * load2), now2, 0.12);
+    if (inside < 0.3) return;
+    this.#joints(now2, dt, speed, floor2);
+    if (floor2.squeal > 0.3 && slip > 0.05 && slip < 0.35 && now2 > this.chirp && speed > 0.4) {
+      this.hit(`car.chirp.${r.int(0, 2)}`, now2 + 0.01, r.range(0.25, 0.8) * floor2.squeal, r.range(0.88, 1.1), 0, this.cabin);
+      this.chirp = now2 + r.range(0.18, 0.9);
+    }
+    if (home.gear !== this.gear) {
+      if (home.gear !== null && this.gear !== null) this.hit("car.gear", now2 + 0.01, 0.8, r.range(0.95, 1.05), 0, this.cabin);
+      this.gear = home.gear;
+    }
+  }
+  #turn(now2, wanted, load2) {
+    const { r, engine } = this, running = now2 >= engine.cranking;
+    const idle2 = 1 - smooth4(1e3, 1700, wanted), rpm = wanted * (1 + lerp2(4e-3, 0.011, idle2) * Math.sin(now2 * 2.7) * Math.sin(now2 * 0.83) + 6e-3 * idle2 * Math.sin(now2 * 9.1));
+    if (Math.abs(rpm - this.rpm) > 2e-3 * this.rpm) this.shaft.offset.setTargetAtTime(this.rpm = Math.max(0, rpm), now2, 0.03);
+    const rev = clamp6((rpm - 850) / 3600, 0, 1.2), level = running ? smooth4(180, 620, rpm) * gainOf(lerp2(-11, -1.5, rev) + 3.5 * load2) : 0;
+    const at3 = Math.log(Math.max(rpm, 1)), push = Math.sqrt(smooth4(0.02, 0.75, load2)), pull = Math.sqrt(1 - smooth4(0.05, 0.8, load2));
+    for (const [i, { on, off }] of this.bands.entries()) {
+      const below = i ? clamp6((at3 - Math.log(TURNS2[i - 1])) / Math.log(TURNS2[i] / TURNS2[i - 1])) : 1, above = i < 3 ? clamp6((Math.log(TURNS2[i + 1]) - at3) / Math.log(TURNS2[i + 1] / TURNS2[i])) : 1;
+      const share = level * Math.min(below, above) ** 0.7;
+      on.to(share * push, now2, 0.03);
+      off.to(share * pull * 0.9, now2, 0.03);
+    }
+    this.dull.to(lerp2(1500, 2600, rev) * lerp2(0.8, 1.3, load2), now2, 0.06);
+    if (load2 > 0.5 && rpm > 2300) this.pushed = now2;
+    else if (load2 < 0.08 && now2 - this.pushed < 0.3) {
+      this.pushed = now2 - 9;
+      if (running) for (let i = 0, t = now2 + r.range(0.12, 0.25), n = r.int(1, 4); i < n; i++, t += r.range(0.07, 0.24)) this.hit(`car.pop.${r.int(0, 3)}`, t, r.range(0.25, 0.7) * level, r.range(0.85, 1.15), 0, this.exhaust);
+    }
+  }
+  /** Both axles go over every joint, and what is loose in the car says so. */
+  #joints(now2, dt, speed, floor2) {
+    const { r } = this;
+    if (speed < 0.8) return;
+    this.metres += speed * dt;
+    if (this.metres < this.joint) return;
+    this.metres = 0;
+    this.joint = floor2.joint;
+    const force = 0.62 * floor2.clack * lerp2(0.35, 1, smooth4(1, 9, speed)), late = WHEELBASE / speed;
+    for (const [at3, k] of [[0.02, 1], [0.02 + late, 0.8]]) this.hit(`car.joint.${r.int(0, 3)}`, now2 + at3, force * k * r.range(0.8, 1.1), r.range(0.92, 1.08), 0, this.cabin);
+    if (r() < 0.5 * floor2.clack) this.hit(`car.rattle.${r.int(0, 3)}`, now2 + 0.03 + (r() < 0.5 ? late : 0), force * r.range(0.3, 1), r.range(0.9, 1.15), 0, this.cabin);
+    if (r() < 0.4 * floor2.clack) this.hit(`car.tag.${r.int(0, 2)}`, now2 + 0.05 + late, force * r.range(0.3, 1), r.range(0.92, 1.1), 0, this.cabin);
+  }
+  stop(at3) {
+    if (this.gone) return;
+    super.stop(at3);
+    const { engine } = this, now2 = engine.ctx.currentTime;
+    this.close.jump(0, now2, Math.max(0.02, (at3 - now2) * 0.7));
+    for (const { on, off } of this.bands) for (const { source } of [on, off]) source.stop(at3 + 0.05);
+    this.shaft.stop(at3 + 0.05);
+    engine.later(at3 + 0.3, () => engine.release(this.nodes));
+  }
+};
+function inCar(e, name, { pos, gain, when = 0, rate = 1, ref = 2.4, wet = 0.5, lp = 2e4, cabin = 2600 }) {
+  const within = e.cabin > 0.5;
+  return e.shot(name, { pos: within ? null : pos, group: "car", ref, wet: wet * (within ? 0.5 : 1), gain: gain * (within ? 0.85 : 1), rate, when, lp: within ? Math.min(lp, cabin) : lp });
+}
+function horn(e, { pos, gain, seconds }) {
+  const now2 = e.ctx.currentTime + 0.01, within = e.cabin > 0.5, heard = e.reach(pos ?? e.ear, 4.5), { dry, send } = e.groups.car;
+  const [source, level, tone, near3, far2] = ["BufferSource", "Gain", "BiquadFilter", "Gain", "Gain"].map((type3) => e.make(type3)), nodes = [source, level, tone, near3, far2];
+  source.buffer = e.bank.get("car.horn");
+  source.loop = true;
+  level.gain.value = 0;
+  level.gain.setTargetAtTime(gain, now2, 0.022);
+  tone.type = "lowpass";
+  tone.Q.value = 0.5;
+  tone.frequency.value = within ? 1700 : heard.cut;
+  near3.gain.value = within ? 0.36 : 0.55 * heard.gain;
+  far2.gain.value = within ? 0.7 : 0.55 * Math.sqrt(heard.gain);
+  source.connect(level);
+  level.connect(tone).connect(near3);
+  level.connect(far2).connect(send);
+  if (pos && !within) {
+    const pan2 = e.panner(pos);
+    near3.connect(pan2).connect(dry);
+    nodes.push(pan2);
+  } else near3.connect(dry);
+  source.onended = () => e.release(nodes);
+  source.start(now2);
+  const sound = e.stoppable(source, level.gain, null, "car");
+  e.later(now2 + Math.min(seconds ?? 12, 12), () => sound.stop(0.09));
+  return { stop: (fade4 = 0.09) => sound.stop(Math.max(0.05, fade4)) };
+}
+
+// src/audio/radio.js
+var PITCH2 = { D: 1, Ds: 75 / 64, E: 9 / 8, F: 6 / 5, Fs: 5 / 4, G: 4 / 3, Gs: 45 / 32, A: 3 / 2, Bb: 8 / 5, B: 5 / 3, C: 16 / 9, Cs: 15 / 8 };
+var hz = (word2) => D * PITCH2[word2.slice(0, -1)] * 2 ** (word2.at(-1) - 2);
+var VERSE = ["D D4 Fs4 B4", "Fs Cs4 E4 A4", "G D4 Fs4 B4", "G D4 E4 Bb4", "D D4 Fs4 A4", "B Ds4 Fs4 A4", "E D4 G4 B4|A E4 G4 Cs4", "D D4 Fs4 B4|A E4 G4 Cs4"];
+var BRIDGE = ["G D4 G4 B4", "G D4 F4 Bb4", "D D4 Fs4 A4", "D C4 E4 Fs4", "G D4 Fs4 B4", "E D4 Gs4 B4", "A E4 G4 B4", "A E4 G4 Cs4"];
+var SONG = "0 Fs5, 2.67 E5, 3 D5, 4 Cs4, 7 A4, 8 B4, 9.67 D5, 10 Fs5, 12 E5, 13.67 D5, 14 Bb4, 16 A4, 17.67 B4, 18 D5, 19 E5, 20 Fs5, 21.67 E5, 22 Ds5, 24 E5, 25.67 G5, 26 Fs5, 27 E5, 28 D5";
+var MIDDLE = "0 G5, 2.67 Fs5, 3 E5, 4 D5, 6 Bb4, 8 A4, 9.67 D5, 10 Fs5, 12 E5, 13 D5, 14 C5, 16 B4, 17.67 D5, 18 G5, 20 Fs5, 21 E5, 22 Gs4, 24 A4, 25 Cs4, 26 E5, 28 G5, 30 E5";
+var TEMPO = 60 / 68;
+var THIRD = TEMPO / 3;
+var BAR = 12;
+var BARS = 32;
+var score = (text3) => text3.split(", ").map((n) => n.split(" ")).map(([beat, note3]) => ({ step: Math.round(beat * 3), hz: hz(note3) }));
+var MELODY = [score(SONG), score(SONG), score(MIDDLE), score(SONG)].map((part) => part.map((n, i) => ({ ...n, last: n.step + ((part[i + 1]?.step ?? 96) - n.step) })));
+var HARMONY = [VERSE, VERSE, BRIDGE, VERSE].flat().map((bar) => bar.split("|").map((half) => {
+  const [bass, ...notes] = half.split(" ");
+  return { bass: hz(`${bass}2`), notes: notes.map(hz) };
+}));
+var BENT = [
+  { chord: "E G B D", strokes: [0, 4, 8] },
+  { chord: "D A E A", strokes: [0, 1, 6, 7] },
+  { chord: "A D E G", strokes: [0] },
+  { chord: "Fs A Cs E", strokes: [0, 0.3, 0.6, 0.9, 6, 6.3] },
+  { chord: "Cs E G B", strokes: [0, 6] }
+].map(({ chord, strokes }, id) => {
+  const names = chord.split(" "), every = names.flatMap((n) => [3, 4, 5].map((o) => hz(n + o))).sort((a, b) => a - b);
+  return { bass: hz(`${names[0]}2`), notes: names.slice(0, 3).map((n) => hz(`${n}4`)), every, strokes, own: NOTES2[id] * (NOTES2[id] < 200 ? 4 : NOTES2[id] < 300 ? 2 : 1) };
+});
+var nearest = (list, f) => list.reduce((best, v4) => Math.abs(Math.log(v4 / f)) < Math.abs(Math.log(best / f)) ? v4 : best);
+var AHEAD3 = 0.25;
+var cents2 = (c) => 2 ** (c / 1200);
+var STEEL3 = [400, 600, 800];
+var VIBE = 450;
+var BASS = 100;
+var RADIO_RECIPES = {
+  /** A bar of steel laid on a string, an amplifier, a foot on the volume pedal. */
+  ...takes("radio.steel", 3, function* (r, i) {
+    const x = mono(3.6), f = STEEL3[i], shake = (t) => 1 + 68e-4 * smooth4(0.25, 0.8, t) * Math.sin(TAU3 * 5.3 * t);
+    for (let k = 1; k * f < 4200; k++) {
+      const a = k ** -1.15 * Math.abs(Math.sin(Math.PI * k * 0.19)) * 1.7, life = 3.4 / (1 + 0.35 * (k - 1));
+      osc(x, SINE, (t) => f * k * shake(t), (t) => a * smooth4(0, 0.05, t) * Math.exp(-2.3 * t / life), { phase: r() });
+      yield;
+    }
+    puff(x, 0, 4e-3, 0.03, 0.05, r, ["bp", 1900, 0.8]);
+    return yield* finishInSlices(fade(warm(x, 1.3), 4e-3, 0.5), -22);
+  }),
+  "radio.vibe": (r) => {
+    const x = mono(2.9);
+    for (const [k, t60, a] of [[1, 3.6, 1], [1.002, 3.2, 0.3], [3.99, 1.1, 0.2], [9.1, 0.22, 0.05]]) ring2(x, 1e-3, VIBE * k, t60, a);
+    puff(x, 0, 2e-3, 0.016, 0.1, r, ["bp", 700, 0.7]);
+    shape(x, (t) => 1 - 0.3 * smooth4(0.1, 0.5, t) * (0.5 - 0.5 * Math.cos(TAU3 * 4.6 * t)));
+    return finish(fade(x, 2e-3, 0.6), -25);
+  },
+  "radio.bass": (r) => {
+    const x = mono(1.3);
+    for (let k = 1; k <= 9; k++) ring2(x, 1e-3, BASS * k * (1 + 6e-4 * k * k), 1.5 / k ** 0.7, k ** -0.7 * Math.abs(Math.sin(k * 0.7)));
+    puff(x, 0, 2e-3, 0.03, 0.2, r, ["bp", 600, 0.8]);
+    return finish(fade(x, 3e-3, 0.3), -23);
+  },
+  ...takes("radio.brush", 3, (r, i) => {
+    const x = mono(i < 2 ? 0.5 : 0.22), T = i < 2 ? 0.42 : 0.12;
+    white(x, r);
+    filter(x, "hp", 1500, 0.6, "lp", 4200, 0.6);
+    shape(x, (t) => i < 2 ? Math.sin(Math.PI * clamp6(t / T)) ** 1.5 : Math.min(1, t / 3e-3) * Math.exp(-t * 30));
+    return finish(fade(x, 2e-3, 0.03), i < 2 ? -38 : -36);
+  }),
+  /** Everything between the stations: thunderstorms beyond the horizon, motors, lamps, whatever arrived from further away. */
+  "radio.static": function* (r) {
+    const T = 11.9, x = white(mono(T), r), storm = mono(T);
+    pink(x, true);
+    yield;
+    filter(x, "peak", 1700, 0.6, 7, true);
+    const swell2 = wander(r, 5, [2, 3, 5, 8, 13]);
+    shape(x, (_, u) => swell2(u));
+    yield;
+    for (let i = 0; i < 520; i++) {
+      if (i % 90 === 89) yield;
+      const at3 = r() * T, a = 0.04 * (1 - r()) ** -0.75;
+      ring2(storm, at3, r.range(500, 3600), r.range(15e-4, 6e-3), Math.min(2.2, a), 0, true);
+    }
+    for (let i = 0; i < 7; i++) {
+      const at3 = r() * T;
+      for (let k = 0, t = at3, n = r.int(6, 18); k < n; k++, t += r.range(4e-3, 0.035)) ring2(storm, t, r.range(400, 2400), r.range(2e-3, 9e-3), r.range(0.3, 1.3), 0, true);
+    }
+    add(x, storm, 0, 0.5);
+    yield;
+    shape(x, (t) => 1 + 0.16 * Math.sin(TAU3 * 100 * t));
+    return yield* finishInSlices(x, -24, true);
+  }
+};
+var RadioPlayer = class extends Player {
+  constructor(engine, into, loop2) {
+    super(engine, into);
+    const now2 = engine.ctx.currentTime, { r } = this;
+    this.home = loop2;
+    this.nodes = [];
+    const make = (type3, settings = {}) => {
+      const n = engine.make(type3);
+      for (const k in settings) if (n[k] instanceof AudioParam) n[k].value = settings[k];
+      else n[k] = settings[k];
+      this.nodes.push(n);
+      return n;
+    };
+    const cone = make("WaveShaper", { curve: Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.9) / Math.tanh(1.9)) });
+    const paper3 = [
+      make("BiquadFilter", { type: "highpass", frequency: 300, Q: 0.8 }),
+      make("BiquadFilter", { type: "peaking", frequency: 850, Q: 1.1, gain: 4 }),
+      make("BiquadFilter", { type: "lowpass", frequency: 3300, Q: 0.7 }),
+      make("BiquadFilter", { type: "lowpass", frequency: 3700, Q: 0.6 })
+    ];
+    const close = make("Gain", { gain: 0 }), side3 = make("StereoPanner", { pan: -0.22 }), open2 = make("Gain", { gain: 0.3 });
+    [cone, ...paper3].reduce((a, b) => (a.connect(b), b));
+    paper3[3].connect(close).connect(side3).connect(engine.groups.car.dry);
+    paper3[3].connect(open2).connect(into);
+    this.close = new Knob(close.gain, 0);
+    this.band = make("Gain", { gain: 0 });
+    const ether = make("BiquadFilter", { type: "lowpass", frequency: 1500, Q: 0.5 });
+    this.band.connect(ether).connect(cone);
+    this.level = new Knob(this.band.gain, 0);
+    this.clear = new Knob(ether.frequency, 1500);
+    this.noise = new Knob(this.loop("radio.static", 0, cone).gain, 0);
+    const whistle = this.tone(900, 0, cone);
+    this.whistle = { pitch: new Knob(whistle.source.frequency, 900), level: new Knob(whistle.gain, 0) };
+    this.next = now2 + 0.3;
+    this.step = r.int(0, 7) * 4 * BAR;
+    this.strength = 0;
+    this.id = -1;
+    this.bent = null;
+    this.last = 0;
+    this.phase = r() * 100;
+  }
+  tick(now2, dt) {
+    const { engine, home } = this, { spot, crystal } = home, inside = clamp6(home.inside), t = now2 + this.phase;
+    const heard = engine.reach(home.pos ?? engine.ear, 0.7);
+    spot.near.to(heard.gain * (1 - inside), now2, 0.08);
+    spot.far.to(spot.wet * Math.sqrt(heard.gain) * (1 - 0.8 * inside), now2, 0.12);
+    spot.cut.to(heard.cut, now2, 0.1);
+    this.close.to(0.34 * inside * home.gain, now2, 0.08);
+    if (crystal && crystal.id !== this.id && this.strength < 0.1) this.id = crystal.id;
+    const strength = crystal && crystal.id === this.id ? clamp6(crystal.strength) : 0;
+    this.strength += (strength - this.strength) * (1 - Math.exp(-dt / 0.6));
+    const s = this.strength, near3 = BENT[this.id];
+    const swell2 = 0.5 + 0.3 * Math.sin(t * 0.31) + 0.2 * Math.sin(t * 0.83 + 1), clear = smooth4(0.04, 0.72, s);
+    this.level.to(lerp2(0.1 + 0.34 * swell2, 1, clear), now2, 0.15);
+    this.clear.to(lerp2(1100 + 900 * swell2, 5200, clear), now2, 0.2);
+    this.noise.to(lerp2(0.6 - 0.16 * swell2, 0.035, clear ** 0.7), now2, 0.2);
+    const lost = 1150 + 620 * Math.sin(t * 0.137) + 330 * Math.sin(t * 0.41) + 90 * Math.sin(t * 1.9), found = near3 ? near3.own * (near3.own < 500 ? 2 : 1) : lost;
+    this.whistle.pitch.to(lerp2(lost, found, smooth4(0.05, 0.4, s)) * cents2(4 * Math.sin(t * 31)), now2, 0.08);
+    this.whistle.level.to(0.026 * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 0.23))) * (1 - smooth4(0.35, 0.7, s)), now2, 0.2);
+    while (this.next < now2 + AHEAD3) {
+      this.#play(this.step, near3);
+      this.step = (this.step + 1) % (BARS * BAR);
+      this.next += THIRD;
+    }
+  }
+  #play(step, near3) {
+    const { r, next, strength: s } = this, at3 = step % BAR, bar = Math.floor(step / BAR), part = Math.floor(bar / 8), when = next + r.range(0, 0.012), sag = cents2(7 * Math.sin(this.next * 0.9) - 6);
+    if (at3 === 0) this.bent = near3 && s > 0.16 ? near3 : null;
+    const { bent } = this, halves = HARMONY[bar], chord = bent ?? halves[halves.length > 1 && at3 >= 6 ? 1 : 0];
+    const note3 = (name, root, f, gain, delay = 0, slide = 0) => {
+      const rate = f / root * sag, source = this.hit(name, when + delay, gain, rate, 0, this.band);
+      if (source && slide) {
+        source.playbackRate.setValueAtTime(rate * slide, when + delay);
+        source.playbackRate.setTargetAtTime(rate, when + delay + 0.02, 0.055);
+      }
+    };
+    const sung = MELODY[part].find((n) => n.step === step - part * 8 * BAR);
+    if (sung && r() > (bent ? 0.1 : 0.04)) {
+      const f = bent ? nearest(bent.every, sung.hz) : sung.hz, i = f < 490 ? 0 : f < 690 ? 1 : 2, from = this.last ? clamp6(this.last / f, 0.84, 1.19) : 0.94;
+      note3(`radio.steel.${i}`, STEEL3[i], f, r.range(0.75, 1) * (sung.last - sung.step < 2 ? 0.7 : 1), 0, from === 1 ? 0.944 : from);
+      this.last = f;
+    }
+    if (at3 === 3 || at3 === 9) chord.notes.map((f, i) => bent && (bar + (at3 > 6)) % 3 > i ? 2 * f : f).sort((a, b) => a - b).forEach((f, i) => note3("radio.vibe", VIBE, f, 0.42 * r.range(0.8, 1.1), 0.045 * i));
+    if (at3 === 0 || at3 === 6) note3("radio.bass", BASS, at3 && (bent || halves.length < 2) ? chord.bass * (chord.bass > 110 ? 0.75 : 1.5) : chord.bass, 0.75 * r.range(0.85, 1.1));
+    if (at3 % 3 === 0) this.hit(`radio.brush.${at3 % 6 ? 2 : r.int(0, 1)}`, when, r.range(0.7, 1.1), r.range(0.95, 1.05), 0, this.band);
+    if (bent) {
+      for (const stroke3 of bent.strokes) if (Math.floor(stroke3) === at3) {
+        note3("radio.vibe", VIBE, bent.own * (bent.own > 700 ? 0.5 : 1) * 2, (stroke3 ? 0.5 : 0.8) * smooth4(0.1, 0.5, s), stroke3 % 1 * THIRD);
+      }
+    }
+  }
+  stop(at3) {
+    if (this.gone) return;
+    super.stop(at3);
+    const { engine } = this, now2 = engine.ctx.currentTime;
+    this.close.jump(0, now2, Math.max(0.02, (at3 - now2) * 0.7));
+    this.level.jump(0, now2, Math.max(0.02, (at3 - now2) * 0.7));
+    engine.later(at3 + 0.3, () => engine.release(this.nodes));
+  }
+};
+
 // src/audio/bank.js
 init_rng();
 var IR_RECIPES = Object.fromEntries(Object.keys(SPACES).filter((name) => !SPACES[name].open).map((name) => [`ir.${name}`, () => impulse(name)]));
-var RECIPES = { ...IR_RECIPES, ...STEP_RECIPES, ...AIR_RECIPES, ...CRYSTAL_RECIPES, ...THING_RECIPES, ...GADGET_RECIPES, ...FORBIDDEN_RECIPES, ...FIELD_RECIPES };
+var RECIPES = {
+  ...IR_RECIPES,
+  ...STEP_RECIPES,
+  ...AIR_RECIPES,
+  ...CRYSTAL_RECIPES,
+  ...THING_RECIPES,
+  ...GADGET_RECIPES,
+  ...FORBIDDEN_RECIPES,
+  ...FIELD_RECIPES,
+  ...CAR_RECIPES,
+  ...RADIO_RECIPES
+};
 var NAMES = Object.keys(RECIPES);
 var ALWAYS = [
   /^ir\.concourse/,
@@ -45934,13 +46744,19 @@ var ALWAYS = [
   /^rain|^wind/,
   /^carousel|^xray|^piano|^latch/,
   /^charge|^jet|^sink|^cry\.1\./,
-  /^sell\.hatch|^paid/
+  /^sell\.hatch|^paid/,
+  // a heart can be heard from afar, in somebody's headphones
+  /^car\.(door|start|cabin|on|off)/,
+  /^car/,
+  /^radio/
 ];
 var RATE2 = [
   [/^hvac\.duct|^wind$|^line\.|^field\.(air|chime)|^dark\.door/, 8e3],
   [/^hvac\.air|^hum|^rain|^air\.stop|^far|^machine|^board|^carousel|^xray|^travelator/, 24e3],
   [/^cry\.[023]$|^pad|^piano|^portal$|^home\.(arrive|rain|fridge|bird)/, 24e3],
   [/^buzz|^printer|^drink|^knock|^charge\.run|^jet|^sink/, 24e3],
+  [/^car\.(on|off|roll|squeal|air|horn|joint|bump|pop|rattle|stop|gear|chirp)|^radio\.static/, 24e3],
+  [/^radio/, 16e3],
   [/^field|^wake|^sell\.\d|^dark\.(hall|sleeve)/, 24e3]
 ];
 var rateOf = (name) => RATE2.find(([re]) => re.test(name))?.[1] ?? 48e3;
@@ -46066,12 +46882,17 @@ var LOOPS = {
   travelator: { group: "set", buffer: "travelator", ref: 3, wet: 0.5, range: 55 },
   rollerbag: { group: "set", buffer: "rollerbag", ref: 2.6, wet: 0.5, range: 46 },
   boardIdle: { group: "set", buffer: "board", ref: 2.4, wet: 0.35, range: 26 },
-  field: { group: "tone", player: FieldPlayer, wet: 0, outdoors: true }
+  field: { group: "tone", player: FieldPlayer, wet: 0, outdoors: true, run: true },
   // set({ gain, tree }): tree 0..1, how near one is to it
+  // set({ pos, rpm, load 0..1, speed m/s, slip 0..1, surface, inside 0..1, gain }), and if they are known: yaw of the car (0 = +z), gear (-1 reverse)
+  car: { group: "car", player: CarPlayer, ref: 3.4, wet: 0.7, range: 80, run: true, asks: { rpm: 0, load: 0, speed: 0, slip: 0, surface: "terrazzo", inside: 0, yaw: null, gear: null } },
+  radio: { group: "car", player: RadioPlayer, ref: 0.7, wet: 0.3, range: 25, run: true, asks: { inside: 0, crystal: null } }
+  // crystal: { id, strength } | null
 };
 var STILL = 0.02;
 var Loop = class {
-  constructor(engine, id, name, { pos = null, gain = 1, rate = 1, tree = 0 } = {}) {
+  constructor(engine, id, name, options = {}) {
+    const { pos = null, gain = 1, rate = 1, tree = 0 } = options;
     this.engine = engine;
     this.id = id;
     this.name = name;
@@ -46083,10 +46904,17 @@ var Loop = class {
     this.spot = this.player = this.source = null;
     this.idle = 0;
     this.ended = false;
+    Object.assign(this, this.spec.asks);
+    this.#told(options);
   }
-  /** Any of { pos, gain, rate, tree }. rate 0 stops it dead, the way a suitcase stops when its owner does. */
-  set({ pos, gain, rate, tree } = {}) {
+  #told(options) {
+    for (const what in this.spec.asks) if (options[what] !== void 0) this[what] = options[what];
+  }
+  /** Any of { pos, gain, rate, tree }, and what it asks for. rate 0 stops it dead, the way a suitcase stops when its owner does. */
+  set(options = {}) {
     if (this.ended) return this;
+    const { pos, gain, rate, tree } = options;
+    this.#told(options);
     if (pos) {
       this.pos ??= { x: 0, y: 0, z: 0 };
       this.pos.x = pos.x;
@@ -46132,7 +46960,7 @@ var Loop = class {
     } else if (this.spot && (this.idle += dt) > 1.5) this.#sleep(0.1);
     if (!this.spot) return;
     if (this.rate > STILL) this.spot.level.to(this.gain, now2, 0.06);
-    this.spot.aim(now2);
+    if (!this.spec.asks) this.spot.aim(now2);
     this.player?.tick(now2, dt);
   }
   #inRange() {
@@ -46145,7 +46973,7 @@ var Loop = class {
     const { engine, spec } = this, spot = this.spot = new Spot(engine, engine.groups[spec.group], { ...spec, pos: this.pos });
     spot.level.jump(0, now2, 1e-3);
     spot.level.jump(this.gain, now2 + 5e-3, 0.25);
-    spot.aim(now2, 1e-3);
+    if (!spec.asks) spot.aim(now2, 1e-3);
     if (spec.player) {
       this.player = new spec.player(engine, spot.into, this);
       return;
@@ -46328,6 +47156,37 @@ var ONE_SHOTS = {
   headphones: { duration: 9, hold: 11, stops: true, play: (e, options) => e.headphones.play(options) },
   /** An aircraft over the roof. There is nothing to see. At `over` it is overhead. */
   flyover: { duration: 6, hold: 7, marks: { over: 2.9 }, play: (e, { gain }) => e.shot("jet", { group: "tone", wet: 0.22, gain }) },
+  // --- the car (docs/CAR.md): { pos }. Who sits in it has them all round, and the hall behind glass.
+  /** { open: true | false } At `shut` it is shut. */
+  carDoor: {
+    duration: 0.9,
+    marks: { shut: 0.06 },
+    note: (e) => {
+      e.bank.want(/^(car|radio)/);
+      e.hurry = true;
+    },
+    // in case it has all been very quick
+    play: (e, { open: open2 = true, ...o }) => inCar(e, open2 ? "car.door.open" : "car.door.shut", { ...o, cabin: 5e3, rate: e.r.range(0.98, 1.02) })
+  },
+  /** Three turns, and at `catch` it runs: not before then does the loop let its engine be heard. startRpm(t) in car.js is what the needle does. */
+  carStart: {
+    duration: START.over,
+    marks: START,
+    note: (e) => {
+      e.cranking = (e.ctx?.currentTime ?? 0) + START.catch - 0.03;
+    },
+    play: (e, o) => inCar(e, "car.start", { ...o, gain: 0.8 * o.gain, cabin: 2600 })
+  },
+  carStop: { duration: 0.6, play: (e, o) => inCar(e, "car.stop", { ...o, cabin: 4200 }) },
+  /** { seconds } Held until stop(), or for that long. */
+  carHorn: { duration: ({ seconds = 12 }) => seconds, stops: true, play: horn },
+  /** { strength: 0..1 } */
+  carBump: {
+    duration: 0.6,
+    play: (e, { strength = 0.5, gain, ...o }) => inCar(e, `car.bump.${e.r.int(0, 2)}`, { ...o, gain: gain * (0.2 + 0.8 * strength), rate: e.r.range(0.94, 1.08) - 0.08 * strength, lp: 700 + 3600 * strength, cabin: 3200 })
+  },
+  /** { on: true | false } */
+  carHandbrake: { duration: 0.35, play: (e, { on = true, gain, ...o }) => inCar(e, on ? "car.brake.on" : "car.brake.off", { ...o, gain: 0.8 * gain, ref: 1.4, cabin: 5e3, rate: e.r.range(0.97, 1.04) }) },
   // --- the other ending (docs/PART2.md)
   /** { id: 0..4, n: 0.., of, pos } The nth stone goes into the hatch, and at `shut` its note is put out. Each of them is a little lower than
    *  the one before, and the hall has a little less to say to it. */
@@ -46363,17 +47222,17 @@ var ONE_SHOTS = {
 };
 var CURRENT = 46;
 function runAway(e, when, from, axis, way4, gain) {
-  const [source, tone, near, far2, gate2] = ["BufferSource", "BiquadFilter", "Gain", "Gain", "Gain"].map((type3) => e.make(type3)), at3 = { x: from.x, y: 4, z: from.z }, pan2 = e.panner(at3);
+  const [source, tone, near3, far2, gate2] = ["BufferSource", "BiquadFilter", "Gain", "Gain", "Gain"].map((type3) => e.make(type3)), at3 = { x: from.x, y: 4, z: from.z }, pan2 = e.panner(at3);
   const { send, dry } = e.groups.tone, place = axis === "x" ? pan2.positionX : pan2.positionZ;
   source.buffer = e.bank.get("charge.run");
   tone.type = "lowpass";
   tone.Q.value = 0.5;
   source.connect(gate2).connect(tone);
-  tone.connect(near).connect(pan2).connect(dry);
+  tone.connect(near3).connect(pan2).connect(dry);
   tone.connect(far2).connect(send);
   for (let t = 0; t <= 3.3; t += 0.15) {
     at3[axis] = from[axis] + way4 * CURRENT * t;
-    const heard = e.reach(at3, 2.4), level = gain * Math.sqrt(heard.gain), plan = [[near.gain, level * 1.2], [far2.gain, level * 0.8], [tone.frequency, heard.cut]];
+    const heard = e.reach(at3, 2.4), level = gain * Math.sqrt(heard.gain), plan = [[near3.gain, level * 1.2], [far2.gain, level * 0.8], [tone.frequency, heard.cut]];
     if (place) plan.push([place, at3[axis]]);
     for (const [param, value] of plan) param[t ? "linearRampToValueAtTime" : "setValueAtTime"](value, when + t);
   }
@@ -46391,7 +47250,7 @@ function runAway(e, when, from, axis, way4, gain) {
   e.ringing.add(sound);
   source.onended = () => {
     e.ringing.delete(sound);
-    e.release([source, gate2, tone, near, far2, pan2]);
+    e.release([source, gate2, tone, near3, far2, pan2]);
   };
   source.start(when);
 }
@@ -46402,9 +47261,10 @@ var OPEN = 0.12;
 var CHIME = 0.32;
 var SPEECH_AFTER_CHIME = 2.55;
 var SPEECH = 0.42;
-var PITCH2 = 24;
+var PITCH3 = 24;
 var SOUND = 343;
 var PATIENCE = 6;
+var CAR = [["car_owner", 20], ["car_won", 170]];
 var LEAD2 = 1105 / 24e3;
 function lose(line4, r, share = 0.47) {
   const n = line4.text.split(" ").length, keep = new Set(line4.keep), target = Math.min(n - keep.size, Math.round(n * share));
@@ -46468,8 +47328,8 @@ function muffle(src, rate) {
   const y = Float32Array.from(src, (v4) => v4 * 1.9), c = coef("lp", 430 * 48e3 / rate, 0.7);
   return biquad(biquad(y, c), c);
 }
-async function render(speech, { chimeBuffer, hall: hall2, at: at3, length, own, rate, r }) {
-  const T = at3 + length + (own ? 0.5 : 3.4), off = new OfflineAudioContext(own ? 1 : 3, Math.ceil(T * rate), rate);
+async function render(speech, { chimeBuffer, hall: hall2, at: at3, length: length2, own, rate, r }) {
+  const T = at3 + length2 + (own ? 0.5 : 3.4), off = new OfflineAudioContext(own ? 1 : 3, Math.ceil(T * rate), rate);
   const node2 = (type3, settings = {}) => {
     const n = off[`create${type3}`]();
     for (const k in settings) if (n[k] instanceof AudioParam) n[k].value = settings[k];
@@ -46480,13 +47340,13 @@ async function render(speech, { chimeBuffer, hall: hall2, at: at3, length, own, 
   const filter2 = (type3, frequency, Q, gain = 0) => node2("BiquadFilter", { type: type3, frequency, Q, gain });
   const buffer = (samples) => bufferOf([samples], rate);
   const src = node2("BufferSource", { buffer: buffer(speech) }), tape = node2("Gain");
-  for (const [hz, depth] of own ? [[0.6, 12e-4]] : [[0.63, 42e-4], [1.9, 16e-4], [6.1, 8e-4]]) {
-    const wow = node2("Oscillator", { frequency: hz });
+  for (const [hz2, depth] of own ? [[0.6, 12e-4]] : [[0.63, 42e-4], [1.9, 16e-4], [6.1, 8e-4]]) {
+    const wow = node2("Oscillator", { frequency: hz2 });
     chain(wow, node2("Gain", { gain: depth })).connect(src.playbackRate);
     wow.start();
   }
   if (!own && r() < 0.4) {
-    const t = at3 + r() * length * 0.8;
+    const t = at3 + r() * length2 * 0.8;
     src.playbackRate.setTargetAtTime(0.93, t, 0.05);
     src.playbackRate.setTargetAtTime(1, t + 0.16, 0.06);
   }
@@ -46498,7 +47358,7 @@ async function render(speech, { chimeBuffer, hall: hall2, at: at3, length, own, 
     bells.start(CHIME);
   }
   if (!own) {
-    const noise4 = Float32Array.from({ length: rate }, () => (r() * 2 - 1) * 0.02), end = at3 + length + 0.35;
+    const noise4 = Float32Array.from({ length: rate }, () => (r() * 2 - 1) * 0.02), end = at3 + length2 + 0.35;
     const hiss = node2("BufferSource", { buffer: buffer(noise4), loop: true }), gate2 = node2("Gain", { gain: 0 });
     gate2.gain.setValueAtTime(0, 0.05);
     gate2.gain.linearRampToValueAtTime(1.6, 0.054);
@@ -46515,14 +47375,14 @@ async function render(speech, { chimeBuffer, hall: hall2, at: at3, length, own, 
     chain(tape, ...cone, overload, filter2("lowpass", 3400, 0.8), off.destination);
   } else {
     const throat2 = [filter2("highpass", HORN.hp, 0.8), filter2("highpass", HORN.hp * 0.8, 0.7), ...HORN.peaks.map((p) => filter2("peaking", ...p))];
-    const horn = chain(tape, ...throat2, overload, filter2("lowpass", HORN.lp, 0.8), filter2("lowpass", HORN.lp * 1.15, 0.6));
+    const horn2 = chain(tape, ...throat2, overload, filter2("lowpass", HORN.lp, 0.8), filter2("lowpass", HORN.lp * 1.15, 0.6));
     const out = off.createChannelMerger(3), ears = [node2("Gain"), node2("Gain")];
     const room2 = node2("Gain", { gain: 0.42, channelCount: 1, channelCountMode: "explicit" });
-    chain(horn, room2);
-    horn.connect(out, 0, 0);
+    chain(horn2, room2);
+    horn2.connect(out, 0, 0);
     for (const [metres4, gain, side3] of [[31, 0.5, -0.6], [55, 0.36, 0.7], [79, 0.27, -0.8], [104, 0.2, 0.5], [152, 0.14, -0.3], [201, 0.1, 0.3]]) {
       const air = filter2("lowpass", 3400 * Math.exp(-metres4 / 95), 0.6);
-      const late = chain(horn, node2("Delay", { delayTime: metres4 / SOUND }), air, node2("Gain", { gain }));
+      const late = chain(horn2, node2("Delay", { delayTime: metres4 / SOUND }), air, node2("Gain", { gain }));
       ears.forEach((ear, c) => chain(late, node2("Gain", { gain: Math.sqrt((1 + (c ? side3 : -side3)) / 2) }), ear));
     }
     const reverb = off.createConvolver(), split = off.createChannelSplitter(2);
@@ -46557,6 +47417,8 @@ var Announcer = class {
     this.quiet = 0;
     this.near = 0;
     this.tempted = 0;
+    this.driven = 0;
+    this.since = 99;
   }
   get speaking() {
     return !!this.current?.nodes;
@@ -46579,11 +47441,11 @@ var Announcer = class {
     if (this.current && !force || this.engine.gone) return null;
     const wanted = typeof stage === "number" ? `stage${clamp6(Math.round(stage), 0, 5)}` : stage ?? "ambient";
     const line4 = id === void 0 ? this.#choose(tags ?? [wanted]) : LINE3.get(id);
-    if (!line4 || line4.voice === "her" || !force && line4.tags.includes("keep") && this.heard.has(line4.id)) return null;
+    if (!line4 || line4.voice === "her" || !force && line4.tags.some((t) => t === "keep" || t === "car") && this.heard.has(line4.id)) return null;
     this.stop(0.12);
     this.heard.set(line4.id, (this.heard.get(line4.id) ?? 0) + 1);
     if (typeof stage === "number") this.told.add(stage);
-    for (const tag2 of line4.tags) if (/^stage/.test(tag2)) this.told.add(+tag2[5]);
+    for (const tag3 of line4.tags) if (/^stage/.test(tag3)) this.told.add(+tag3[5]);
     const own = line4.voice === "near", lost = own ? line4.words.map(() => false) : lose(line4, this.r), text3 = caption(line4, lost);
     const at3 = own ? 0.15 : chime2 ? SPEECH_AFTER_CHIME : SPEECH;
     const job = this.current = {
@@ -46658,22 +47520,22 @@ var Announcer = class {
     };
     job.gate = gain(1);
     job.gate.connect(groups.voice.dry);
-    const near = source(job.sound.near);
-    let last = near;
+    const near3 = source(job.sound.near);
+    let last = near3;
     if (job.own) {
       const level = gain(gainOf(-7));
-      near.connect(level).connect(place(engine.machineAt ?? ear, true)).connect(job.gate);
+      near3.connect(level).connect(place(engine.machineAt ?? ear, true)).connect(job.gate);
       level.connect(gain(0.3)).connect(groups.voice.send);
     } else {
       const dull = { tunnel: 900, carpeted: 5200, bridge: 2600 }[engine.space] ?? 7e3, { x, y, z } = ear;
-      const nearest = (Math.round(x / PITCH2 - 0.5) + 0.5) * PITCH2, axis = Math.round(z / 96) * 96;
-      for (const hornX of [nearest, nearest + (x > nearest ? PITCH2 : -PITCH2)]) {
+      const nearest2 = (Math.round(x / PITCH3 - 0.5) + 0.5) * PITCH3, axis = Math.round(z / 96) * 96;
+      for (const hornX of [nearest2, nearest2 + (x > nearest2 ? PITCH3 : -PITCH3)]) {
         const pos = { x: hornX, y: y + 2.9, z: axis }, metres4 = Math.hypot(hornX - x, 2.9, axis - z);
         const late = make("Delay"), tone2 = make("BiquadFilter");
         late.delayTime.value = Math.min(0.9, metres4 / SOUND);
         tone2.type = "lowpass";
         tone2.frequency.value = Math.min(dull, 9e3 * Math.exp(-metres4 / 40));
-        near.connect(late).connect(tone2).connect(gain(6.5 / Math.max(6.5, metres4))).connect(place(pos, false)).connect(job.gate);
+        near3.connect(late).connect(tone2).connect(gain(6.5 / Math.max(6.5, metres4))).connect(place(pos, false)).connect(job.gate);
       }
       const tone = make("BiquadFilter");
       tone.type = "lowpass";
@@ -46682,7 +47544,7 @@ var Announcer = class {
       last.connect(gain(engine.space === "tunnel" ? 0.7 : 1)).connect(tone).connect(job.gate);
     }
     last.onended = () => engine.release(nodes);
-    job.sources = [near, last];
+    job.sources = [near3, last];
     job.began = when;
   }
   stop(fade4 = 0.25) {
@@ -46714,10 +47576,12 @@ var Announcer = class {
     }
     if (spoken2 < job.line.duration + (job.own ? 0.4 : 1.6)) return;
     this.current = null;
+    this.since = 0;
     this.wait = this.r.range(45, 120);
   }
   #consider(dt, s) {
     const { r, engine } = this, stage = s.stage | 0, machine = s.machine, calm = this.quiet === 0 && !((s.crystal?.strength ?? 0) > 0.72);
+    this.since += dt;
     if (stage !== this.stage) {
       this.stage = stage;
       if (engine.autoStage && !this.told.has(stage)) this.pending = { stage, delay: 5.5 };
@@ -46726,13 +47590,16 @@ var Announcer = class {
     this.near = close ? this.near + dt : 0;
     if (this.near > 4.5 && calm && !this.heard.has("kept_warm")) return void this.say({ id: "kept_warm" });
     if (this.pending && (this.pending.delay -= dt) <= 0 && calm) {
-      const { stage: due } = this.pending;
+      const { stage: due2 } = this.pending;
       this.pending = null;
-      if (!this.told.has(due)) return void this.say({ stage: due });
+      if (!this.told.has(due2)) return void this.say({ stage: due2 });
     }
     const tempted = (s.carried ?? 0) >= 2 && !((s.sold ?? 0) > 0) && !this.pending && (this.told.has(stage) || !engine.autoStage) && !this.heard.has("forbidden_sale");
     this.tempted = tempted ? this.tempted + dt : 0;
     if (this.tempted > 14 && calm) return void this.say({ id: "forbidden_sale" });
+    if (s.driving) this.driven += dt;
+    const due = s.driving && calm && !this.pending && this.since > 9 && CAR.find(([id, after]) => this.driven > after && !this.heard.has(id));
+    if (due) return void this.say({ id: due[0] });
     if ((this.wait -= dt) > 0 || !calm) return;
     if (stage === 0 && !this.told.has(0)) return void this.say({ stage: 0 });
     const left = s.remaining ?? (s.crystal ? [s.crystal.id] : []);
@@ -46764,8 +47631,8 @@ function sentences({ text: text3, words }) {
     return { text: said, from, to: words[2 * i - 1] };
   });
 }
-async function render2(speech, { rate, length, noise: noise4, click, recorded, r }) {
-  const off = new OfflineAudioContext(1, Math.ceil((SPEAK + length + DEAD + 0.05) * rate), rate), end = SPEAK + length;
+async function render2(speech, { rate, length: length2, noise: noise4, click, recorded, r }) {
+  const off = new OfflineAudioContext(1, Math.ceil((SPEAK + length2 + DEAD + 0.05) * rate), rate), end = SPEAK + length2;
   const node2 = (type3, settings = {}) => {
     const n = off[`create${type3}`]();
     for (const k in settings) if (n[k] instanceof AudioParam) n[k].value = settings[k];
@@ -46892,16 +47759,16 @@ var Telephone = class {
   }
   /** Put something into the ear, from `offset` seconds of it on. */
   #play(job, buffer, when, { offset = 0, loop: loop2 = false, rise = 0 } = {}) {
-    const { engine } = this, [source, near, level, side3] = ["BufferSource", "Gain", "Gain", "StereoPanner"].map((type3) => engine.make(type3));
+    const { engine } = this, [source, near3, level, side3] = ["BufferSource", "Gain", "Gain", "StereoPanner"].map((type3) => engine.make(type3));
     source.buffer = buffer;
     source.loop = loop2;
     side3.pan.value = SIDE;
-    source.connect(near).connect(level).connect(side3).connect(engine.atEar);
-    source.onended = () => engine.release([source, near, level, side3]);
+    source.connect(near3).connect(level).connect(side3).connect(engine.atEar);
+    source.onended = () => engine.release([source, near3, level, side3]);
     source.start(when, offset);
     if (rise) {
-      near.gain.value = 0.06;
-      near.gain.setTargetAtTime(1, when + rise * 0.3, rise / 4);
+      near3.gain.value = 0.06;
+      near3.gain.setTargetAtTime(1, when + rise * 0.3, rise / 4);
     }
     job.heard = { source, level: new Knob(level.gain, engine.volumes.voice) };
   }
@@ -46965,7 +47832,7 @@ var TAPES = {
   2(t) {
     const beat = 0.86, low = [[0, note2("D", 3)], [6, note2("G", 3)]];
     for (const n of TUNE) if (n.beat < 9 && !n.lost) t.key(n.hz, 0.5 + n.beat * beat + (n.beat % 3 ? t.r.range(0, 0.07) : 0), t.r.range(0.75, 1));
-    for (const [b, hz] of low) t.key(hz, 0.53 + b * beat, 0.5);
+    for (const [b, hz2] of low) t.key(hz2, 0.53 + b * beat, 0.5);
     t.key(NOTES2[2], 0.5 + 9.15 * beat, 0.4);
   },
   /** Twice the belt gives a jerk, and thinks better of it. */
@@ -46990,10 +47857,10 @@ var TAPES = {
       t.loop("hum.field", { gain: 1.5 });
       let at3 = 0.45;
       for (let i = 0; i < 9; i++, at3 += 0.53 + i * 6e-3) {
-        const near = 0.1 + 0.05 * i;
-        t.hit(`step.terrazzo.heel.${i % 7}`, at3, near, t.r.range(0.96, 1.04));
-        t.hit(`step.terrazzo.ball.${i * 3 % 7}`, at3 + 0.11, near);
-        t.hit(`cloth.${i % 5}`, at3, near * 3);
+        const near3 = 0.1 + 0.05 * i;
+        t.hit(`step.terrazzo.heel.${i % 7}`, at3, near3, t.r.range(0.96, 1.04));
+        t.hit(`step.terrazzo.ball.${i * 3 % 7}`, at3 + 0.11, near3);
+        t.hit(`cloth.${i % 5}`, at3, near3 * 3);
       }
       t.hit("breath.in.1", at3 + 0.35, 0.7);
       t.hit("touch.soft.1", at3 + 0.9, 2.4);
@@ -47030,7 +47897,7 @@ var Headphones = class {
     const cone = [filter2("highpass", 165, 0.9), filter2("peaking", 1250, 0.9, 5), filter2("peaking", 3300, 1.3, 7), filter2("lowpass", 5800, 0.8), filter2("lowpass", 8200, 0.6)];
     const strained = make("WaveShaper", { curve: Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.2) / 2.2) });
     [into, ...cone, strained, level, gate2].reduce((a, b) => (a.connect(b), b));
-    for (const [pan2, gain2, hz] of [[-0.9, 0.8, 7e3], [0.9, 0.55, 2300]]) gate2.connect(filter2("lowpass", hz, 0.6)).connect(make("Gain", { gain: gain2 })).connect(make("StereoPanner", { pan: pan2 })).connect(engine.atEar);
+    for (const [pan2, gain2, hz2] of [[-0.9, 0.8, 7e3], [0.9, 0.55, 2300]]) gate2.connect(filter2("lowpass", hz2, 0.6)).connect(make("Gain", { gain: gain2 })).connect(make("StereoPanner", { pan: pan2 })).connect(engine.atEar);
     set.gate = new Knob(gate2.gain, 1);
     level.gain.setValueAtTime(0, now2 + 0.18);
     level.gain.linearRampToValueAtTime(gain, now2 + 0.24);
@@ -47063,9 +47930,9 @@ var Headphones = class {
         s.stop(t + seconds + 0.05);
       },
       hit: (name, at3, gain2 = 1, rate = 1) => at3 < NINE && source(name, at3, 0, { gain: gain2, rate }),
-      key(hz, at3, gain2) {
-        const i = pianoRoot(hz);
-        tape.hit(`piano.${i}`, at3, gain2 * 0.7, pianoRate(hz, i) * 2 ** (-14 / 1200));
+      key(hz2, at3, gain2) {
+        const i = pianoRoot(hz2);
+        tape.hit(`piano.${i}`, at3, gain2 * 0.7, pianoRate(hz2, i) * 2 ** (-14 / 1200));
       }
     };
     (TAPES[id] ?? TAPES.home[nothing % TAPES.home.length])(tape);
@@ -47123,6 +47990,7 @@ var AudioEngine = class {
     this.space = "concourse";
     this.machineAt = null;
     this.time = 0;
+    this.cabin = 0;
     this.ear = { x: 0, y: 1.62, z: 0 };
     this.ahead = { x: 0, y: 0, z: -1 };
     this.above = { x: 0, y: 1, z: 0 };
@@ -47166,13 +48034,16 @@ var AudioEngine = class {
     this.breathAt = 0;
     this.froze = 0;
     this.stoppedAt = -99;
+    this.driving = false;
+    this.cranking = 0;
     this.farIn = 11;
     this.lastFar = "";
     this.lastTake = /* @__PURE__ */ new Map();
     this.foot = 1;
   }
   /** A new run: whatever is still ringing from the last one fades out, and everything is forgotten. Called by itself when
-   *  state.stage or state.machine.inserted goes down. Loops started by the game are left alone, except for those of the field. */
+   *  state.stage or state.machine.inserted goes down. Loops started by the game are left alone, except for
+   *  the field, the car and its radio: those end, and have to be asked for again. */
   reset() {
     const { gone } = this;
     this.#forget();
@@ -47184,7 +48055,7 @@ var AudioEngine = class {
     const now2 = this.ctx.currentTime;
     this.jobs = this.jobs.filter((j) => !j.story);
     for (const sound of this.ringing) sound.stop(0.25);
-    for (const l of this.loops.values()) if (l.spec.outdoors) l.stop(0.3);
+    for (const l of this.loops.values()) if (l.spec.run) l.stop(0.3);
     this.openGate();
     if (gone && !SPACES[this.space].open) this.setReverb(this.space, true);
     if (gone) this.bank.drop(/^(dark|field|wake|sell\.\d)/);
@@ -47286,10 +48157,10 @@ var AudioEngine = class {
       n.gain.value = v4;
       return n;
     };
-    const filter2 = (type3, hz, q = 0.5) => {
+    const filter2 = (type3, hz2, q = 0.5) => {
       const n = this.make("BiquadFilter");
       n.type = type3;
-      n.frequency.value = hz;
+      n.frequency.value = hz2;
       n.Q.value = q;
       return n;
     };
@@ -47324,9 +48195,15 @@ var AudioEngine = class {
     this.roomIn.channelCount = 1;
     this.roomIn.channelCountMode = "explicit";
     this.groups = {};
-    for (const name of ["air", "set", "body", "tone", "voice"]) {
+    this.hall = gain(1);
+    const open2 = gain(1), glass = filter2("lowpass", 950), pane = gain(0);
+    this.hall.connect(open2).connect(this.mix);
+    this.hall.connect(glass).connect(pane).connect(this.mix);
+    this.openAir = new Knob(open2.gain, 1);
+    this.pane = new Knob(pane.gain, 0);
+    for (const name of ["air", "set", "body", "tone", "voice", "car"]) {
       const dry = gain(1), send = gain(1), bus = gain(1), sendBus = gain(1);
-      dry.connect(bus).connect(this.mix);
+      dry.connect(bus).connect(name === "body" || name === "car" ? this.mix : this.hall);
       send.connect(sendBus).connect(this.roomIn);
       this.groups[name] = { dry, send, bus, sendBus, duck: new Knob(dry.gain, 1) };
     }
@@ -47364,6 +48241,13 @@ var AudioEngine = class {
   /** Do something at a time on the audio clock, give or take a frame. story: forgotten when a new run begins. */
   later(at3, fn, story = false) {
     this.jobs.push({ at: at3, fn, story });
+  }
+  /** A room, from its impulse response. */
+  convolver(name) {
+    const c = this.make("Convolver");
+    c.normalize = false;
+    c.buffer = atRate(this.bank.get(name), this.ctx.sampleRate);
+    return c;
   }
   panner(pos, hrtf = false) {
     const p = this.make("Panner");
@@ -47434,16 +48318,16 @@ var AudioEngine = class {
    *  Returns { stop(fade seconds) }, or null if it is too far away to be heard. */
   shot(name, { pos = null, group = "set", gain = 1, rate = 1, when = 0, wet = 0.5, ref = 1.6, lp = 2e4, buffer = null, hrtf = false } = {}) {
     if (!this.ctx) return null;
-    let near = 1, cut3 = lp;
+    let near3 = 1, cut3 = lp;
     if (pos) {
       const heard = this.reach(pos, ref);
-      near = heard.gain;
+      near3 = heard.gain;
       cut3 = Math.min(cut3, heard.cut);
     }
-    const far2 = wet * Math.sqrt(near), { dry, send } = this.groups[group];
-    if (gain * Math.max(near, far2) < 6e-4) return null;
+    const far2 = wet * Math.sqrt(near3), { dry, send } = this.groups[group];
+    if (gain * Math.max(near3, far2) < 6e-4) return null;
     const into = this.make("Gain"), direct = this.make("Gain"), room2 = this.make("Gain"), nodes = [into, direct, room2];
-    direct.gain.value = near;
+    direct.gain.value = near3;
     room2.gain.value = far2;
     into.connect(direct);
     into.connect(room2).connect(send);
@@ -47503,7 +48387,7 @@ var AudioEngine = class {
     for (const fn of this.handlers.get(type3) ?? []) fn(data);
   }
   // --- settings --------------------------------------------------------------------------------------------------------
-  /** Linear 0..1 each; pass only what changes. ambience: room tone, tubes, belts, other people. voice: the loudspeakers. */
+  /** Linear 0..1 each; pass only what changes. ambience: room tone, tubes, belts, other people, the car. voice: the loudspeakers. */
   setVolumes(changes) {
     Object.assign(this.volumes, changes);
     if (!this.ctx) return;
@@ -47511,7 +48395,7 @@ var AudioEngine = class {
     if (!this.resting && !this.hidden) this.fader.to(master, now2);
     this.low.gain.setTargetAtTime(Math.min(8, quieter * 0.28), now2, 0.1);
     this.high.gain.setTargetAtTime(Math.min(3, quieter * 0.09), now2, 0.1);
-    for (const [name, level] of [["air", ambience], ["set", ambience], ["voice", voice2]]) {
+    for (const [name, level] of [["air", ambience], ["set", ambience], ["car", ambience], ["voice", voice2]]) {
       this.groups[name].bus.gain.setTargetAtTime(level, now2, 0.05);
       this.groups[name].sendBus.gain.setTargetAtTime(level, now2, 0.05);
     }
@@ -47524,11 +48408,9 @@ var AudioEngine = class {
     const now2 = this.ctx.currentTime;
     let room2 = this.rooms.find((q) => q.name === space);
     if (!room2 && !SPACES[space].open) {
-      const hall2 = this.make("Convolver"), level = this.make("Gain");
-      hall2.normalize = false;
-      hall2.buffer = atRate(this.bank.get(`ir.${space}`), this.ctx.sampleRate);
+      const hall2 = this.convolver(`ir.${space}`), level = this.make("Gain");
       level.gain.value = 0;
-      this.roomIn.connect(hall2).connect(level).connect(this.mix);
+      this.roomIn.connect(hall2).connect(level).connect(this.hall);
       this.rooms.push(room2 = { name: space, nodes: [hall2, level], gain: level.gain, until: 0 });
     }
     for (const q of this.rooms) {
@@ -47570,10 +48452,10 @@ var AudioEngine = class {
     return `${prefix}.${i}`;
   }
   /** One of the player's steps, at the moment the heel lands. speed in m/s. foot: 'L' | 'R' (alternates if left out). */
-  footstep({ surface = "terrazzo", speed = 1.8, foot, crouch = false } = {}) {
-    if (!this.ctx || this.gone && this.space !== "field") return;
+  footstep({ surface: surface2 = "terrazzo", speed = 1.8, foot, crouch = false } = {}) {
+    if (!this.ctx || this.driving || this.gone && this.space !== "field") return;
     const { r } = this, now2 = this.ctx.currentTime + 4e-3, run3 = smooth4(2.6, 5.2, speed);
-    const name = SURFACES[surface] ? surface : "terrazzo", { takes: takes2 } = SURFACES[name];
+    const name = SURFACES[surface2] ? surface2 : "terrazzo", { takes: takes2 } = SURFACES[name];
     this.foot = foot === void 0 ? -this.foot : foot === "L" || foot === 0 || foot < 0 ? -1 : 1;
     const force = crouch ? 0.3 : lerp2(0.6, 1.12, run3) * lerp2(0.75, 1, smooth4(0.4, 1.6, speed));
     const roll = crouch ? r.range(0.12, 0.17) : lerp2(0.112, 0.04, run3) * r.range(0.86, 1.14);
@@ -47597,9 +48479,9 @@ var AudioEngine = class {
     });
   }
   /** Somebody else's step. gain 1 is an adult walking. */
-  npcStep(pos, surface = "terrazzo", gain = 1) {
+  npcStep(pos, surface2 = "terrazzo", gain = 1) {
     if (!this.ctx || this.gone || this.distance(pos) > 45) return;
-    const name = SURFACES[surface] ? surface : "terrazzo", { takes: takes2 } = SURFACES[name], { r } = this;
+    const name = SURFACES[surface2] ? surface2 : "terrazzo", { takes: takes2 } = SURFACES[name], { r } = this;
     const how = { pos, group: "set", ref: 1.7, wet: 0.55, gain: gain * 0.63 * r.range(0.8, 1.1), rate: r.range(0.9, 1.1) };
     this.shot(this.#take(`step.${name}.heel`, takes2), how);
     this.shot(this.#take(`step.${name}.ball`, takes2), { ...how, when: this.ctx.currentTime + r.range(0.09, 0.13), wet: 0.3 });
@@ -47683,7 +48565,7 @@ var AudioEngine = class {
     if (!this.ctx) return;
     const now2 = this.ctx.currentTime;
     this.jobs = this.jobs.filter((j) => !j.story);
-    for (const sound of this.ringing) if (sound.group === "set") sound.stop(fade4);
+    for (const sound of this.ringing) if (sound.group === "set" || sound.group === "car") sound.stop(fade4);
     for (const l of this.loops.values()) if (!l.spec.outdoors) l.rest(fade4);
     this.airCut.jump(150, now2, 0.12);
     this.groups.air.duck.jump(0, now2 + 0.05, 0.4);
@@ -47762,8 +48644,8 @@ var AudioEngine = class {
   }
   // --- every frame -----------------------------------------------------------------------------------------------------
   /** state: { speed, crouching, stamina, space, nearWindow, crystal: { id, pos, strength } | null, machine: { pos, dist,
-   *  inserted }, tubes: [{ pos, level, failing }], darkness, stage, frozenCrowd, paused, remaining?, carried?, sold?, time? }. Everything is
-   *  optional. time: the clock the field is drawn by, so that the wind one hears is the wind one sees. */
+   *  inserted }, tubes: [{ pos, level, failing }], darkness, stage, frozenCrowd, paused, remaining?, carried?, sold?, driving?, time? }. Everything is
+   *  optional. driving: one sits in the car, and has no steps. time: the clock the field is drawn by, so that the wind one hears is the wind one sees. */
   update(dt, state = {}) {
     if (this.disposed) return;
     dt = Math.min(dt, 0.25);
@@ -47777,6 +48659,7 @@ var AudioEngine = class {
     const now2 = this.ctx.currentTime, { gone } = this, crystal = gone ? null : state.crystal, strength = clamp6(crystal?.strength ?? 0);
     const frozen = clamp6(state.frozenCrowd ?? 0), dark = clamp6(state.darkness ?? 0);
     this.#errands(now2, dt, state);
+    this.#windows(now2);
     this.#roomTone(now2, state, frozen, dark, strength);
     this.#fixtures(now2, dt, gone ? null : state.tubes, frozen);
     this.#crystal(now2, dt, crystal, strength);
@@ -47792,6 +48675,7 @@ var AudioEngine = class {
     if (stage < this.stage || inserted < this.inserted) this.reset();
     this.stage = stage;
     this.inserted = inserted;
+    this.driving = !!s.driving;
     this.carrying = (s.carried ?? stage - inserted) > 0 && !this.surged && !this.gone;
     if (s.machine?.pos) this.machineAt = s.machine.pos;
     if (s.space === "field" && this.space !== "field") this.#outside();
@@ -47821,6 +48705,18 @@ var AudioEngine = class {
       this.want = s.space;
       this.doorway = 0;
     } else if ((this.doorway += dt) > 0.2) this.setReverb(s.space);
+  }
+  /** Who sits in the car hears the terminal through its windows. A loudspeaker that wants something of them comes through better than the rest. */
+  #windows(now2) {
+    let inside = 0;
+    if (!this.gone) {
+      for (const l of this.loops.values()) if (l.inside > inside) inside = l.inside;
+    }
+    this.cabin = inside = clamp6(inside);
+    this.openAir.to((1 - inside) ** 1.5, now2, 0.07);
+    this.pane.to(0.46 * Math.sqrt(inside), now2, 0.07);
+    this.groups.voice.duck.to(1 + 1.6 * inside, now2, 0.1);
+    this.groups.car.duck.to(inside && this.pa.speaking ? 0.5 : 1, now2, 0.3);
   }
   /** The building breathes, a little more deeply for every crystal. When everybody in sight has stopped moving, it stops with
    *  them; you notice the silence before you notice them. */
@@ -47998,7 +48894,7 @@ var AudioEngine = class {
     }
     if (this.breathAt < now2 - 0.3) this.breathAt = now2 + 0.15;
     if (now2 + 0.12 < this.breathAt) return;
-    const period = 60 / lerp2(17, 43, e) * r.range(0.94, 1.06), level = gainOf(lerp2(-22, 1, smooth4(0.12, 0.95, e))) * (s.crouching ? 0.7 : 1);
+    const period = 60 / lerp2(17, 43, e) * r.range(0.94, 1.06), level = gainOf(lerp2(-22, 1, smooth4(0.12, 0.95, e))) * (s.crouching ? 0.7 : 1) * (s.driving ? 0.3 : 1);
     const how = (when) => ({ when, gain: level * r.range(0.8, 1.1), rate: lerp2(0.88, 1.16, e) * r.range(0.95, 1.05), lp: lerp2(2600, 7500, e) });
     this.fire(this.#take("breath.in", 4), this.groups.body.dry, how(this.breathAt));
     this.fire(this.#take("breath.out", 4), this.groups.body.dry, how(this.breathAt + period * lerp2(0.4, 0.46, e)));
@@ -48066,7 +48962,7 @@ function softClip() {
 
 // src/ui/dom.js
 function el(spec, props, ...kids) {
-  const [tag2, ...classes] = spec.split("."), node2 = document.createElement(tag2 || "div");
+  const [tag3, ...classes] = spec.split("."), node2 = document.createElement(tag3 || "div");
   if (classes.length) node2.className = classes.join(" ");
   for (const [k, v4] of Object.entries(props || {})) {
     if (v4 === void 0 || v4 === null || v4 === false) continue;
@@ -48331,6 +49227,15 @@ var css2 = () => (
 .ti-tb.pass { right: calc(var(--sr) + 80px); top: calc(var(--st) + 14px); width: 48px; height: 48px } .ti-tb.map { right: calc(var(--sr) + 142px); top: calc(var(--st) + 14px); width: 48px; height: 48px } .ti:not(.hasmap) .ti-tb.map { display: none } .ti-tb.pause { right: calc(var(--sr) + 18px); top: calc(var(--st) + 14px); width: 48px; height: 48px }
 [data-device=touch] .ti-gems { bottom: auto; left: calc(var(--sl) + 20px); top: calc(var(--st) + 26px) } [data-device=touch] .ti-guide { top: calc(var(--st) + 80px) } [data-device=touch] .ti-captions { bottom: calc(var(--sb) + 200px) } [data-device=touch] .ti-breath { bottom: calc(var(--sb) + 14px) } [data-device=touch] .ti-tip { bottom: auto; top: calc(var(--st) + 118px); right: calc(var(--sr) + 14px); max-width: 66cqw; padding: .3em .6em; background: rgba(12, 13, 14, .66) }
 
+/* --- at the wheel --------------------------------------------------------------------------------------------------
+   The dot goes, for there is nothing to point at; so does the breath, for somebody else is doing the running. The keys are told once, in the corner of the tips,
+   on the strip of the captions: what lies behind them is a dashboard, or a floor with the headlights on it. */
+.driving :is(.ti-ret, .ti-breath, .ti-breath.on) { opacity: 0 } .driving .ti-prompt { top: calc(50% + 2.6 * var(--u)); background: rgba(12, 13, 14, .84); padding: .42em .8em; text-shadow: none } .ti-do { display: inline-flex; align-items: center; gap: .5em; white-space: nowrap }
+.ti-tip.lesson { width: max-content; max-width: min(92cqw, 92 * var(--u)); bottom: calc(var(--sb) + 3.5 * var(--u)); padding: .5em .9em; background: rgba(12, 13, 14, .84); text-shadow: none } .ti-tip.lesson > span:last-child { display: flex; flex-wrap: wrap; justify-content: center; gap: .5em 1.35em; white-space: nowrap } .ti-tip.lesson .ti-caps:empty { display: none }
+.ti-stick span { position: absolute; inset: -1.5px; display: none } .driving .ti-stick span { display: block } .ti-stick span path { fill: none; stroke: var(--white); stroke-width: 1.5 } .ti-stick .ways path { stroke-width: 3; opacity: .6; transition: opacity .12s, stroke .12s } .ti-stick.gas .ways .on, .ti-stick.back .ways .back { opacity: 1 }
+.driving .ti-stick { opacity: .5 } .driving .ti-stick.on { opacity: .9 } .ti-stick.floor .ways .on { stroke: var(--yellow) } .ti-stick.floor { border-color: var(--yellow) }
+.ti-tb.brake { right: calc(var(--sr) + 116px); bottom: calc(var(--sb) + 26px) } .ti-tb.horn { right: calc(var(--sr) + 34px); bottom: calc(var(--sb) + 128px) } .ti:not(.driving) :is(.ti-tb.brake, .ti-tb.horn), .driving :is(.ti-tb.crouch, .ti-tb.sprint) { display: none }
+
 /* --- home ---------------------------------------------------------------------------------------------------------- */
 .ti-end { display: grid; grid-template: 'head stub' 1fr 'acts stub' 1fr / minmax(0, 1fr) min(47 * var(--u), 46cqw); column-gap: min(8 * var(--u), 5cqw); row-gap: calc(4 * var(--u)); padding: calc(var(--st) + 4 * var(--u)) var(--mr) calc(var(--sb) + 4 * var(--u)) var(--ml); overflow: hidden auto; background: rgba(12, 11, 10, .36); transition-duration: 1.6s } .ti-end.on { transition-duration: 1.6s }
 .ti-end .ti-h { font-size: calc(8.5 * var(--u)); text-wrap: balance } .ti-end .ti-h, .ti-end .ti-sub { text-shadow: 0 0 .6em rgba(12, 11, 10, .5) } .ti-end .ti-sub { color: var(--white); margin: calc(1.5 * var(--u)) 0 0 } .ti-ehead { grid-area: head; align-self: end } .ti-acts { grid-area: acts; align-self: start; display: flex; gap: calc(1.5 * var(--u)); flex-wrap: wrap }
@@ -48382,6 +49287,10 @@ var css2 = () => (
   [data-device=touch] .ti-prompt { top: auto; bottom: calc(50% + 28px) } .ti-title.closed .ti-premise { display: none } .ti-end { row-gap: calc(2 * var(--u)) } .ti-end .ti-h { font-size: min(11.6cqw, 8.5 * var(--u)); white-space: nowrap }
   .ti-title .ti-clock { display: none } .ti-title .ti-keys { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px } .ti-title .ti-keys li:nth-child(2) { border-top: 0 }      /* no room for the clock to hang */
 }
+/* the keys of the car: where the lozenges need the lower edge for themselves they go to the top, under the tick on the horizon */
+@container ti (max-width: 800px) { .ti:not([data-device=touch]) .ti-tip.lesson { bottom: auto; top: calc(var(--st) + 8.2 * var(--u)); right: 50%; transform: translateX(50%) } }
+[data-device=touch] .ti-tip.lesson { bottom: auto }
+@container ti (max-width: 560px) { .ti-tip.lesson > span:last-child { gap: .45em 1.1em } [data-device=touch] .ti-tip.lesson { right: 50%; transform: translateX(50%) } [data-device=touch] .ti-tip.lesson > span:last-child { display: grid; grid-template-columns: auto auto; justify-content: start; gap: .5em 1.6em } .ti:not([data-device=touch]) .ti-pause .ti-keys.car { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px } .ti-pause .ti-keys.car li:nth-child(2) { border-top: 0 } }
 /* a phone on its side */
 @container ti (max-height: 480px) {
   .ti-in { --u: 6.4px; --ml: calc(var(--sl) + 24px); --mr: calc(var(--sr) + 24px) } .ti-sign { --h: 66px; margin-top: calc(var(--st) + 16px); max-width: none } .ti-foot { max-width: none; grid-template-columns: minmax(0, 56fr) minmax(0, 36fr); column-gap: 5cqw; padding-top: 10px } .ti-premise { margin-bottom: 10px } .ti-notes { margin-top: 10px; padding-top: 8px }
@@ -48400,7 +49309,7 @@ var css2 = () => (
    top, where the guide has just made room for them. The pass has its own arrow, and its stamps say what the lozenges say. */
 .reading :is(.ti-guide, .ti-gems) { opacity: 0 } .reading .ti-prompt { top: auto; bottom: max(50cqh + 3.4 * var(--u), 100cqh - var(--card, 50cqh) + 2.4 * var(--u)); animation: ti-come .3s .14s backwards }
 .reading .ti-captions { bottom: auto; top: calc(var(--st) + 3.4 * var(--u)); animation: ti-come .3s .14s backwards } @keyframes ti-come { from { opacity: 0 } }
-.reading[data-device=touch] .ti-captions { top: calc(var(--st) + 84px) } .reading[data-device=touch] .ti-prompt { display: none } .reading .ti-touch :is(.use, .crouch, .sprint) { opacity: 0; pointer-events: none !important; transition: opacity .2s } .reading .ti-stick:not(.on) { opacity: 0 }
+.reading[data-device=touch] .ti-captions { top: calc(var(--st) + 84px) } .reading[data-device=touch] .ti-prompt { display: none } .reading .ti-touch :is(.use, .crouch, .sprint, .brake, .horn) { opacity: 0; pointer-events: none !important; transition: opacity .2s } .reading .ti-stick:not(.on) { opacity: 0 }
 @container ti (max-width: 560px) and (max-height: 720px) { .reading[data-device=touch] .ti-captions { top: calc(var(--st) + 78px); font-size: var(--f2) } }
 @container ti (max-height: 480px) { .reading[data-device=touch] .ti-captions { top: calc(var(--st) + 14px) } }
 
@@ -48409,7 +49318,7 @@ var css2 = () => (
 :is(.mapping, .using) :is(.ti-guide, .ti-gems, .ti-ret, .ti-tip) { opacity: 0 }
 :is(.mapping, .using) .ti-prompt { top: auto; bottom: calc(var(--sb) + 2.2 * var(--u)); background: rgba(12, 13, 14, .84); padding: .42em .8em; text-shadow: none; animation: ti-come .3s .2s backwards }
 :is(.mapping, .using) .ti-captions { bottom: auto; top: calc(var(--st) + 2.2 * var(--u)); animation: ti-come .3s .14s backwards }
-:is(.mapping, .using) .ti-touch :is(.crouch, .sprint) { opacity: 0; pointer-events: none !important } .mapping .ti-touch .use:not(.live) { opacity: 0; pointer-events: none !important } .mapping .ti-prompt[data-key=map] { left: auto; right: max(var(--mr) - 6 * var(--u), var(--sr) + 14px); transform: none } .mapping[data-device=touch] .ti-prompt[data-key=map] { display: none } :is(.mapping, .using) .ti-stick:not(.on) { opacity: 0 }
+:is(.mapping, .using) .ti-touch :is(.crouch, .sprint, .brake, .horn) { opacity: 0; pointer-events: none !important } .mapping .ti-touch .use:not(.live) { opacity: 0; pointer-events: none !important } .mapping .ti-prompt[data-key=map] { left: auto; right: max(var(--mr) - 6 * var(--u), var(--sr) + 14px); transform: none } .mapping[data-device=touch] .ti-prompt[data-key=map] { display: none } :is(.mapping, .using) .ti-stick:not(.on) { opacity: 0 }
 :is(.mapping, .using)[data-device=touch] .ti-captions { top: calc(var(--st) + 72px) } :is(.mapping, .using)[data-device=touch] .ti-prompt { bottom: calc(var(--sb) + 14px); right: calc(var(--sr) + 112px); left: auto; transform: none }
 @container ti (max-height: 480px) { :is(.mapping, .using)[data-device=touch] .ti-captions { top: calc(var(--st) + 12px) } }
 
@@ -48442,8 +49351,21 @@ var BINDINGS = {
   interact: { label: "Use", keys: ["KeyE"], pad: ["A"], alt: ["KeyF"] },
   pass: { label: "Boarding pass", keys: ["KeyQ"], pad: ["Y"], alt: ["Tab"] },
   map: { label: "Map", keys: ["KeyM"], pad: ["View"] },
-  pause: { label: "Pause", keys: ["Escape"], pad: ["Start"], alt: ["KeyP"] }
+  pause: { label: "Pause", keys: ["Escape"], pad: ["Start"], alt: ["KeyP"] },
+  // and these only in the car
+  gas: { label: "Drive", keys: ["KeyW"], pad: ["RT"], alt: ["ArrowUp"] },
+  reverse: { label: "Brake, reverse", keys: ["KeyS"], pad: ["LT"], alt: ["ArrowDown"] },
+  steer: { label: "Steer", keys: ["KeyA", "KeyD"], pad: ["LS"], alt: ["ArrowLeft", "ArrowRight"] },
+  head: { label: "Look", keys: ["Mouse"], pad: ["RS"], alt: ["PageUp", "PageDown"] },
+  // the arrows that turn one's head on foot turn the wheel
+  brake: { label: "Hand brake", keys: ["Space"], pad: ["B"] },
+  horn: { label: "Horn", keys: ["KeyH"], pad: ["X"], alt: ["Mouse"] }
 };
+var SUMMARY = {
+  foot: ["move", "look", "sprint", "crouch", "interact", "pass", "map", "pause"].map((k) => [BINDINGS[k].label, k]),
+  car: [["Drive, reverse", "gas", "reverse"], ["Steer", "steer"], ["Foot down", "sprint"], ["Hand brake", "brake"], ["Horn", "horn"], ["Look", "head"], ["Get out", "interact"], ["Boarding pass", "pass"], ["Map", "map"], ["Pause", "pause"]]
+};
+var LESSON = [["drive", "gas", "reverse"], ["steer", "steer"], ["hand brake", "brake"], ["horn", "horn"], ["get out", "interact"]];
 var PAD_BUTTON = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, Back: 8, Start: 9, L3: 10, R3: 11, Up: 12, Down: 13, Left: 14, Right: 15 };
 var CAPS = {
   ShiftLeft: "Shift",
@@ -48462,8 +49384,8 @@ var CAPS = {
 var layout = null;
 function capOf(code) {
   if (CAPS[code]) return CAPS[code];
-  const printed2 = layout?.get(code);
-  return printed2 ? printed2.toUpperCase() : code.replace(/^(Key|Digit)/, "");
+  const printed3 = layout?.get(code);
+  return printed3 ? printed3.toUpperCase() : code.replace(/^(Key|Digit)/, "");
 }
 async function readLayout() {
   try {
@@ -48999,8 +49921,8 @@ function metres3(d) {
   d = roundly(d);
   return d < 1e3 ? d + " m" : (d / 1e3).toFixed(d < 1e4 ? 1 : 0) + " km";
 }
-var spring2 = (s, target, freq, damp8, dt, push = 0) => {
-  const a = freq * freq * (target - s.x) - 2 * damp8 * freq * s.v + push;
+var spring2 = (s, target, freq, damp10, dt, push = 0) => {
+  const a = freq * freq * (target - s.x) - 2 * damp10 * freq * s.v + push;
   s.v += a * dt;
   s.x += s.v * dt;
   return a;
@@ -49429,7 +50351,7 @@ function capsFor(action, device, padId = "") {
   return names.map((n) => {
     if (device !== "pad") return el("kbd.ti-cap", null, capOf(n));
     if (SONY.test(padId) && PS_FACE[n]) return el("kbd.ti-cap.round", { html: `<svg viewBox="0 0 24 24">${PS_FACE[n]}</svg>`, "aria-label": { A: "Cross", B: "Circle", X: "Square", Y: "Triangle" }[n] });
-    const text3 = { LS: "L stick", RS: "R stick", LB: SONY.test(padId) ? "L1" : "LB", Start: SONY.test(padId) ? "Options" : "Menu", View: SONY.test(padId) ? "Create" : "View" }[n] || n;
+    const text3 = { LS: "L stick", RS: "R stick", LB: SONY.test(padId) ? "L1" : "LB", LT: SONY.test(padId) ? "L2" : "LT", RT: SONY.test(padId) ? "R2" : "RT", Start: SONY.test(padId) ? "Options" : "Menu", View: SONY.test(padId) ? "Create" : "View" }[n] || n;
     return el(n.length === 1 ? "kbd.ti-cap.round" : "kbd.ti-cap", null, text3);
   });
 }
@@ -49466,6 +50388,7 @@ var Hud = class {
     this.tipBox = el("div.ti-tip", null, this.tipCaps, this.tipText);
     this.tipAction = null;
     this.tipTimer = 0;
+    this.lesson = false;
     this.root = el("div.ti-hud", null, this.ret, this.promptBox, this.gemRow, this.breath, this.guideBox, this.tipBox);
     host.append(this.root);
     this.device = "keys";
@@ -49486,12 +50409,32 @@ var Hud = class {
     clearTimeout(this.tipTimer);
     this.tipBox.classList.toggle("on", !!text3);
     if (!text3) return;
+    this.lesson = false;
+    this.tipBox.classList.remove("lesson");
     this.tipAction = action;
     this.tipText.textContent = text3;
     this.tipKeys();
     this.tipTimer = setTimeout(() => this.tipBox.classList.remove("on"), seconds * 1e3);
   }
+  /** The same corner, for somebody who sits in a car for the first time: what every key does now, all of them at once. null: enough of that. */
+  drive(seconds = 8) {
+    if (!seconds) {
+      if (this.lesson) this.tip(null);
+      return;
+    }
+    clearTimeout(this.tipTimer);
+    this.lesson = true;
+    this.tipBox.classList.add("lesson", "on");
+    this.tipKeys();
+    this.tipTimer = setTimeout(() => this.tipBox.classList.remove("on"), seconds * 1e3);
+  }
   tipKeys() {
+    if (this.lesson) {
+      const thumb = [["drive, steer", "drive"], ["hand brake", "handbrake"], ["horn", "horn"], ["get out", "getout"]], touch2 = this.device === "touch";
+      this.tipCaps.replaceChildren();
+      this.tipText.replaceChildren(...(touch2 ? thumb : LESSON).flatMap(([verb, ...does]) => [el("span.ti-do", null, el("span.ti-caps", null, touch2 ? el("span", { html: icon(does[0]), style: "display:contents" }) : does.flatMap((a2) => capsFor(a2, this.device, this.padId))), verb), " "]));
+      return;
+    }
     const a = this.tipAction;
     this.tipCaps.replaceChildren(...!a ? [] : this.device === "touch" ? [el("span", { html: icon(a === "pass" ? "ticket" : a), style: "display:contents" })] : capsFor(a, this.device, this.padId));
   }
@@ -49690,8 +50633,8 @@ var REST = {
   breathes: 1
   // how much an arm trembles: 0 for something that lies on a table
 };
-var spring3 = (s, target, freq, damp8, dt, push = 0) => {
-  const a = freq * freq * (target - s.x) - 2 * damp8 * freq * s.v + push;
+var spring3 = (s, target, freq, damp10, dt, push = 0) => {
+  const a = freq * freq * (target - s.x) - 2 * damp10 * freq * s.v + push;
   s.v += a * dt;
   s.x += s.v * dt;
   return a;
@@ -50158,7 +51101,7 @@ var AGAIN = {
 var SAME = { "'": "’", "—": "–", "−": "–" };
 var LOW = -50;
 var BAND = 10;
-var BANDS = 17;
+var BANDS2 = 17;
 var cut = /* @__PURE__ */ new Map();
 function letter2(ch, which = 0) {
   const key = ch + which;
@@ -50173,9 +51116,9 @@ function letter2(ch, which = 0) {
       const [x, y] = p.split(",");
       return [+x, parseFloat(y), /!/.test(y) ? 1 : 0, /~/.test(y) ? 1 : 0];
     }) };
-  }), l: new Float32Array(BANDS).fill(999), r: new Float32Array(BANDS).fill(-999), x0: 999, x1: -999 };
+  }), l: new Float32Array(BANDS2).fill(999), r: new Float32Array(BANDS2).fill(-999), x0: 999, x1: -999 };
   for (const w of L.ways) if (!w.late) run(w.pts, 3, (x, y) => {
-    const b = Math.max(0, Math.min(BANDS - 1, Math.floor((y - LOW) / BAND)));
+    const b = Math.max(0, Math.min(BANDS2 - 1, Math.floor((y - LOW) / BAND)));
     if (x < L.l[b]) L.l[b] = x;
     if (x > L.r[b]) L.r[b] = x;
     if (x < L.x0) L.x0 = x;
@@ -50189,22 +51132,22 @@ var digit = (c) => c >= "0" && c <= "9";
 var stop = (c) => ".,:;!".includes(c);
 function gap(a, A, b, B2) {
   if (stop(a) || stop(b)) return B2.x0 - A.x1 - (stop(b) ? 11 : digit(b) ? 15 : 9);
-  let near = 1e9, sum = 0, n = 0;
-  for (let i = 0; i < BANDS; i++) {
+  let near3 = 1e9, sum = 0, n = 0;
+  for (let i = 0; i < BANDS2; i++) {
     let R = A.r[i];
     if (i && A.r[i - 1] > R) R = A.r[i - 1];
-    if (i < BANDS - 1 && A.r[i + 1] > R) R = A.r[i + 1];
+    if (i < BANDS2 - 1 && A.r[i + 1] > R) R = A.r[i + 1];
     if (R < -900 || B2.l[i] > 900) continue;
     const e = B2.l[i] - R;
-    if (e < near) near = e;
+    if (e < near3) near3 = e;
     sum += e;
     n++;
   }
   if (!n) return B2.x0 - A.x1 - 5;
-  const mean = Math.min(sum / n, near + 26);
-  if (small2(a) && small2(b)) return 0.62 * near + 0.38 * mean - 12.5;
-  if (digit(a) && digit(b)) return 0.5 * near + 0.5 * (B2.x0 - A.x1) - 13;
-  return 0.8 * near + 0.2 * mean - (small2(b) ? 13 : 17);
+  const mean = Math.min(sum / n, near3 + 26);
+  if (small2(a) && small2(b)) return 0.62 * near3 + 0.38 * mean - 12.5;
+  if (digit(a) && digit(b)) return 0.5 * near3 + 0.5 * (B2.x0 - A.x1) - 13;
+  return 0.8 * near3 + 0.2 * mean - (small2(b) ? 13 : 17);
 }
 function run(P, step, put2) {
   const n = P.length;
@@ -50355,12 +51298,12 @@ function compose(text3, seed, slope) {
   pages.set(key, W3);
   return W3;
 }
-var START = { left: 0, center: 0.5, right: 1 };
+var START2 = { left: 0, center: 0.5, right: 1 };
 function write(g, text3, x, y, size, { color = BIRO, seed = 1, slope = 0.1, weight: weight2 = 1, align = "left", from = 0, upTo = 1 } = {}) {
   const W3 = compose(text3, seed, slope), k = size / 100;
   if (upTo > from) {
     g.save();
-    g.translate(x - W3.width * k * START[align], y);
+    g.translate(x - W3.width * k * START2[align], y);
     g.scale(k, k);
     g.fillStyle = color;
     let a = W3.far * from, b = upTo >= 1 ? 1e9 : W3.far * upTo;
@@ -50433,9 +51376,9 @@ var FAINT3 = "rgba(28,27,25,.34)";
 var BLACK3 = "#15130c";
 var FIVE = [0, 1, 2, 3, 4];
 var LAYOUT2 = {
-  wide: { w: 1160, h: 640, band: 58, plan: { x: 0, y: 58, w: 1160, h: 582 }, folds: [[290, 580, 870], [320]], legend: { x: 884, y: 269, w: 262, row: 27, head: 24, name: 14 }, print: { y: 303, w: 262, h: 118, size: 10.6, next: 36, lines: 3 }, pen: 21, mark: 25, type: 15, label: 16, spur: 28, foot: 22, flat: 0.94, small: false, upright: false },
-  low: { w: 860, h: 474, band: 40, plan: { x: 0, y: 40, w: 860, h: 434 }, folds: [[215, 430, 645], [237]], legend: { x: 614, y: 186, w: 236, row: 27.5, head: 2, name: 15.4 }, print: { y: 220, w: 186, h: 96, size: 10.6, next: 33, lines: 2 }, pen: 20, mark: 24, type: 15.5, label: 6, spur: 15, foot: 10, flat: 0.94, small: true, upright: false },
-  tall: { w: 480, h: 760, band: 44, plan: { x: 0, y: 44, w: 480, h: 716 }, folds: [[240], [190, 380, 570]], legend: { x: 145, y: 584, w: 190, row: 27, head: 24, name: 12 }, print: { y: 78, w: 168, h: 96, size: 9.8, next: 18, lines: 3 }, pen: 18, mark: 24, type: 12.8, label: 6, spur: 13, foot: 12, flat: 0.967, small: true, upright: true }
+  wide: { w: 1160, h: 640, band: 58, plan: { x: 0, y: 58, w: 1160, h: 582 }, folds: [[290, 580, 870], [320]], legend: { x: 884, y: 269, w: 262, row: 27, head: 24, name: 14 }, print: { y: 303, w: 262, h: 118, size: 10.6, next: 36, lines: 3 }, pen: 21, mark: 25, car: 31, type: 15, label: 16, spur: 28, foot: 22, flat: 0.94, small: false, upright: false },
+  low: { w: 860, h: 474, band: 40, plan: { x: 0, y: 40, w: 860, h: 434 }, folds: [[215, 430, 645], [237]], legend: { x: 614, y: 186, w: 236, row: 27.5, head: 2, name: 15.4 }, print: { y: 220, w: 186, h: 96, size: 10.6, next: 33, lines: 2 }, pen: 20, mark: 24, car: 29, type: 15.5, label: 6, spur: 15, foot: 10, flat: 0.94, small: true, upright: false },
+  tall: { w: 480, h: 760, band: 44, plan: { x: 0, y: 44, w: 480, h: 716 }, folds: [[240], [190, 380, 570]], legend: { x: 145, y: 584, w: 190, row: 27, head: 24, name: 12 }, print: { y: 78, w: 168, h: 96, size: 9.8, next: 18, lines: 3 }, pen: 18, mark: 24, car: 27, type: 12.8, label: 6, spur: 13, foot: 12, flat: 0.967, small: true, upright: true }
 };
 var EDGES = "The edges of this map meet.";
 var SMALL = ["What is not shown is still there.", "If you are not at the red mark, please wait where you are.", "Surveyed on foot, in both directions. The results agreed."];
@@ -50498,6 +51441,10 @@ var TerminalMap = class extends Held {
     this.pt = [0, 0];
     this.area = [0, 0, 0, 0];
     this.here = { turn: 0, label: "You are here", type: 15, dx: 0, dy: 0, gap0: 0, gap1: 0, align: "left" };
+    this.car = { on: false, x: 0, z: 0, spot: -1, box: [0, 0, 0, 0] };
+    this.mine = [0, 0, 0, 0];
+    this.written = [];
+    this.circled = [];
     this.reset();
   }
   /** A new run: a clean sheet, which somebody else has had before. */
@@ -50519,10 +51466,12 @@ var TerminalMap = class extends Held {
     this.spot = -1;
     this.was = 0;
     this.cling = 0;
+    this.car.on = false;
+    this.car.spot = -1;
   }
   // ------------------------------------------------------------------ what it shows
-  /** Any of these, every frame if you like: { plan, me: { x, z, yaw }, known: [bool x5], taken: [bool x5], way: [{ dist, bearing } | null x5], trail: [[x, z], …] } */
-  set({ plan, me, known, taken, way: way4, trail }) {
+  /** Any of these, every frame if you like: { plan, me: { x, z, yaw }, known: [bool x5], taken: [bool x5], way: [{ dist, bearing } | null x5], trail: [[x, z], …], car: { x, z } | null } */
+  set({ plan, me, known, taken, way: way4, trail, car }) {
     let news = false;
     for (let i = 0; i < 5; i++) {
       if (known && !known[i] === this.known[i]) {
@@ -50575,6 +51524,19 @@ var TerminalMap = class extends Held {
         this.moved = true;
       }
     }
+    if (car !== void 0) {
+      const c = this.car, x = car && (this.cling && Math.abs(car.x) > 185 ? 192 * this.cling : car.x);
+      if (!car !== !c.on) {
+        c.on = !!car;
+        c.spot = -1;
+        this.moved = news = true;
+      }
+      if (car && Math.abs(x - c.x) + Math.abs(car.z - c.z) > 0.07) {
+        c.x = x;
+        c.z = car.z;
+        this.moved = true;
+      }
+    }
     if (trail) this.trail = trail;
     if (this.view.hidden) return;
     if (news) this.describe();
@@ -50619,7 +51581,20 @@ var TerminalMap = class extends Held {
   }
   words() {
     const name = (i) => PLACES2[i].replace("∞", "infinity"), say2 = (i) => `${name(i)}${this.way[i].on ? `, ${this.way[i].range}, ${heading(this.way[i].bearing)}` : ""}: ${PEN[i]}`, open2 = FIVE.filter((i) => this.known[i] && !this.taken[i]), got = FIVE.filter((i) => this.taken[i]);
-    return `Terminal map. The red mark is where you are. The machine is in the middle. ${EDGES}${open2.length ? ` Ringed by hand: ${open2.map(say2).join("; ")}.` : ""}${got.length ? ` Ticked off: ${got.map(name).join(", ")}.` : ""}`;
+    return `Terminal map. The red mark is where you are. The machine is in the middle. ${EDGES}${this.carWords()}${open2.length ? ` Ringed by hand: ${open2.map(say2).join("; ")}.` : ""}${got.length ? ` Ticked off: ${got.map(name).join(", ")}.` : ""}`;
+  }
+  /** Where the car is, for somebody who has to be told: how far to walk, along this pier or over one of the bridges to the other. */
+  carWords() {
+    const c = this.car, m = this.me;
+    if (!c.on) return "";
+    const over2 = (a, b) => {
+      const d = Math.abs(a - b) % 384;
+      return Math.min(d, 384 - d);
+    }, on = (z) => Math.abs(z) <= 12.5 ? 0 : Math.abs(z - 96) <= 12.5 ? 96 : -1, here = on(m.z), there = on(c.z), dx = (c.x - m.x + 576) % 384 - 192, dz = (c.z - m.z + 288) % 192 - 96;
+    if (Math.hypot(dx, dz) < 2.5) return " The car is where you are.";
+    if (here < 0 || there < 0) return ` A car stands ${metres3(Math.abs(dx) + Math.abs(dz))} from here${there < 0 ? ", on a bridge" : ""}.`;
+    if (here === there) return ` A car stands on this pier, ${metres3(Math.hypot(dx, dz))}, ${heading(Math.atan2(dx * Math.cos(m.yaw) - dz * Math.sin(m.yaw), -dx * Math.sin(m.yaw) - dz * Math.cos(m.yaw)))}.`;
+    return ` A car stands on the other pier, ${metres3(96 + Math.min(...[0, 192].map((x) => over2(m.x, x) + over2(x, c.x))))} over the bridge.`;
   }
   layout(w, h) {
     const tall = w / h < 1.05, W3 = LAYOUT2.wide;
@@ -50870,7 +51845,7 @@ var TerminalMap = class extends Held {
     const rings = FIVE.map((id) => {
       const q = this.room(id), [x, y] = P(q.x, q.z), a = u * 0.635;
       if (id < 4) return [x, y, a, a];
-      const near = P(q.x, q.z + 12)[up ? 0 : 1] + (up ? -1 : 1) * u * 0.135, end = P(q.x, q.z - 38.5)[up ? 0 : 1] + (up ? 1 : -1) * u * 0.15, mid = (near + end) / 2, half = Math.abs(near - end) / 2;
+      const near3 = P(q.x, q.z + 12)[up ? 0 : 1] + (up ? -1 : 1) * u * 0.135, end = P(q.x, q.z - 38.5)[up ? 0 : 1] + (up ? 1 : -1) * u * 0.15, mid = (near3 + end) / 2, half = Math.abs(near3 - end) / 2;
       return up ? [mid, y, half, a] : [x, mid, a, half];
     });
     for (let round2 = 0; round2 < 3; round2++) for (const id of [4, 2, 0, 3, 1]) {
@@ -51123,11 +52098,42 @@ var TerminalMap = class extends Held {
       this.distance(g, w, l.name * 0.38, l.name * 1.08);
     }
     const p = pointOn(S2.plan, m.x, m.z, S2.upright, this.pt), r = S2.plan, e = S2.mark * 0.62, x = clamp7(p[0], r.x + e, r.x + r.w - e), y = clamp7(p[1], r.y + e, r.y + r.h - e - S2.h * 0.015), o = this.here;
+    this.park(g, at3, x, y);
     this.flag(x, y);
     o.turn = headingOn(m.yaw, S2.upright);
     o.type = S2.type;
     at3(x, y);
     paintHere(g, 0, 0, S2.mark, o);
+  }
+  /** The car is printed on top of everything that is printed, off the red mark and whatever has been written. Its plate does not move about more than it has to. */
+  park(g, at3, mx, my) {
+    const c = this.car, S2 = this.S, r = S2.plan, s = S2.car, b = this.mine;
+    if (!c.on) return;
+    const p = pointOn(r, c.x, c.z, S2.upright, this.pt), x = clamp7(p[0], r.x + 3, r.x + r.w - 3), y = clamp7(p[1], r.y + 3, r.y + r.h - 3), R = S2.mark;
+    b[0] = mx - R;
+    b[1] = my - R;
+    b[2] = mx + R;
+    b[3] = my + R;
+    if (this.marked !== this.notes) {
+      this.marked = this.notes;
+      this.boxes = this.notes.map((n) => n.box);
+      this.rounds = this.notes.map(({ ring: [X3, Y3, A, B2] }) => [X3 - A, Y3 - B2, X3 + A, Y3 + B2]);
+      this.places = [{ x: 0, z: 0 }, ...this.plan.rooms].map((q) => {
+        const [X3, Y3] = pointOn(r, q.x, q.z, S2.upright), e = this.u * 0.4;
+        return [X3 - e, Y3 - e, X3 + e, Y3 + e];
+      });
+    }
+    this.written.length = this.circled.length = 0;
+    for (const i of FIVE) if (this.ringed[i] > 0) {
+      this.written.push(this.boxes[i]);
+      this.circled.push(this.rounds[i]);
+    }
+    c.spot = parkCar(x, y, s, r, [[this.lettered, 9], [this.places, 12], [this.walls, 30], [this.written, 22], [this.circled, 8], [[b], 40]], { was: c.spot, upright: S2.upright });
+    carBox(x, y, s, c.spot, c.box);
+    at3(x, y);
+    g.globalAlpha = 0.96;
+    paintCar(g, 0, 0, s, c.spot);
+    g.globalAlpha = 1;
   }
   /** "140 m" as a sign sets it, its right edge at 0. */
   distance(g, w, y, size) {
@@ -51165,6 +52171,11 @@ var TerminalMap = class extends Held {
       let cost = (i & 1 ? 5 : 0) + (right ? 1.5 : 0) - (was === i ? 4 : 0);
       for (const w of this.walls) if (overlap(b, w) > 0) cost += 30;
       for (const w of this.lettered) if (overlap(b, w) > 0) cost += 8;
+      if (this.car.on) {
+        const w = this.car.box;
+        if (overlap(b, w) > 0) cost += 26;
+        if (!level && x > w[0] && x < w[2] && (w[1] + w[3] - 2 * y) * s2 > 0) cost += 7;
+      }
       for (let n = 0; n < 5; n++) if (this.ringed[n] > 0) {
         const N4 = this.notes[n], q = N4.ring;
         if (overlap(b, N4.box) > 0) cost += 22;
@@ -52151,7 +53162,7 @@ function figure(g, x, y, h, v4 = 0.03) {
 }
 var SCENES = {
   // two lines of tubes and their reflections, columns, signs, and somebody in the middle
-  hall(g, near = 17) {
+  hall(g, near3 = 17) {
     const P = lens(210, 152, 88, 0.35, 1.55);
     box2(g, grey(0.03), 0, 0, W, H);
     poly3(g, ramp(g, 0, 0, 0, 88, [0, 0.3], [0.7, 0.44], [1, 0.62]), P(-5, 3.5, 1.4), P(5, 3.5, 1.4), P(5, 3.5, 70), P(-5, 3.5, 70));
@@ -52172,7 +53183,7 @@ var SCENES = {
       }
     }
     glow(g, 152, 86, 60, 0.5);
-    const f = P(0.9, 0, near), tall = 374 / near;
+    const f = P(0.9, 0, near3), tall = 374 / near3;
     figure(g, f[0], f[1], tall);
     g.save();
     g.globalAlpha = 0.4;
@@ -52989,8 +54000,8 @@ var Magazine = class {
     }, { cover: 1.17, seed: 11, alpha: 0.97 });
     if (!tall) {
       const y = top + size + 68, pw = (w - x - 30 - 16) / 2;
-      [17, 6.4].forEach((near, i) => {
-        photograph(g, "hall", x + i * (pw + 16), y, pw, pw * 0.7, { how: [near] });
+      [17, 6.4].forEach((near3, i) => {
+        photograph(g, "hall", x + i * (pw + 16), y, pw, pw * 0.7, { how: [near3] });
       });
       print(g, scale2, (k) => {
         smallPrint(k, x, y + pw * 0.7 + 13, w - x - 30, 3, 8.6, 77, { start: false, size: 7.4 });
@@ -54225,9 +55236,10 @@ function clockSVG() {
   const hand3 = (deg, w, tail2, len2) => `<rect x="${50 - w / 2}" y="${50 - len2}" width="${w}" height="${len2 + tail2}" transform="rotate(${deg} 50 50)" stroke="#121212" stroke-width="2.2" paint-order="stroke"/>`;
   return `<svg viewBox="0 0 100 100" fill="currentColor">${ticks}${hand3(97, 7.6, 9, 27)}${hand3(84, 4.8, 11, 44)}<g class="ti-second"><rect x="49.2" y="8" width="1.6" height="54"/><circle cx="50" cy="50" r="2.6"/></g></svg>`;
 }
-function controls(device, padId) {
+function controls(device, padId, driving = false) {
   const row = (name, right) => el("li", null, el("span", null, name), el("span.ti-caps", null, right));
-  return device === "touch" ? [row("Walk", "Left thumb"), row("Look", "Right thumb"), row("Use, run, crouch", "Buttons, lower right"), row("Map, boarding pass", "Buttons, upper right")] : Object.keys(BINDINGS).map((k) => row(BINDINGS[k].label, capsFor(k, device, padId)));
+  if (device === "touch" && driving) return [row("Drive, steer", "Left thumb"), row("Look", "Right thumb"), row("Get out, hand brake, horn", "Buttons, lower right"), row("Map, boarding pass", "Buttons, upper right")];
+  return device === "touch" ? [row("Walk", "Left thumb"), row("Look", "Right thumb"), row("Use, run, crouch", "Buttons, lower right"), row("Map, boarding pass", "Buttons, upper right")] : SUMMARY[driving ? "car" : "foot"].map(([label2, ...does]) => row(label2, does.flatMap((a) => capsFor(a, device, padId))));
 }
 var Title = class {
   /** @param hooks { start(), settings(), flashing() } */
@@ -54360,7 +55372,15 @@ var Pause = class {
     this.root = el("section.ti-screen.ti-pause", { role: "dialog", "aria-modal": "true", "aria-label": "Paused" }, el("div.ti-menu", null, el("h2.ti-h", null, "Paused"), el("p.ti-sub", null, "It is still 3:14."), this.rows), this.keys = el("ul.ti-keys", { "aria-label": "Controls" }));
   }
   setDevice(device, padId) {
-    this.keys.replaceChildren(...controls(device, padId));
+    this.device = device;
+    this.padId = padId;
+    this.keys.replaceChildren(...controls(device, padId, this.driving));
+    this.keys.classList.toggle("car", !!this.driving);
+  }
+  /** At the wheel other keys count. */
+  setDriving(on) {
+    this.driving = on;
+    this.setDevice(this.device, this.padId);
   }
   /** Swap a row for its own confirmation, in place and at the same height. No is where the focus lands. */
   ask(row, question, yes) {
@@ -54658,6 +55678,12 @@ var SettingsSheet = class {
 
 // src/ui/touch.js
 var REACH = 46;
+var LOCK = 62;
+var FLOOR = [1.34, 1.12];
+var past = (v4, free) => {
+  const a = Math.min(1, Math.abs(v4));
+  return a < free ? 0 : Math.sign(v4) * (a - free) / (1 - free);
+};
 var Touch = class {
   /** @param hooks { action(name, pressed), passKey(down, timeStamp), mapKey(down, timeStamp) } */
   constructor(host, state, hooks) {
@@ -54665,7 +55691,7 @@ var Touch = class {
     this.hooks = hooks;
     this.moveId = this.lookId = null;
     this.ox = this.oy = this.lx = this.ly = 0;
-    this.stick = el("div.ti-stick", null, this.knob = el("i"));
+    this.stick = el("div.ti-stick", null, this.wheel = el("span.wheel", { html: '<svg viewBox="0 0 112 112"><path d="M5 52.5H33M79 52.5h28"/><path d="M5 59.5H33M79 59.5h28"/></svg>' }), el("span.ways", { html: '<svg viewBox="0 0 112 112"><path class="on" d="M47 20.5 56 11.5l9 9"/><path class="back" d="M47 91.5l9 9 9-9"/></svg>' }), this.knob = el("i"));
     this.left = el("div.ti-zone.l");
     this.right = el("div.ti-zone.r");
     const button2 = (name, label2, iconName, down, up) => {
@@ -54682,10 +55708,24 @@ var Touch = class {
     });
     this.crouch = button2("crouch", "Crouch", "crouch", () => this.toggle("crouch"));
     this.sprint = button2("sprint", "Run", "run", () => this.toggle("sprint"));
+    this.brake = button2("brake", "Hand brake", "handbrake", () => {
+      state.brake = true;
+      hooks.action("brake", true);
+    }, () => {
+      state.brake = false;
+      hooks.action("brake", false);
+    });
+    this.horn = button2("horn", "Horn", "horn", () => {
+      state.horn = true;
+      hooks.action("horn", true);
+    }, () => {
+      state.horn = false;
+      hooks.action("horn", false);
+    });
     this.pass = button2("pass", "Boarding pass", "ticket", (t) => hooks.passKey(true, t), (t) => hooks.passKey(false, t));
     this.map = button2("map", "Map", "map", (t) => hooks.mapKey(true, t), (t) => hooks.mapKey(false, t));
     this.pause = button2("pause", "Pause", "pause", null, () => hooks.action("pause", true));
-    this.root = el("div.ti-touch", null, this.left, this.right, this.stick, this.use, this.crouch, this.sprint, this.map, this.pass, this.pause);
+    this.root = el("div.ti-touch", null, this.left, this.right, this.stick, this.use, this.crouch, this.sprint, this.brake, this.horn, this.map, this.pass, this.pause);
     host.append(this.root);
     this.left.addEventListener("pointerdown", (e) => this.grab(e, "moveId", this.left));
     this.right.addEventListener("pointerdown", (e) => this.grab(e, "lookId", this.right));
@@ -54724,15 +55764,24 @@ var Touch = class {
     if (on && name === "crouch") this.toggle("sprint", false);
     this.hooks.action(name, on);
   }
+  /** In the car, or on foot again: everybody stands up, lets go, and finds other things under the same thumbs. */
+  setDriving(on) {
+    this.release(true);
+    this.driving = on;
+    const u = this.use;
+    u.innerHTML = icon(on ? "getout" : "use");
+    u.setAttribute("aria-label", on ? "Get out" : "Use");
+  }
   /** Where the stick waits when nobody is touching it. */
   home(w, h) {
     this.hx = Math.max(84, w * 0.17);
-    this.hy = h - Math.max(96, Math.min(150, h * 0.2));
+    this.hy = h - Math.max(96, Math.min(140, h * 0.2));
     if (this.moveId === null) this.place(this.hx, this.hy, 0, 0);
   }
   place(x, y, dx, dy) {
     this.stick.style.transform = `translate(${x}px,${y}px)`;
-    this.knob.style.transform = `translate(${dx}px,${dy}px)`;
+    this.knob.style.transform = this.driving ? `translate(${dx * 0.5}px,${dy}px)` : `translate(${dx}px,${dy}px)`;
+    this.wheel.style.transform = this.driving ? `rotate(${(dx / REACH * 80).toFixed(1)}deg)` : "";
   }
   local(e) {
     const r = this.root.getBoundingClientRect();
@@ -54770,6 +55819,10 @@ var Touch = class {
     if (e.pointerId !== this.moveId) return;
     this.local(e);
     let dx = this.px - this.ox, dy = this.py - this.oy;
+    if (this.driving) {
+      this.drive(dx, dy);
+      return;
+    }
     const d = Math.hypot(dx, dy);
     if (d > REACH * 1.5) {
       const pull = 1 - REACH * 1.5 / d;
@@ -54783,15 +55836,40 @@ var Touch = class {
     this.state.move.y = -dy / len2 * speed;
     this.place(this.ox, this.oy, dx / len2 * r, dy / len2 * r);
   }
+  /** Up and down is the foot, left and right the hands. */
+  drive(dx, dy) {
+    const wide3 = LOCK * 1.3, long = REACH * 1.6, over2 = Math.max(0, Math.abs(dx) - wide3) * Math.sign(dx), far2 = Math.max(0, Math.abs(dy) - long) * Math.sign(dy);
+    this.ox += over2;
+    dx -= over2;
+    this.oy += far2;
+    dy -= far2;
+    const s = this.state, x = Math.max(-1, Math.min(1, dx / LOCK)), y = Math.max(-1, Math.min(1, -dy / REACH));
+    s.move.x = past(x, 0.1);
+    s.move.y = past(y, 0.2);
+    this.floor(-dy > REACH * FLOOR[this.stick.classList.contains("floor") ? 1 : 0]);
+    this.stick.classList.toggle("gas", s.move.y > 0);
+    this.stick.classList.toggle("back", s.move.y < 0);
+    this.place(this.ox, this.oy, x * REACH, -y * REACH);
+  }
+  floor(on) {
+    if (on === this.stick.classList.contains("floor")) return;
+    this.stick.classList.toggle("floor", on);
+    this.state.sprint = on;
+  }
   drop(e) {
     if (e.pointerId === this.lookId) this.lookId = null;
     if (e.pointerId === this.moveId) {
       this.moveId = null;
       this.state.move.x = this.state.move.y = 0;
-      this.stick.classList.remove("on");
-      this.place(this.hx, this.hy, 0, 0);
+      this.still();
       this.toggle("sprint", false);
     }
+  }
+  /** Nobody has the stick. */
+  still() {
+    if (this.driving) this.floor(false);
+    this.stick.classList.remove("on", "gas", "back");
+    this.place(this.hx, this.hy, 0, 0);
   }
   /** Let go of everything because a menu opened. `up`: stand up as well, for this walk is over. */
   release(up = false) {
@@ -54799,10 +55877,9 @@ var Touch = class {
     this.moveId = this.lookId = null;
     const s = this.state;
     s.move.x = s.move.y = s.look.dx = s.look.dy = 0;
-    s.interact = false;
+    s.interact = s.brake = s.horn = false;
+    this.still();
     this.toggle("sprint", false);
-    this.stick.classList.remove("on");
-    this.place(this.hx, this.hy, 0, 0);
   }
   setPrompt(on) {
     if (on !== this.live) {
@@ -54924,7 +56001,8 @@ var UI = class extends EventTarget {
     this.pointer = "locked";
     this.device = "";
     this.padId = "";
-    this.touch = { active: false, move: { x: 0, y: 0 }, look: { dx: 0, dy: 0 }, sprint: false, crouch: false, interact: false };
+    this.driving = this.taught = false;
+    this.touch = { active: false, move: { x: 0, y: 0 }, look: { dx: 0, dy: 0 }, sprint: false, crouch: false, interact: false, brake: false, horn: false };
     this.settings = new Settings(this.options.storageKey, this.calmQuery.matches, options.defaults);
     this.box = el("div.ti");
     this.inner = el("div.ti-in");
@@ -55162,6 +56240,7 @@ var UI = class extends EventTarget {
   }
   showTitle() {
     this.go("title");
+    this.setDriving(false, true);
     this.title.tear(false);
     this.partTwo(false, { instant: true });
     this.eyelids(1);
@@ -55187,6 +56266,7 @@ var UI = class extends EventTarget {
    * The other ending: also { kind: 'sold', sold: [ids in the order they were sold], paid: how many the Machine had been given }. Its heading is partTwo().
    */
   showEnding(stats) {
+    this.setDriving(false, true);
     this.partTwo(stats?.kind === "sold");
     this.ending.set(stats, Math.min(2, window.devicePixelRatio || 1));
     this.lower();
@@ -55197,6 +56277,8 @@ var UI = class extends EventTarget {
   }
   /** Forget the run: empty pass, no map, empty lozenges, no captions. Settings stay. */
   reset() {
+    this.setDriving(false, true);
+    this.taught = false;
     this.partTwo(false, { instant: true });
     this.eyelids(1);
     this.lower();
@@ -55360,6 +56442,24 @@ var UI = class extends EventTarget {
     this.passPressed = false;
     if (this.passWas || at3 - this.passAt > 260) this.togglePass(false);
   }
+  /**
+   * At the wheel, or on foot again. Other things under the thumbs, other keys in the pause menu, no dot, no breath; the first time in a run the keys are told in
+   * the corner. Call it once the player has sat down, and when they are out. silent: nobody got out, the run is over.
+   */
+  setDriving(on, silent = false) {
+    on = !!on;
+    if (on === this.driving) return;
+    this.driving = on;
+    this.box.classList.toggle("driving", on);
+    this.thumbs.setDriving(on);
+    this.pause.setDriving(on);
+    if (!silent) this.captions.live.textContent = on ? "You are driving." : "You have got out.";
+    if (!on) this.hud.drive(0);
+    else if (!this.taught && this.state === "hud") {
+      this.taught = true;
+      this.hud.drive();
+    }
+  }
   // ---- the map, and things that belong to somebody else
   /** From now on there is a map to look at, or there is none any more. */
   giveMap(on) {
@@ -55371,7 +56471,7 @@ var UI = class extends EventTarget {
   prepareMap() {
     this.map.prepare();
   }
-  /** See TerminalMap.set(): where everything is, every frame while mapUp. */
+  /** See TerminalMap.set(): where everything is, and the car ({ x, z } or null) with it, every frame while mapUp. */
   setMap(state) {
     this.map.set(state);
   }
@@ -55723,6 +56823,8 @@ var Input = class extends EventTarget {
     this.tries = 0;
     this.lastDevice = "keyboard";
     this.finger = false;
+    this.driving = false;
+    this.horn = this.brake = false;
     const on = (t, e, f, o) => {
       t.addEventListener(e, f, o);
       (this.off ??= []).push(() => t.removeEventListener(e, f, o));
@@ -55768,7 +56870,10 @@ var Input = class extends EventTarget {
     on(canvas3, "mousedown", (e) => {
       if (!this.enabled) return;
       if (this.locked) {
-        if (e.button === 0) this.emit("interact");
+        if (e.button === 0) {
+          if (this.driving) this.click = true;
+          else this.emit("interact");
+        }
         return;
       }
       if (e.button === 0) {
@@ -55778,7 +56883,7 @@ var Input = class extends EventTarget {
       }
     });
     on(window, "mouseup", () => {
-      this.dragging = false;
+      this.dragging = this.click = false;
     });
     on(canvas3, "contextmenu", (e) => e.preventDefault());
   }
@@ -55832,7 +56937,7 @@ var Input = class extends EventTarget {
       return;
     }
     if (!this.enabled) return;
-    if (c === "KeyC") {
+    if (c === "KeyC" && !this.driving) {
       if (down) {
         this.crouchDownAt = performance.now();
         this.crouchWas = this.crouch;
@@ -55848,7 +56953,7 @@ var Input = class extends EventTarget {
   release() {
     if (this.keys.has("KeyC") && !this.crouchWas) this.crouch = false;
     this.keys.clear();
-    this.dragging = false;
+    this.dragging = this.click = false;
     this.dx = this.dy = 0;
   }
   /** Call once per frame before reading. */
@@ -55860,15 +56965,20 @@ var Input = class extends EventTarget {
         x += m[0];
         y += m[1];
       }
-      if (l2) {
+      if (l2 && this.driving && !l2[1]) x += l2[0];
+      else if (l2) {
         this.dx += l2[0] * 1.9 * dt * this.sensitivity;
         this.dy += l2[1] * 1.2 * dt * this.sensitivity;
       }
     }
     this.sprint = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
     let analog = 1;
+    this.horn = this.keys.has("KeyH") || !!this.click;
+    this.brake = this.keys.has("Space");
     const t = this.touch;
     if (t) {
+      this.horn ||= !!t.horn;
+      this.brake ||= !!t.brake;
       if (Math.hypot(t.move.x, t.move.y) > 0.02) {
         x = t.move.x;
         y = t.move.y;
@@ -55905,16 +57015,27 @@ var Input = class extends EventTarget {
       }
       const b = pad.buttons.map((q) => q.pressed), hit = (i) => b[i] && !this.padButtons[i];
       if (b.some(Boolean)) this.lastDevice = "gamepad";
-      if (hit(0) || hit(2)) this.emit("interact");
-      if (hit(1) && this.enabled) this.crouch = !this.crouch;
+      if (hit(0) || hit(2) && !this.driving) this.emit("interact");
+      if (this.driving) {
+        const q = (i) => pad.buttons[i]?.value || 0, gas = q(7) - q(6);
+        if (Math.abs(gas) > 0.04) {
+          y = gas;
+          this.lastDevice = "gamepad";
+        } else if (ly) y = 0;
+        if (b[2]) this.horn = true;
+        if (b[1]) this.brake = true;
+      } else if (hit(1) && this.enabled) this.crouch = !this.crouch;
       if (hit(3)) this.emit("pass");
       if (hit(8)) this.emit("map");
       if (hit(9)) this.emit("pause");
-      if (b[4] || b[5] || b[7] || b[10]) this.sprint = true;
+      if (b[4] || b[5] || b[7] && !this.driving || b[10]) this.sprint = true;
       this.padButtons = b;
     }
     const l = Math.hypot(x, y);
-    if (l > 1) {
+    if (this.driving) {
+      x = Math.max(-1, Math.min(1, x));
+      y = Math.max(-1, Math.min(1, y));
+    } else if (l > 1) {
       x /= l;
       y /= l;
     }
@@ -55975,6 +57096,7 @@ var World = class _World {
       this.tex.needsUpdate = true;
       shared.tCells.value = this.tex;
     }
+    this.solid = null;
     this.pulse = null;
     this.time = 0;
     this.w = new Float32Array(8);
@@ -56092,9 +57214,9 @@ var World = class _World {
       if (Math.abs(gz - z) < 14) gx = x;
     } else if (a.row === b.row && b.kind !== 1) {
       if (b.kind === 2) {
-        const near = Math.abs(x - b.x) < 1.1;
+        const near3 = Math.abs(x - b.x) < 1.1;
         gx = b.x;
-        gz = near ? tz : Math.abs(x - b.x) > 14 ? axis : axis - 11.4;
+        gz = near3 ? tz : Math.abs(x - b.x) > 14 ? axis : axis - 11.4;
       } else {
         gx = tx;
         gz = Math.abs(tx - x) > 12 ? axis : tz;
@@ -56238,17 +57360,17 @@ var World = class _World {
       this.restream(x, z);
     }
     for (const c of this.list) {
-      const near = Math.max(Math.abs(c.cx * CELL - x), Math.abs(c.cz * CELL - z)) < CELL * 1.6;
-      if (near !== c.near) {
-        c.near = near;
-        if (c.inst.lamps) c.inst.lamps.visible = !near;
+      const near3 = Math.max(Math.abs(c.cx * CELL - x), Math.abs(c.cz * CELL - z)) < CELL * 1.6;
+      if (near3 !== c.near) {
+        c.near = near3;
+        if (c.inst.lamps) c.inst.lamps.visible = !near3;
         for (let g = 0; g < GROUPS; g++) {
           const on = !!(c.dress >> g & 1);
           if (c.inst.near[g]) {
-            c.inst.near[g].visible = on && near;
-            c.inst.far[g].visible = on && !near;
-            c.inst.mirror[g].visible = on && near;
-            if (g) c.inst.contact[g].visible = on && near;
+            c.inst.near[g].visible = on && near3;
+            c.inst.far[g].visible = on && !near3;
+            c.inst.mirror[g].visible = on && near3;
+            if (g) c.inst.contact[g].visible = on && near3;
           }
         }
       }
@@ -56262,7 +57384,8 @@ var World = class _World {
     let h = hash(this.seed, cx, cz, 11);
     for (let k = 1; k <= this.mood; k++) if (hash(this.seed + k, cx, cz, 12) % 3 === 0) h = hash(this.seed + k, cx, cz, 11);
     const n = INFO - 1, rare = 1 << n - 1;
-    return 1 | (h & rare - 1 | ((h >>> 8) % 7 < 2 ? rare : 0)) << 1 | (this.infoAt(cx, cz) ? 1 << INFO : 0);
+    const all = 1 | (h & rare - 1 | ((h >>> 8) % 7 < 2 ? rare : 0)) << 1 | (this.infoAt(cx, cz) ? 1 << INFO : 0);
+    return (cx + 2 & 15) === 0 && (cz & 7) === 0 ? all & ~(1 << 6) : all;
   }
   /** Whether a hall has its information point (see extras.js). Where the ways meet there always is one, and in the lounge a map; of the ordinary halls one in every
    *  stretch of four, so that they neither crowd together nor leave anybody without for long. In the first stretch it is the hall in which one wakes up. All this
@@ -56327,12 +57450,17 @@ var World = class _World {
   // ------------------------------------------------------------------ queries
   /** Distance in metres to the nearest obstacle (0 = inside one). */
   clearance(x, z, crouch = 0) {
+    const d = this.open(x, z, crouch), s = this.solid;
+    return s ? Math.min(d, s(x, z)) : d;
+  }
+  /** The same without the one thing that somebody may have left in the hall (`solid`: a function of x and z like this one; see game/car.js). */
+  open(x, z, crouch = 0) {
     const c = this.cellAt(x, z);
     return c ? this.clearIn(c, x, z, crouch) : 0;
   }
   clearIn(c, x, z, crouch) {
-    const l = this.toLocal(c, x, z, this._l), w = c.def.walk, hx = c.def.meta.half[0], hz = c.def.meta.half[1];
-    const fx = (l[0] + hx) / w.cell - 0.5, fz = (l[1] + hz) / w.cell - 0.5;
+    const l = this.toLocal(c, x, z, this._l), w = c.def.walk, hx = c.def.meta.half[0], hz2 = c.def.meta.half[1];
+    const fx = (l[0] + hx) / w.cell - 0.5, fz = (l[1] + hz2) / w.cell - 0.5;
     if (fx < -0.51 || fz < -0.51 || fx > w.w - 0.49 || fz > w.h - 0.49) return 0;
     const x0 = Math.min(Math.max(Math.floor(fx), 0), w.w - 1), z0 = Math.min(Math.max(Math.floor(fz), 0), w.h - 1), x1 = Math.min(x0 + 1, w.w - 1), z1 = Math.min(z0 + 1, w.h - 1), u = Math.min(Math.max(fx - x0, 0), 1), v4 = Math.min(Math.max(fz - z0, 0), 1), D2 = w.data, at3 = (i, j) => D2[(j * w.w + i) * 2 + crouch];
     let d = ((at3(x0, z0) * (1 - u) + at3(x1, z0) * u) * (1 - v4) + (at3(x0, z1) * (1 - u) + at3(x1, z1) * u) * v4) / 100;
@@ -56758,9 +57886,9 @@ function gemData(lib, name) {
 function overlap2(a, b) {
   if (Math.hypot(...a.centre.map((x, k) => x - b.centre[k])) > a.radius + b.radius) return false;
   for (const [s, o] of [[a, b], [b, a]]) for (const g of s.planes) {
-    let near = 9;
-    for (const f of o.planes) if (f.area) near = Math.min(near, (g.n[0] > 0 ? f.lo[0] : f.hi[0]) * g.n[0] + (g.n[1] > 0 ? f.lo[1] : f.hi[1]) * g.n[1] + (g.n[2] > 0 ? f.lo[2] : f.hi[2]) * g.n[2]);
-    if (near > g.d + 1e-4) return false;
+    let near3 = 9;
+    for (const f of o.planes) if (f.area) near3 = Math.min(near3, (g.n[0] > 0 ? f.lo[0] : f.hi[0]) * g.n[0] + (g.n[1] > 0 ? f.lo[1] : f.hi[1]) * g.n[1] + (g.n[2] > 0 ? f.lo[2] : f.hi[2]) * g.n[2]);
+    if (near3 > g.d + 1e-4) return false;
   }
   return true;
 }
@@ -57235,10 +58363,10 @@ var CrystalView = class {
     const a = this.gem.room.u.uAmbHi.value, o = this.aura.u.uAmbient.value.set(0, 0, 0);
     for (let i = 0; i < 6; i++) o.addScaledVector(a[i], 1 / 6);
   }
-  update(t, dt, { near = 0, stage = 0, reduceFlashing = false, beat = null, breath: breath2 = null } = {}) {
+  update(t, dt, { near: near3 = 0, stage = 0, reduceFlashing = false, beat = null, breath: breath2 = null } = {}) {
     if (this.done) return;
     const id = this.id, u = this.gem.u, calm = reduceFlashing ? 0.35 : 1;
-    this.near = damp2(this.near, near, 3, dt);
+    this.near = damp2(this.near, near3, 3, dt);
     const n = this.near;
     let glow2 = 1, size = 1, energy2 = 1;
     _q.identity();
@@ -57628,6 +58756,7 @@ var Travellers = class {
     this.noticed = 0;
     this.met = /* @__PURE__ */ new Set();
     this.frozenCrowd = 0;
+    this.car = this.keep = null;
     this.stage = 0;
     this.target = null;
     this.focus = null;
@@ -57783,6 +58912,7 @@ var Travellers = class {
     for (const p of this.plan(c)) {
       if (this.list.length >= this.max && !["hub", "baggage", "gate_inf", "security", "lounge"].includes(c.name)) break;
       w.toWorld(c, p.x, p.z, o);
+      if (this.keep && Math.hypot(o[0] - this.keep.x, o[1] - this.keep.z) < 3 || w.solid && w.solid(o[0], o[1]) < 0.45) continue;
       const t = this.enter(p.role, p.h, c, p, o[0], o[1]);
       if (!t) continue;
       t.yaw = t.home = p.yaw === void 0 ? 0 : p.yaw + c.rot;
@@ -57842,9 +58972,9 @@ var Travellers = class {
   /** Bring a person into the world: from those who have just left, if possible, in the same clothes and with their own things. */
   enter(role, h, c, spec, x, z) {
     if (!this.cast.length) return null;
-    const near = /* @__PURE__ */ new Set();
-    for (const t2 of this.list) if (Math.hypot(t2.x - x, t2.z - z) < 70) near.add(t2.who);
-    const cast = this.cast.filter((id) => id !== COMPANION && !near.has(id)), who = role === "companion" && this.cast.includes(COMPANION) ? COMPANION : cast.length ? cast[h % cast.length] : this.cast[h % this.cast.length], look = dress(role, who, h, this.has), P = this.pool;
+    const near3 = /* @__PURE__ */ new Set();
+    for (const t2 of this.list) if (Math.hypot(t2.x - x, t2.z - z) < 70) near3.add(t2.who);
+    const cast = this.cast.filter((id) => id !== COMPANION && !near3.has(id)), who = role === "companion" && this.cast.includes(COMPANION) ? COMPANION : cast.length ? cast[h % cast.length] : this.cast[h % this.cast.length], look = dress(role, who, h, this.has), P = this.pool;
     let k = P.findIndex((t2) => t2.key === look.key), t = null;
     if (k < 0) k = P.findIndex((t2) => t2.who === who);
     if (k >= 0) {
@@ -57924,7 +59054,7 @@ var Travellers = class {
     this.cx = e[12];
     this.cy = e[13];
     this.cz = e[14];
-    let frozen = 0, near = 0;
+    let frozen = 0, near3 = 0;
     this.remember(P);
     this.people.begin(cam);
     for (let i = this.list.length - 1; i >= 0; i--) {
@@ -57938,8 +59068,9 @@ var Travellers = class {
       t.seen = t.flat > this.cosSeen && t.dist < 150;
       t.unseen = t.seen ? 0 : t.unseen + dt;
       t.o.visible = true;
-      if (t.dist < 24) near++;
-      this.act[t.role](t, dt, s);
+      if (t.dist < 24) near3++;
+      if (!(this.car && this.aside(t, dt))) this.act[t.role](t, dt, s);
+      if (this.world.solid && t.role !== "sitter" && t.role !== "rider") this.clear_(t);
       if (t.gone) continue;
       if (!t.awake && t.dist < 24) frozen++;
       this.attend(t, dt, s);
@@ -57948,7 +59079,7 @@ var Travellers = class {
       t.h.update(dt, cam, true);
     }
     if (s.stage >= 2 && s.stage < 5 && !this.focus) this.follow(dt, s);
-    this.frozenCrowd += ((near ? Math.min(1, frozen / 1.5) : 0) - this.frozenCrowd) * Math.min(1, dt * 2.5);
+    this.frozenCrowd += ((near3 ? Math.min(1, frozen / 1.5) : 0) - this.frozenCrowd) * Math.min(1, dt * 2.5);
   }
   /** Eyes and heads. The delay is what makes it unpleasant. */
   attend(t, dt, s) {
@@ -58067,11 +59198,11 @@ var Travellers = class {
         return;
       }
     }
-    const near = t.dist < 1.7 && (this.cx - t.x) * t.dir > -0.2;
-    if (near || t.wait > 0) {
+    const near3 = t.dist < 1.7 && (this.cx - t.x) * t.dir > -0.2;
+    if (near3 || t.wait > 0) {
       t.wait -= dt;
       this.halt(t);
-      if (!near && t.wait <= 0 && t.after) {
+      if (!near3 && t.wait <= 0 && t.after) {
         t.dir = -t.dir;
         t.after = false;
       }
@@ -58107,6 +59238,83 @@ var Travellers = class {
     } else if (t.roll) {
       t.roll.stop(0.2);
       t.roll = null;
+    }
+  }
+  /**
+   * A car is coming. Nobody runs, nobody is surprised: they have left the way before it is there, and go on standing where they are then.
+   * car: { x, z, yaw, v, push: which way somebody would like to go } as in game/car.js. Returns true while somebody is busy with that.
+   */
+  aside(t, dt) {
+    const c = this.car;
+    if (t.role === "sitter" || t.role === "rider" || this.focus) return false;
+    const dx = t.x - c.x, dz = t.z - c.z, d2 = dx * dx + dz * dz;
+    if (d2 > 900) {
+      t.goal = null;
+      return false;
+    }
+    const way4 = c.v < -0.1 || c.v < 0.1 && c.push < 0 ? -1 : 1, s = Math.sin(c.yaw) * way4, k = Math.cos(c.yaw) * way4, f = dx * s + dz * k, l = dx * k - dz * s, v4 = Math.max(Math.abs(c.v), c.push ? 1 : 0), danger = v4 > 0.3 && f > -2.3 && f < 3.6 + v4 * 2.1 && Math.abs(l) < 1.5;
+    if (danger && !(t.goal && t.sure > 0)) {
+      let best = null, least = 1e9;
+      for (const r of [1.1, 1.7, 2.4, 3.3, 4.6]) for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6, gf = Math.cos(a) * r, gl = Math.sin(a) * r, L = Math.abs(l + gl), x = t.x + s * gf + k * gl, z = t.z + k * gf - s * gl;
+        if (L < 1.62 || Math.abs(l + gl / 2) < 1.05 && f + gf < 2.2 && Math.sign(l + gl) !== Math.sign(l)) continue;
+        const w = this.world;
+        if (w.open(x, z) < 0.36 || w.open((x + t.x) / 2, (z + t.z) / 2) < 0.24 || w.open(t.x + (x - t.x) * 0.25, t.z + (z - t.z) * 0.25) < 0.2) continue;
+        const q2 = r + (gf < 0 ? 1.2 : 0);
+        if (q2 < least) {
+          least = q2;
+          best = [x, z];
+        }
+      }
+      if (best) {
+        t.goal = best;
+        t.sure = 1.4;
+      } else if (!t.seen || d2 < 2) {
+        for (const l2 of this.cells.values()) {
+          const i = l2.indexOf(t);
+          if (i >= 0) l2.splice(i, 1);
+        }
+        this.leave(t);
+        return true;
+      } else {
+        t.goal = null;
+      }
+    }
+    if (!t.goal) return false;
+    t.sure -= dt;
+    const gx = t.goal[0] - t.x, gz = t.goal[1] - t.z, left = Math.hypot(gx, gz);
+    if (left < 0.12 || !danger && left < 0.5 || t.sure < -3) {
+      t.goal = null;
+      this.halt(t);
+      t.lane = t.z;
+      if (t.role === "stander") t.home = t.yaw;
+      return danger;
+    }
+    const sp = t.v += (clamp10(left / Math.max(0.4, (f - 2.2) / Math.max(v4, 1)) * 1.3, 0.9, 2.8) - t.v) * Math.min(1, dt * 7), q = Math.min(left, sp * dt), nx = t.x + gx / left * q, nz = t.z + gz / left * q;
+    if (this.world.open(nx, nz) > 0.16) {
+      t.x = nx;
+      t.z = nz;
+    } else {
+      t.goal = null;
+      return true;
+    }
+    if (!t.awake) {
+      t.awake = true;
+      t.h.setFrozen(false);
+    }
+    t.h.walk(Math.max(0.5, sp), t.moving ? void 0 : { fade: 0.2 });
+    t.moving = true;
+    t.yaw += wrap5(Math.atan2(gx, gz) - t.yaw) * Math.min(1, dt * 8);
+    return true;
+  }
+  /** Nobody leans on the car, or is brushed by it while they pass. */
+  clear_(t) {
+    const S2 = this.world.solid, d = S2(t.x, t.z);
+    if (d > 0.3) return;
+    const e = 0.05, gx = S2(t.x + e, t.z) - S2(t.x - e, t.z), gz = S2(t.x, t.z + e) - S2(t.x, t.z - e), l = Math.hypot(gx, gz) || 1, q = 0.3 - d, x = t.x + gx / l * q, z = t.z + gz / l * q;
+    if (this.world.open(x, z) > 0.1) {
+      t.x = x;
+      t.z = z;
     }
   }
   halt(t) {
@@ -58838,7 +60046,17 @@ var Things = class _Things {
       w.route(P.x, P.z, q.x, q.z, r);
       e.bearing = Math.atan2(r[0] * p.right.x + r[1] * p.right.z, r[0] * p.forward.x + r[1] * p.forward.z);
     }
+    s.car = this.parked(s.plan, w, P);
     g.ui?.setMap?.(s);
+  }
+  /** Where the car is on the sheet: nothing while one sits in it. */
+  parked(plan) {
+    const c = this.game.car;
+    if (!c || c.busy) return null;
+    const r = onSheet(plan, c.x, c.z, c.sheet), o = this._car ??= { x: 0, z: 0 };
+    o.x = r[0];
+    o.z = r[1];
+    return o;
   }
   // ------------------------------------------------------------------ the rotunda
   /** The Machine has nothing against being asked. It means well. */
@@ -58983,7 +60201,7 @@ var Director = class {
       this.strength *= 0.3;
     }
     this.dist = d;
-    const near = clamp12(1 - d / SENSE), k = id < 0 ? 0 : ease(near);
+    const near3 = clamp12(1 - d / SENSE), k = id < 0 ? 0 : ease(near3);
     this.strength += (k - this.strength) * Math.min(1, dt * 1.6);
     this.idle = this.strength > 0.1 ? 0 : this.idle + dt;
     if (id >= 0 && !this.surge) {
@@ -59509,8 +60727,8 @@ var Meadow = class {
       if (steady) this.wake(t);
       else if (g.state === "waking") g.state = "field";
     }
-    const e = c.matrixWorld.elements, near = f.tree ? Math.hypot(f.tree.x - e[12], f.tree.z - e[14]) : 99;
-    this.near = near;
+    const e = c.matrixWorld.elements, near3 = f.tree ? Math.hypot(f.tree.x - e[12], f.tree.z - e[14]) : 99;
+    this.near = near3;
     f.update?.(dt, { time: g.time, camera: c, player: p.pos, calm, eye: e[13] });
     if (g.state !== "end") g.ui?.eyelids?.(lids(t));
     if (t > TIMES.words && !this.said) {
@@ -59518,8 +60736,8 @@ var Meadow = class {
       g.ui?.partTwo?.(true);
     }
     this.idle = moving ? 0 : this.idle + dt;
-    if (g.state === "field" && this.said && t > TIMES.words + 8.5 && (near < THERE || t > TIMES.late || this.idle > TIMES.still - 8)) this.finish();
-    this.hear(dt, near);
+    if (g.state === "field" && this.said && t > TIMES.words + 8.5 && (near3 < THERE || t > TIMES.late || this.idle > TIMES.still - 8)) this.finish();
+    this.hear(dt, near3);
   }
   /** While one cannot walk yet one can already look about a little. */
   looking(input) {
@@ -59565,11 +60783,11 @@ var Meadow = class {
     }
     c.updateMatrixWorld();
   }
-  hear(dt, near) {
+  hear(dt, near3) {
     const g = this.game, A = g.audio;
     if (!A) return;
     const e = g.cam.matrixWorld.elements, h = g.heard, p = g.player;
-    this.air?.set?.({ gain: between(this.t, 0.3, 4.5), tree: clamp14(1 - (near - 3) / 24) });
+    this.air?.set?.({ gain: between(this.t, 0.3, 4.5), tree: clamp14(1 - (near3 - 3) / 24) });
     A.setListener(this.v.set(e[12], e[13], e[14]), g.f.set(-e[8], -e[9], -e[10]), g.q.set(e[4], e[5], e[6]));
     h.space = "field";
     h.time = g.time;
@@ -59588,6 +60806,731 @@ var Meadow = class {
   }
 };
 
+// src/game/car.js
+init_three_module();
+init_rng();
+init_surface();
+var HOME = [-57.1, -7.35, 0.5];
+var PX = 16 * CELL;
+var PZ = 8 * CELL;
+var AXLE = 1.12;
+var TOP2 = 8.5;
+var FLOOR2 = 12.5;
+var RIGHT2 = [0, 1, 2, 3];
+var LEFT3 = [1, 0, 2, 3];
+var DOORS2 = [[-0.86, 0.18], [0.86, 0.18], [0, -1.62], [0, 1.72]];
+var STAND3 = [[[-1.28, 0.1], [-1.28, -0.7]], [[1.28, 0], [1.28, -0.8]], [[0, -2.25]], [[0, 2.3]]];
+var DISC = { r: 2.3, h: 0.07 };
+var BOARD = [2.52, 1.15];
+var START3 = 1.3;
+var BACK2 = 3;
+var GAS = 3.9;
+var STOP2 = 8.2;
+var GRIP = 6.2;
+var LOCK2 = 0.74;
+var IN = 2.3;
+var OUT3 = 1.15;
+var HULL = [[0.44, 1.46, 0.36], [-0.44, 1.46, 0.36], [0.44, -1.38, 0.36], [-0.44, -1.38, 0.36], [0, 0.62, 0.78], [0, -0.58, 0.78]];
+var HALF5 = [0.8, 1.8];
+var EYE2 = { x: -0.34, y: 1.1, z: -0.12 };
+var GEARS2 = [[0, 4.2], [3.4, 8], [7, 13.5]];
+var clamp15 = (v4, a = 0, b = 1) => v4 < a ? a : v4 > b ? b : v4;
+var ease4 = (x) => x * x * (3 - 2 * x);
+var damp4 = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+var wrap7 = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
+var near = (a, b, p) => a + p * Math.round((b - a) / p);
+var Car = class {
+  /** @param game  @param view CarView or null */
+  constructor(game, view = null) {
+    this.game = game;
+    this.view = view;
+    this.pos = new Vector3();
+    this.door = new Vector3();
+    this.at = new Vector3();
+    this.v3 = new Vector3();
+    this.q = new Quaternion();
+    this.e = new Euler(0, 0, 0, "YXZ");
+    this.m = new Matrix4();
+    this.seatM = new Matrix4();
+    this.amb = new Float32Array(18);
+    this.hear = { pos: this.pos };
+    this.tune = { pos: new Vector3() };
+    this.sheet = [0, 0];
+    const lamp2 = (r, g, b, radius) => ({ pos: new Vector3(), color: new Vector3(r, g, b), full: new Vector3(r, g, b), radius });
+    this.spot_ = lamp2(1.75, 1.5, 1.08, 6);
+    this.dash = lamp2(0.03, 0.018, 75e-4, 1.9);
+    this.lamps = [this.spot_, this.dash];
+    this.handle = { pos: this.door, radius: 1.5, verb: "Get in", enabled: true, act: () => this.enter() };
+    if (view) {
+      game.scene.add(view.object);
+      game.scene.add(view.stand);
+    }
+    this.solid = this.solid.bind(this);
+    this.reset();
+  }
+  reset() {
+    this.mode = "parked";
+    this.t = 0;
+    this.v = 0;
+    this.steer = 0;
+    this.angle = 0;
+    this.rpm = 0;
+    this.gear = 0;
+    this.load = 0;
+    this.slip = 0;
+    this.pitch = { x: 0, v: 0 };
+    this.roll = { x: 0, v: 0 };
+    this.heave = { x: 0, v: 0 };
+    this.shut = 1;
+    this.lights = 0;
+    this.glow = 0;
+    this.look = { yaw: 0, pitch: 0, idle: 9 };
+    this.driven = 0;
+    this.time = 0;
+    this.moved = false;
+    this.braking = 0;
+    this.bumpT = 0;
+    this.honk?.stop?.();
+    this.honk = null;
+    this.hand = false;
+    this.surface = "terrazzo";
+    this.dismiss();
+    this.rideT = 25;
+    this.looked = 0;
+    this.stopSound(0.1);
+    this.ground = null;
+    this.side = 0;
+    this.x = HOME[0];
+    this.z = HOME[1];
+    this.yaw = HOME[2];
+    this.game.world.solid = this.solid;
+    this.place();
+    if (this.view) this.picture(0, true);
+  }
+  /** Is somebody in it, or getting in or out? */
+  get busy() {
+    return this.mode !== "parked";
+  }
+  get driving() {
+    return this.mode === "driving";
+  }
+  snapshot() {
+    return { at: [this.x, this.z, this.yaw], driven: this.driven, moved: this.moved };
+  }
+  restore(d) {
+    if (!d || !Array.isArray(d.at) || !d.at.every(Number.isFinite)) return;
+    [this.x, this.z, this.yaw] = d.at;
+    this.driven = +d.driven || 0;
+    this.moved = !!d.moved;
+    this.ground = null;
+    this.place();
+  }
+  // ------------------------------------------------------------------ where
+  /** A point of the car's frame in the world. */
+  point(x, z, o = this._o ??= [0, 0]) {
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
+    o[0] = this.x + x * c + z * s;
+    o[1] = this.z - x * s + z * c;
+    return o;
+  }
+  /** There is one car, and the building repeats: it is always the nearest one. */
+  place() {
+    const P = this.game.player?.pos;
+    if (P && !this.busy) {
+      this.x = near(this.x, P.x, PX);
+      this.z = near(this.z, P.z, PZ);
+    }
+    this.pos.set(this.x, 0.6, this.z);
+    if (!this.busy) this.side = this.way();
+    const o = this.point(...DOORS2[this.busy ? 0 : this.side]);
+    this.door.set(o[0], 0.95, o[1]);
+    if (P) {
+      this.at.set(near(HOME[0], P.x, PX), 0, near(HOME[1], P.z, PZ));
+      const s = Math.sin(HOME[2]), c = Math.cos(HOME[2]), B2 = this.board ??= [0, 0];
+      B2[0] = this.at.x + BOARD[0] * c + BOARD[1] * s;
+      B2[1] = this.at.z - BOARD[0] * s + BOARD[1] * c;
+    }
+    const lift = (z) => {
+      const q = this.point(0, z), d = Math.hypot(q[0] - this.at.x, q[1] - this.at.z);
+      return DISC.h * ease4(clamp15((DISC.r - d) / 0.22));
+    }, a = lift(AXLE), b = lift(-AXLE);
+    this.base = (a + b) / 2;
+    this.tilt = (a - b) / (2 * AXLE);
+    if (this.game.travellers) this.game.travellers.keep = this.at;
+  }
+  /** Where one can get in: at the door one is nearer to (from the left one climbs over), or else through the back. What counts is where somebody can stand. */
+  way() {
+    const w = this.game.world, P = this.game.player?.pos, left = P && (P.x - this.x) * Math.cos(this.yaw) - (P.z - this.z) * Math.sin(this.yaw) > 0;
+    for (const i of left ? LEFT3 : RIGHT2) for (const [x, z] of STAND3[i]) {
+      const o = this.point(x, z);
+      if (w.open(o[0], o[1]) > 0.3) return i;
+    }
+    return 0;
+  }
+  /** Metres of room around it, negative when it stands in something. */
+  depth() {
+    let d = 9;
+    for (const [x, z, r] of HULL) {
+      const o = this.point(x, z);
+      d = Math.min(d, this.room(o[0], o[1]) - r);
+    }
+    return d;
+  }
+  /** The halls change while one is away, and the next repetition of a hall has other luggage in it. It is never left standing in something: this happens when its hall is built, far away. */
+  settle() {
+    if (this.depth() > -0.02) return;
+    const at3 = [this.x, this.z, this.yaw];
+    for (let r = 0.3; r < 7; r += 0.35) for (let k = 0; k < 14; k++) for (const turn2 of [0, 0.5, -0.5, 1.57]) {
+      const a = k * 0.449;
+      this.x = at3[0] + Math.sin(a) * r;
+      this.z = at3[1] + Math.cos(a) * r;
+      this.yaw = wrap7(at3[2] + turn2);
+      if (this.depth() > 0.05) {
+        this.place();
+        return;
+      }
+    }
+    [this.x, this.z, this.yaw] = HOME;
+    this.place();
+  }
+  /** Distance from its walls, for everybody who walks: negative inside, as in World.clearance(). */
+  solid(x, z) {
+    const B2 = this.board, e = B2 ? Math.hypot(x - B2[0], z - B2[1]) - 0.3 : 9;
+    return Math.min(e, this.walls(x, z));
+  }
+  walls(x, z) {
+    const dx = x - this.x, dz = z - this.z;
+    if (dx * dx + dz * dz > 25) return 9;
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), ex = Math.abs(dx * c - dz * s) - HALF5[0], ez = Math.abs(dx * s + dz * c) - HALF5[1];
+    return ex > 0 && ez > 0 ? Math.hypot(ex, ez) : Math.max(ex, ez);
+  }
+  /** How much room there is for the car: the building, without the way down to the aircraft that is not there, and without whatever must not be driven into. */
+  room(x, z) {
+    const g = this.game, w = g.world;
+    let d = w.open(x, z);
+    const bx = (Math.floor(x / CELL - 0.5) + 0.5) * CELL, bz = (Math.floor(z / CELL - 0.5) + 0.5) * CELL;
+    for (const [b, s] of [[bx, -1], [bx + CELL, 1]]) {
+      const e = Math.abs(x - b);
+      if (e < 1.1) {
+        const q = w.open(b + s * 0.06, z);
+        if (q || w.cellAt(b + s * 0.06, z)) d = Math.min(d, q + e);
+      }
+    }
+    for (const [b, s] of [[bz, -1], [bz + CELL, 1]]) {
+      const e = Math.abs(z - b);
+      if (e < 1.1 && w.cellAt(x, b + s * 0.06)) d = Math.min(d, w.open(x, b + s * 0.06) + e);
+    }
+    const row = Math.round(z / (4 * CELL)) * 4 * CELL, dz = z - row;
+    if (dz < -11.2 && w.moduleAt(Math.round(x / CELL), Math.round(z / CELL)) === "jetway" || dz < -11.2 && dz > -40 && w.moduleAt(Math.round(x / CELL), row / CELL) === "gate_inf") d = Math.min(d, dz + 11.2);
+    if (g.portal?.group.visible) {
+      const q = g.portal.group.position;
+      d = Math.min(d, Math.hypot(x - q.x, z - q.z) - 1.3);
+    }
+    const B2 = this.board;
+    if (B2) d = Math.min(d, Math.hypot(x - B2[0], z - B2[1]) - 0.45);
+    return d;
+  }
+  // ------------------------------------------------------------------ in and out
+  enter() {
+    const g = this.game, p = g.player, c = g.cam;
+    if (this.busy || g.state !== "play" || g.last) return;
+    this.mode = "entering";
+    this.t = 0;
+    this.glow = 0;
+    this.across = this.side !== 0;
+    g.things.leave(true);
+    g.ui?.toggleMap?.(false);
+    g.ui?.togglePass?.(false);
+    this.from = { pos: c.position.clone(), quat: c.quaternion.clone() };
+    this.look.yaw = this.look.pitch = 0;
+    this.look.idle = 9;
+    this.fired = 0;
+    p.speed = 0;
+    p.sprinting = false;
+    g.audio?.play("carDoor", { open: true, pos: this.door });
+    g.travellers.alone = true;
+  }
+  leave() {
+    if (!this.driving || Math.abs(this.v) > 1.6) return;
+    const g = this.game;
+    this.spot = this.exit();
+    this.across = Math.hypot(this.spot[0] - this.door.x, this.spot[1] - this.door.z) > 1.1;
+    this.mode = "leaving";
+    this.t = 0;
+    this.v = 0;
+    this.fired = 0;
+    this.honk?.stop?.();
+    this.honk = null;
+    g.audio?.play("carStop", { pos: this.pos });
+    g.audio?.play("carDoor", { open: true, pos: this.door });
+    g.ui?.setDriving?.(false);
+    this.dismiss();
+    const c = g.cam;
+    this.from = { pos: c.position.clone(), quat: c.quaternion.clone() };
+    this.fromYaw = this.yaw + Math.PI + this.look.yaw;
+  }
+  /** Where one can stand beside it: at one's own door if possible. */
+  exit() {
+    const w = this.game.world;
+    for (const [x, z] of [[-1.28, 0.1], [-1.28, -0.7], [1.28, 0], [1.28, -0.8], [-1.3, 1.2], [1.3, 1.2], [0, -2.25], [0, 2.3], [-1.9, -1.9], [1.9, -1.9]]) {
+      const o = this.point(x, z);
+      if (w.clearance(o[0], o[1]) > 0.3) return [o[0], o[1]];
+    }
+    for (let r = 1.9; r < 7; r += 0.35) for (let k = 0; k < 20; k++) {
+      const a = this.yaw - Math.PI / 2 + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 10, x = this.x + Math.sin(a) * r, z = this.z + Math.cos(a) * r;
+      if (w.clearance(x, z) > 0.3) return [x, z];
+    }
+    return [this.x, this.z];
+  }
+  /** At once, for instance because the run is over. */
+  eject() {
+    if (!this.busy) return;
+    const g = this.game, s = this.mode === "leaving" ? this.spot : this.exit();
+    this.mode = "parked";
+    this.v = 0;
+    this.shut = 1;
+    g.input && (g.input.driving = false);
+    this.dismiss();
+    g.travellers.alone = false;
+    g.ui?.setDriving?.(false, true);
+    this.honk?.stop?.();
+    this.honk = null;
+    g.player.place(s[0], s[1], g.player.yaw, 0);
+    this.stopSound(0.2);
+  }
+  /** Instead of Player.update() for as long as somebody is in it. */
+  update(dt, input) {
+    const g = this.game, p = g.player;
+    this.t += dt;
+    this.time += dt;
+    if (this.mode === "entering") {
+      const t = this.t, sit = ease4(clamp15((t - 0.3) / 0.9));
+      this.shut = this.across ? 1 : t < 0.5 ? 1 - ease4(clamp15(t / 0.45)) : ease4(clamp15((t - 0.98) / 0.34));
+      this.mark([[1.22, () => g.audio?.play("carDoor", { open: false, pos: this.door })], [START3, () => g.audio?.play("carStart", { pos: this.pos })]]);
+      this.eye(0);
+      this.blend(sit, 0.16);
+      this.rpm = t > START3 ? startRpm(t - START3) : 0;
+      this.lights = t > START3 + 0.98 ? 1 : 0;
+      if (t >= IN) {
+        this.mode = "driving";
+        this.moved = true;
+        g.ui?.setDriving?.(true);
+        this.shut = 1;
+      }
+    } else if (this.mode === "leaving") {
+      const t = this.t, k = ease4(clamp15((t - 0.3) / 0.8));
+      this.shut = this.across ? 1 : t < 0.5 ? 1 - ease4(clamp15(t / 0.4)) : ease4(clamp15((t - 0.9) / 0.3));
+      this.rpm = damp4(this.rpm, 0, 7, dt);
+      p.place(this.spot[0], this.spot[1], this.fromYaw, 0);
+      p.update(0, g.still);
+      this.blend(k, 0.1);
+      this.mark([[1.05, () => g.audio?.play("carDoor", { open: false, pos: this.door })]]);
+      if (t >= OUT3) {
+        this.mode = "parked";
+        this.shut = 1;
+        this.glow = 2.5;
+        g.travellers.alone = false;
+        p.place(this.spot[0], this.spot[1], this.fromYaw, 0);
+        this.stopSound(0.4);
+        return;
+      }
+    } else {
+      this.drive(dt, input);
+      this.head(dt, input);
+      this.eye(1);
+      this.back(dt);
+    }
+    const o = this.point(EYE2.x, EYE2.z);
+    if (this.mode !== "leaving") {
+      p.pos.set(o[0], 0, o[1]);
+      const yaw = this.yaw + Math.PI + this.look.yaw;
+      p.yaw = yaw;
+      p.pitch = this.look.pitch;
+      p.forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+      p.right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+      p.speed = 0;
+      p.sprinting = p.crouching = false;
+      p.vel.set(0, 0, 0);
+      p.stamina = Math.min(1, p.stamina + dt * 0.25);
+    }
+  }
+  mark(list) {
+    while (this.fired < list.length && this.t >= list[this.fired][0]) list[this.fired++][1]();
+  }
+  /** The camera on its way between standing and sitting, a little lower than a straight line, because there is a roof. */
+  blend(k, dip) {
+    const c = this.game.cam, a = this.from, to = this.v3.copy(c.position), q = this.q.copy(c.quaternion);
+    c.position.lerpVectors(a.pos, to, k);
+    c.position.y -= Math.sin(k * Math.PI) * dip;
+    c.quaternion.slerpQuaternions(a.quat, q, k);
+    c.updateMatrixWorld();
+  }
+  // ------------------------------------------------------------------ driving
+  /** @param input { move: { x right, y forward }, sprint, brake, horn } */
+  drive(dt, input) {
+    const g = this.game, gas = clamp15(input?.move.y || 0, -1, 1), turn2 = -clamp15(input?.move.x || 0, -1, 1), hand3 = !!input?.brake, full = !!input?.sprint, v02 = this.v, speed = Math.abs(v02);
+    let a = 0, v4 = v02;
+    this.braking = 0;
+    this.push = Math.abs(gas) > 0.05 ? Math.sign(gas) : 0;
+    const top = full ? FLOOR2 : TOP2, drag2 = 0.35 + 0.01 * v4 * v4;
+    if (gas > 0.05) a = v4 < -0.2 ? STOP2 : v4 < top * gas ? GAS * (full ? 1.25 : 1) * (1 - 0.55 * Math.max(0, v4) / top) * Math.min(1, 0.35 + gas) : -1.6;
+    else if (gas < -0.05) {
+      if (v4 > 0.25) {
+        a = STOP2 * gas;
+        this.braking = 1;
+      } else a = v4 > -BACK2 * -gas ? 2.6 * gas : 1.5;
+    }
+    if (hand3 && speed > 0.02) {
+      a = -Math.sign(v4) * 5.6;
+      this.braking = 1;
+    }
+    if (hand3 !== this.hand) {
+      this.hand = hand3;
+      g.audio?.play("carHandbrake", { on: hand3, pos: this.pos });
+    }
+    const way4 = v4 < -0.05 || gas < 0 && v4 < 0.25 ? -1 : 1, room2 = this.people(way4), most = Math.sqrt(2 * 6.4 * Math.max(0, room2 - 1.15));
+    this.waiting = room2 < 1.5;
+    if (v4 * way4 > most) {
+      a = Math.min(a * way4, -STOP2 * 1.25) * way4;
+      this.braking = 1;
+    }
+    v4 += a * dt;
+    if (gas > -0.05 && gas < 0.05 || hand3) {
+      const d = drag2 * dt;
+      v4 = Math.abs(v4) < d ? 0 : v4 - Math.sign(v4) * d;
+    }
+    if (hand3 && Math.sign(v4) !== Math.sign(v02) && v02) v4 = 0;
+    if (v02 > 0.25 && v4 < 0 || v02 < -0.2 && v4 > 0 && gas > 0) v4 = 0;
+    if (v4 * way4 > most) v4 = Math.max(most, v4 * way4 - STOP2 * 1.25 * dt) * way4;
+    if (room2 < 1.2 && v4 * way4 > 0) v4 = 0;
+    const shy = this.shy(v4), lock = LOCK2 / (1 + (speed / 4.6) ** 1.8), want = clamp15(turn2 + shy * (1 - 0.45 * Math.abs(turn2)), -1, 1) * lock;
+    this.steer += clamp15(want - this.steer, -2.6 * dt, 2.6 * dt) * (turn2 ? 1 : 1.3);
+    let rate = v4 / (AXLE * 2) * Math.tan(this.steer);
+    const side3 = Math.abs(rate * v4), hold = hand3 ? GRIP * 0.55 : GRIP;
+    let slip = 0;
+    if (side3 > hold) {
+      slip = clamp15((side3 - hold) / 4);
+      rate *= hand3 ? 1.18 : hold / side3;
+    }
+    if (hand3 && speed > 3) slip = Math.max(slip, 0.55);
+    if (gas > 0.9 && full && speed < 2.2 && v4 > 0) slip = Math.max(slip, 0.35);
+    this.slip = damp4(this.slip, slip, 9, dt);
+    const r = this.point(0, -AXLE), x = r[0], z = r[1], s = Math.sin(this.yaw), c = Math.cos(this.yaw), nx = x + s * v4 * dt, nz = z + c * v4 * dt, was = [this.x, this.z, this.yaw];
+    this.yaw = wrap7(this.yaw + rate * dt);
+    this.x = nx + Math.sin(this.yaw) * AXLE;
+    this.z = nz + Math.cos(this.yaw) * AXLE;
+    this.v = v4;
+    const hit = this.collide(was, dt);
+    this.angle += this.v * dt / 0.27;
+    this.driven += Math.abs(this.v) * dt;
+    const now2 = Math.abs(this.v);
+    if (this.gear < 2 && now2 > GEARS2[this.gear][1] * 0.93) {
+      this.gear++;
+      this.shift = 0.22;
+    } else if (this.gear > 0 && now2 < GEARS2[this.gear][0]) {
+      this.gear--;
+      this.shift = 0.15;
+    }
+    this.shift = Math.max(0, (this.shift || 0) - dt);
+    const turns = 850 + now2 / GEARS2[this.gear][1] * 4e3, rev = this.shift > 0 ? turns * 0.9 : Math.max(turns, now2 < 1.2 && gas > 0.1 ? 1500 : 0);
+    this.rpm = damp4(this.rpm, rev, 9, dt);
+    this.load = damp4(this.load, this.shift > 0 ? 0 : gas > 0 ? gas * (full ? 1 : 0.72) : gas < 0 && v4 < 0.1 ? -gas * 0.6 : 0, 8, dt);
+    const ax = (this.v - v02) / Math.max(dt, 4e-3), ay = rate * this.v, sp = (q, to, k, d) => {
+      q.v += ((to - q.x) * k - q.v * d) * dt;
+      q.x += q.v * dt;
+    };
+    const cx = this.surface === "carpet" ? 0.4 : 1, joint = Math.floor((this.x + this.z * 0.7) / 1.5);
+    if (joint !== this.joint) {
+      this.joint = joint;
+      this.heave.v += 0.02 * cx * Math.min(1, now2 / 5);
+    }
+    sp(this.pitch, clamp15(ax * -52e-4, -0.045, 0.045), 95, 9);
+    sp(this.roll, clamp15(ay * 62e-4, -0.05, 0.05), 80, 8);
+    sp(this.heave, 0, 260, 13);
+    if (hit > 0.5) {
+      this.pitch.v += 0.05 * hit;
+      this.heave.v += 0.03 * hit;
+    }
+    const horn2 = !!input?.horn;
+    if (horn2 && !this.honk) {
+      this.honk = g.audio?.play("carHorn", { pos: this.pos }) || {};
+      g.travellers.startle(0.15, 1.6);
+    } else if (!horn2 && this.honk) {
+      this.honk.stop?.();
+      this.honk = null;
+    }
+  }
+  /** -1 … 1: which way to lean, and how much, because something stands close to one of the front wings (or the back ones, in reverse). */
+  shy(v4) {
+    if (Math.abs(v4) < 0.15) return 0;
+    const way4 = Math.sign(v4), far2 = 1.75 + Math.min(2.2, Math.abs(v4) * 0.42), ask = (q) => {
+      const a = this.point(q * 0.62, way4 * far2), m = this.room(a[0], a[1]), b = this.point(q * 0.74, way4 * (1.1 + far2 * 0.2));
+      return Math.min(m, this.room(b[0], b[1]));
+    }, l = ask(1), r = ask(-1), near3 = Math.min(l, r);
+    return near3 > 0.62 ? 0 : clamp15((1 - near3 / 0.62) * 1.1) * clamp15((r - l) * -2.2, -1, 1);
+  }
+  /** Metres between the bumper and the nearest person in the way it is going. Whoever sits has a seat around them, and the belts have railings: it cannot get there anyway. */
+  people(way4) {
+    let d = 40;
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
+    for (const t of this.game.travellers.list) {
+      if (t.role === "sitter" || t.role === "rider") continue;
+      const dx = t.x - this.x, dz = t.z - this.z;
+      if (dx * dx + dz * dz > 1600) continue;
+      const f = (dx * s + dz * c) * way4, l = Math.abs(dx * c - dz * s);
+      if (f > 0 && l < 0.8 + 0.36) d = Math.min(d, f - 1.8);
+    }
+    return d;
+  }
+  /** Push it out of walls, turn it along them, and take away the speed it had into them. */
+  collide(was, dt) {
+    let most = 0;
+    for (let n = 0; n < 4; n++) {
+      let deep = 0, hx = 0, hz2 = 0, px2 = 0, pz2 = 0;
+      for (const [x, z, r] of HULL) {
+        const o = this.point(x, z), d = this.room(o[0], o[1]) - r;
+        if (d < deep) {
+          deep = d;
+          hx = o[0];
+          hz2 = o[1];
+          px2 = x;
+          pz2 = z;
+        }
+      }
+      if (deep > -4e-3) break;
+      const e = 0.09;
+      let gx = this.room(hx + e, hz2) - this.room(hx - e, hz2), gz = this.room(hx, hz2 + e) - this.room(hx, hz2 - e), l = Math.hypot(gx, gz);
+      if (l < 1e-4) {
+        gx = was[0] - this.x;
+        gz = was[1] - this.z;
+        l = Math.hypot(gx, gz) || 1;
+      }
+      gx /= l;
+      gz /= l;
+      const s = Math.sin(this.yaw), c = Math.cos(this.yaw), into = -(s * gx + c * gz) * Math.sign(this.v || 1), push = Math.min(-deep + 3e-3, 0.25);
+      this.x += gx * push;
+      this.z += gz * push;
+      const lx = gx * c - gz * s, lz = gx * s + gz * c;
+      this.yaw = wrap7(this.yaw + clamp15((pz2 * lx - px2 * lz) * push * 2.4, -0.035, 0.035));
+      if (into > 0) {
+        const loss = Math.abs(this.v) * into;
+        most = Math.max(most, loss);
+        this.v -= this.v * into * (into > 0.75 ? 1.05 : into * 0.55);
+      }
+    }
+    const now2 = this.depth();
+    if (now2 < -0.09) {
+      const at3 = [this.x, this.z, this.yaw];
+      [this.x, this.z, this.yaw] = was;
+      if (this.depth() < now2) [this.x, this.z, this.yaw] = at3;
+      else this.v *= -0.15;
+    }
+    this.bumpT -= dt;
+    if (most > 0.9 && this.bumpT <= 0) {
+      this.bumpT = 0.35;
+      const k = clamp15(most / 7);
+      this.game.audio?.play("carBump", { pos: this.pos, strength: k });
+      this.game.director.shake = Math.max(this.game.director.shake, 0.5 * k);
+      this.jolt = k;
+    }
+    return most;
+  }
+  // ------------------------------------------------------------------ the driver
+  /** One looks about freely, and sooner or later at the road again. */
+  head(dt, input) {
+    const L = this.look, o = this._l ??= { x: 0, y: 0 };
+    input?.takeLook?.(o);
+    if (Math.abs(o.x) + Math.abs(o.y) > 1e-4) L.idle = 0;
+    else L.idle += dt;
+    L.yaw = clamp15(L.yaw - o.x, -2.75, 2.75);
+    L.pitch = clamp15(L.pitch - o.y, -0.95, 0.8);
+    const go = Math.abs(this.v) > 1.5 ? 1 : 0, ahead = this.v < -0.4 ? 0 : this.steer * 0.42 * Math.min(1, this.v / 4);
+    if (L.idle > 1.1 && go) {
+      L.yaw = damp4(L.yaw, ahead, 1.7, dt);
+      L.pitch = damp4(L.pitch, -0.035, 1.5, dt);
+    }
+  }
+  matrix() {
+    this.e.set(this.pitch.x - this.tilt, this.yaw, this.roll.x);
+    return this.m.compose(this.v3.set(this.x, this.heave.x + this.base, this.z), this.q.setFromEuler(this.e), this._one ??= new Vector3(1, 1, 1));
+  }
+  eye() {
+    const c = this.game.cam, M4 = this.matrix(), L = this.look, sh = this.jolt = Math.max(0, (this.jolt || 0) - 0.03), lean = clamp15(Math.abs(L.yaw) - 1.2, 0, 1) * Math.sign(L.yaw), t = this.time, idle2 = Math.min(1, this.rpm / 900) * 6e-4;
+    c.position.set(EYE2.x + lean * 0.12, EYE2.y + Math.sin(t * 83) * idle2 + this.heave.x * 0.6 + Math.sin(t * 71) * sh * 0.012, EYE2.z + Math.abs(lean) * 0.1).applyMatrix4(M4);
+    this.e.set(L.pitch - 0.01 - this.pitch.x * 0.5 + this.tilt * 0.7, this.yaw + Math.PI + L.yaw, -this.roll.x * 0.6 + this.steer * Math.min(1, this.v / 8) * 0.05);
+    c.quaternion.setFromEuler(this.e);
+    const p = this.game.player, fov2 = p.baseFov + clamp15((this.v - 6) / 7) * 6;
+    if (Math.abs(c.fov - fov2) > 0.01) {
+      p.fov = c.fov = damp4(c.fov, fov2, 3, 1 / 60);
+      c.updateProjectionMatrix();
+    }
+    c.updateMatrixWorld();
+  }
+  // ------------------------------------------------------------------ the back seat
+  /** From the second crystal on. They are simply there when one turns round, and look out of the window. When one has looked for long enough they are not. */
+  back(dt) {
+    const g = this.game, looking = Math.abs(this.look.yaw) > 1.55, H3 = g.people;
+    if (this.rider) {
+      const h = this.rider;
+      this.seatM.copy(this.matrix()).multiply(this.local);
+      h.object.matrix.copy(this.seatM);
+      h.object.matrixWorld.copy(this.seatM);
+      if ((this.tick = (this.tick | 0) + 1) % 5 === 0) {
+        g.world.ambientAt(this.x, 1, this.z, this.amb);
+        for (let i = 0; i < 18; i++) this.amb[i] *= 0.55;
+        h.setLighting(this.amb, g.shared.uPt.value, g.shared.uPtCol.value);
+      }
+      if (this.looked > 1.3) h.lookAt(this.window.copy(g.cam.position), { head: 0.8, eyes: 1, torso: 0.05, speed: 0.8 });
+      else h.lookAt(this.window.set(4, 1, 1.2).applyMatrix4(this.m), { head: 0.8, eyes: 1, torso: 0, speed: 0.6 });
+      h.update(dt, g.cam, true);
+      if (looking) this.looked += dt;
+      else if (this.looked > 1.4) {
+        this.dismiss();
+        this.rideT = 55;
+      }
+      return;
+    }
+    if (g.stage < 2 || g.stage > 4 || looking || Math.abs(this.v) < 2.5 || (this.rideT -= dt) > 0 || !H3?.create || !H3.free?.length) return;
+    const T = g.travellers;
+    if (T.companion) {
+      T.leave(T.companion);
+      T.companion = null;
+    }
+    const s = this.view?.seats?.[2] || { x: 0.34, y: 0.6, z: -0.92, yaw: 0 };
+    try {
+      const h = H3.create(H3.models && !H3.models.has(COMPANION) ? [...H3.models.keys()][0] : COMPANION, { seed: hash(g.world.seed, 4242), accessories: [] });
+      h.seat = 0.36;
+      h.play("sit", { fade: 0, time: 1 });
+      h.object.matrixAutoUpdate = false;
+      h.object.matrixWorldAutoUpdate = false;
+      this.local = new Matrix4().makeRotationY(s.yaw || 0).setPosition(s.x, Math.min(s.y, 0.47) - 0.36, s.z);
+      this.window = new Vector3();
+      T.group.add(h.object);
+      this.rider = h;
+      this.looked = 0;
+    } catch {
+      this.rideT = 1e9;
+    }
+  }
+  dismiss() {
+    const h = this.rider;
+    if (h) {
+      h.dispose();
+      this.rider = null;
+    }
+    this.looked = 0;
+  }
+  // ------------------------------------------------------------------ every frame, whether anybody is in it or not
+  after(dt) {
+    const g = this.game, w = g.world;
+    if (!this.busy && (g.state === "surge" || g.state === "sale") && this.near(g)) this.tidy(dt);
+    if (this.glow > 0 && (this.glow -= dt) <= 0) this.lights = 0;
+    if (this.mode === "parked" && !(this.glow > 0)) this.lights = 0;
+    this.place();
+    const c = w.cellAt(this.x, this.z), c_ = w.cellAt(this.at.x, this.at.z);
+    if (c !== this.ground) {
+      this.ground = c;
+      if (c && !this.busy) this.settle();
+    }
+    if (c && g.surfaceAt) {
+      this.v3.set(this.x, 0, this.z);
+      this.surface = g.surfaceAt(c, this.v3);
+    }
+    g.travellers.car = this.driving ? this : null;
+    const S2 = this.spot_, D2 = this.dash, o = this.point(-0.16, 0.3);
+    S2.pos.set(this.at.x + 0.9, 2.55, this.at.z + 1.9);
+    S2.color.copy(S2.full).multiplyScalar(c_ ? c_.fl : 0);
+    D2.pos.set(o[0], 0.98 + this.base, o[1]);
+    D2.color.copy(D2.full).multiplyScalar(this.mode === "parked" ? 0 : this.lights);
+    this.handle.enabled = g.state === "play" && !this.busy && !g.last;
+    this.beam();
+    this.picture(dt);
+    this.sound(dt);
+  }
+  /** What happens in the rotunda at the end needs the floor. Somebody puts the car back, in one of the moments when one is not looking or the light is out. */
+  near(g) {
+    const m = g.machinePos;
+    return Math.hypot(this.x - m.x, this.z - m.z) < 15;
+  }
+  tidy(dt) {
+    const g = this.game, p = g.player, dx = this.x - p.pos.x, dz = this.z - p.pos.z, l = Math.hypot(dx, dz) || 1;
+    this.late = (this.late || 0) + dt;
+    if ((dx * p.forward.x + dz * p.forward.z) / l > 0.2 && this.late < (g.state === "sale" ? 9 : 2)) return;
+    this.late = 0;
+    this.x = HOME[0];
+    this.z = HOME[1];
+    this.yaw = HOME[2];
+    this.v = 0;
+    this.place();
+  }
+  beam() {
+    const u = this.game.shared, k = this.lights * (this.glow > 0 ? clamp15(this.glow / 0.6) : 1);
+    if (!u.uBeam) return;
+    if (k <= 0) {
+      u.uBeam.value.w = 0;
+      return;
+    }
+    const o = this.point(0, 1.8), f = this.v3.set(Math.sin(this.yaw), -0.03 - (this.pitch.x - this.tilt) * 0.8, Math.cos(this.yaw)).normalize();
+    u.uBeam.value.set(o[0], 0.66 + this.heave.x + this.base, o[1], 1 / 46);
+    u.uBeamDir.value.copy(f);
+    u.uBeamCol.value.set(118, 97, 66).multiplyScalar(k);
+  }
+  picture(dt, now2 = false) {
+    const V = this.view;
+    if (!V) return;
+    const g = this.game, here = !!g.world.cellAt(this.x, this.z), home = !!g.world.cellAt(this.at.x, this.at.z), o = V.object;
+    o.visible = here;
+    V.stand.visible = home;
+    if (home && (now2 || this.stoodAt !== this.at.x + this.at.z * 7)) {
+      this.stoodAt = this.at.x + this.at.z * 7;
+      V.stand.position.copy(this.at);
+      now2 = true;
+      V.stand.rotation.y = HOME[2];
+      V.stand.updateMatrixWorld(true);
+    }
+    if (!here) return;
+    if (Math.abs(o.position.x - this.x) + Math.abs(o.position.z - this.z) > 3) now2 = true;
+    o.position.set(this.x, this.base, this.z);
+    o.rotation.set(-this.tilt, this.yaw, 0, "YXZ");
+    const inside = this.mode === "driving" ? 1 : this.mode === "entering" ? clamp15((this.t - 0.9) / 0.3) : this.mode === "leaving" ? 1 - clamp15((this.t - 0.35) / 0.25) : 0;
+    V.set({ steer: this.steer, wheel: this.angle, pitch: this.pitch.x, roll: this.roll.x, heave: this.heave.x, door: 1 - this.shut, speed: Math.abs(this.v), rpm: this.rpm, lights: this.lights * (this.glow > 0 ? clamp15(this.glow / 0.6) : 1), brake: this.braking, reverse: this.v < -0.15 ? 1 : 0, horn: this.honk ? 1 : 0, inside, time: g.time });
+    o.updateMatrixWorld(true);
+    V.relight(g.world, now2);
+  }
+  sound() {
+    const g = this.game, A = g.audio;
+    if (!A || !this.busy) return;
+    const inside = this.mode === "driving" ? 1 : this.mode === "entering" ? 1 - (1 - clamp15(this.t / 1.6)) ** 2 : 1 - clamp15(this.t / 0.8), h = this.hear, e = g.cam.matrixWorld.elements;
+    if (this.rpm > 60 || this.driving || this.engine) {
+      this.engine ??= A.loop("car", "car", { pos: this.pos, rpm: this.rpm, gain: 0 }) || {};
+      h.rpm = this.rpm;
+      h.load = this.load;
+      h.speed = Math.abs(this.v);
+      h.slip = this.slip;
+      h.surface = this.surface;
+      h.yaw = this.yaw;
+      h.gear = this.v < -0.1 ? -1 : this.gear;
+      h.inside = inside;
+      h.gain = this.mode === "leaving" ? clamp15(1 - this.t / 0.5) : 1;
+      this.engine.set?.(h);
+    }
+    if (this.driving) {
+      this.radio ??= A.loop("radio", "radio", { pos: this.pos, gain: 0 }) || {};
+      const D2 = g.director, o = this.tune;
+      o.pos.set(e[12], 0.75, e[14]);
+      o.inside = inside;
+      o.gain = clamp15(this.t / 3);
+      o.crystal = D2.id >= 0 && D2.strength > 0.02 ? (this._c ??= {}, this._c.id = D2.id, this._c.strength = D2.strength, this._c) : null;
+      this.radio.set?.(o);
+    }
+  }
+  stopSound(fade4) {
+    this.engine?.stop?.(fade4);
+    this.radio?.stop?.(fade4);
+    this.engine = this.radio = null;
+  }
+};
+
 // src/game/game.js
 var HOLDS = ["baggage", "dutyfree", "lounge", "security", "jetway"];
 var LANDMARK_OF = { jetway: "gate_inf" };
@@ -59595,10 +61538,10 @@ var REACH2 = 2.15;
 var SIGNED = /* @__PURE__ */ new Set(["way", "gate", "fids", "ad_v", "ad_h", "exit", "notice", "lane", "carousel", "kiosk", "plan", "exchange", "exchange_sign", "exchange_plate"]);
 var WARM = [1, 0.62, 0.32];
 var MORNING = [1.7, 1.42, 1.08];
-var clamp15 = (v4, a = 0, b = 1) => v4 < a ? a : v4 > b ? b : v4;
-var ease4 = (x) => x * x * (3 - 2 * x);
-var damp4 = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
-var wrap7 = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
+var clamp16 = (v4, a = 0, b = 1) => v4 < a ? a : v4 > b ? b : v4;
+var ease5 = (x) => x * x * (3 - 2 * x);
+var damp5 = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+var wrap8 = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 var BARE = /* @__PURE__ */ new Set(["hub", "bridge", "dutyfree", "jetway", "home"]);
 var Game = class {
   /**
@@ -59652,6 +61595,7 @@ var Game = class {
     this.forbidden = new Forbidden(this);
     this.meadow = new Meadow(this);
     this.field = null;
+    this.car = new Car(this, x.carView || null);
     world.onCell = (c) => this.onCell(c);
     world.offCell = (c) => this.offCell(c);
     const hs = this.homeScene = new Scene();
@@ -59708,8 +61652,10 @@ var Game = class {
     const total = places.length + 1;
     let n = 0;
     for (const name of places) {
-      const at3 = this.world.locate(name, 0, 0) || [0, 1];
-      this.player.place(at3[0] * CELL + (name === "hub" ? 6 : 1), at3[1] * CELL + (name === "hub" ? 0 : 1), Math.PI / 2);
+      const at3 = this.world.locate(name, 0, 0) || [0, 1], car = name === "gate_a" && this.car.view;
+      car?.warm?.(true);
+      if (car) this.player.place(this.car.at.x + 3.5, this.car.at.z + 3.5, Math.PI / 4);
+      else this.player.place(at3[0] * CELL + (name === "hub" ? 6 : 1), at3[1] * CELL + (name === "hub" ? 0 : 1), Math.PI / 2);
       this.settle();
       if (name === "hub") {
         this.portal.group.visible = true;
@@ -59721,11 +61667,16 @@ var Game = class {
         this.portal.warm?.(true);
         this.exchange?.warm?.(true);
       }
+      if (car) {
+        this.car.place();
+        this.car.picture(0, true);
+      }
       show(this.scene);
       if (R.extensions?.has("KHR_parallel_shader_compile")) await R.compileAsync(this.scene, this.cam);
       this.render(1 / 60);
       this.signs?.flush?.();
       dress2();
+      car?.warm?.(false);
       if (name === "hub") {
         this.machine.warm?.(false);
         this.exchange?.warm?.(false);
@@ -59755,6 +61706,8 @@ var Game = class {
     this.seed = seed;
     const w = this.world;
     this.forbidden.reset();
+    this.car?.eject();
+    this.car?.reset();
     this.exchange?.reset();
     this.machine.dim = 1;
     this.travellers.alone = false;
@@ -59835,7 +61788,8 @@ var Game = class {
       dep[id] = false;
       carried.push(id);
     }
-    return { v: 1, seed: this.seed, clock: this.clock, order: this.order, carried, deposited: dep, payed: fifth ? this.payed.slice(0, -1) : this.payed, at: [p.pos.x, p.pos.z, p.yaw, p.pitch], distance: p.distance, gates: this.gates, passed: [...this.passed], noticed: this.travellers.noticed, things: this.things.snapshot() };
+    const out = this.car.busy ? this.car.exit() : [p.pos.x, p.pos.z];
+    return { v: 1, seed: this.seed, clock: this.clock, order: this.order, carried, deposited: dep, payed: fifth ? this.payed.slice(0, -1) : this.payed, at: [out[0], out[1], p.yaw, p.pitch], distance: p.distance, gates: this.gates, passed: [...this.passed], noticed: this.travellers.noticed, things: this.things.snapshot(), car: this.car.snapshot() };
   }
   /** Carry on from a snapshot. Returns false if it makes no sense. */
   restore(d) {
@@ -59855,6 +61809,7 @@ var Game = class {
     this.passed = new Set(d.passed);
     this.travellers.noticed = d.noticed;
     this.things.restore(d.things);
+    this.car.restore(d.car);
     this.state = "play";
     p.frozen = false;
     p.place(...d.at);
@@ -59925,7 +61880,7 @@ var Game = class {
     const n = c.signs?.filter((a2) => a2.t === "plan").length;
     if (!n) return;
     const x = c.cx * CELL, z = c.cz * CELL, plan = planOf(this.world, x, z), a = c.signs.find((q) => q.t === "plan"), o = this.world.toWorld(c, a.p[0], a.p[2], [0, 0]);
-    for (let k = 0; k < n; k++) this.signSets.get(c.key)?.tell?.("plan", k, { plan, here: onSheet(plan, o[0], o[1]), known: this.things.known.slice() });
+    for (let k = 0; k < n; k++) this.signSets.get(c.key)?.tell?.("plan", k, { plan, here: onSheet(plan, o[0], o[1]), known: this.things.known.slice(), car: this.car && !this.car.busy ? ((r) => ({ x: r[0], z: r[1] }))(onSheet(plan, this.car.x, this.car.z, [0, 0])) : null });
   }
   boards() {
     for (const c of this.world.list) this.board(c);
@@ -60026,6 +61981,8 @@ var Game = class {
       const c = (dx * f.x + dy * f.y + dz * f.z) / (d || 1);
       return c > cone ? c + 0.2 * (1 - d / reach) : -1;
     };
+    const car = this.car;
+    if (car.busy) return car.driving && Math.abs(car.v) < 1.2 ? { kind: "out", verb: "Get out" } : null;
     for (let i = 0; i < 5; i++) if (!this.taken[i] && this.shown[i] && !this.pose[i].locked) {
       const s = look(this.places[i], REACH2, 0.86);
       if (s > bs) {
@@ -60058,6 +62015,16 @@ var Game = class {
         best = { kind: "machine", verb: `Insert ${CRYSTALS2[this.carried[0]].name}` };
       }
     } else if (this.hub && !this.carried.length && this.stage < 5 && !(this.things.pressed > 0) && bs < 0.86 && !this.machine.moving && this.machine.canInteract(cam)) best = { kind: "press", verb: "Press a button" };
+    {
+      const h = car.handle, d = Math.hypot(h.pos.x - P.x, h.pos.z - P.z);
+      if (h.enabled && d < h.radius) {
+        const s = look(h.pos, h.radius + 1.6, 0.74) - 0.12;
+        if (s > bs) {
+          bs = s;
+          best = { kind: "room", verb: h.verb, use: h };
+        }
+      }
+    }
     const X3 = this.exchange;
     if (X3 && bs < 1 && (X3.state === "idle" || X3.state === "offer") && X3.canInteract(cam)) best = !this.carried.length ? { kind: "rates", verb: "Read the rates", bright: true } : X3.state === "idle" ? { kind: "sell", verb: this.carried.length > 1 ? "Sell your crystals" : "Sell your crystal", bright: true } : { kind: "sell", verb: this.carried.length > 1 ? "Sell them" : "Sell it", bright: true };
     if (!best) {
@@ -60075,6 +62042,7 @@ var Game = class {
     else if (u.kind === "leave") this.things.leave();
     else if (u.kind === "press") this.things.press();
     else if (u.kind === "map") this.ui.toggleMap(false);
+    else if (u.kind === "out") this.car.leave();
     else if (u.kind === "sell") this.sell();
     else if (u.kind === "rates") this.rates();
     else if (u.kind === "locked") this.outOfReach(u.id);
@@ -60250,6 +62218,7 @@ var Game = class {
     this.pipe.view(this.homeScene, v4, this.view, this.homeClear);
   }
   cross() {
+    this.car.eject();
     if (this.things.has) this.things.show();
     const M4 = this.passage(), p = this.player, q = this.v.copy(p.pos).applyMatrix4(M4), turn2 = this.arriveYaw + Math.PI - this.portal.group.rotation.y;
     this.state = "home";
@@ -60284,14 +62253,14 @@ var Game = class {
   // ------------------------------------------------------------------ frame
   step({ foot, speed, crouch }) {
     const p = this.player.pos, w = this.world;
-    let surface = "terrazzo";
-    if (this.outdoors) surface = "grass";
-    else if (this.state === "home" || this.state === "end") surface = "wood";
+    let surface2 = "terrazzo";
+    if (this.outdoors) surface2 = "grass";
+    else if (this.state === "home" || this.state === "end") surface2 = "wood";
     else {
       const c = w.cellAt(p.x, p.z);
-      surface = this.surfaceAt(c, p);
+      surface2 = this.surfaceAt(c, p);
     }
-    this.audio?.footstep({ surface, speed, foot: foot ? 1 : -1, crouch });
+    this.audio?.footstep({ surface: surface2, speed, foot: foot ? 1 : -1, crouch });
   }
   surfaceAt(c, p) {
     if (!c) return "terrazzo";
@@ -60340,7 +62309,9 @@ var Game = class {
       if (s === "sale") this.clock += dt;
     } else this.clock += dt;
     if (s === "play" || s === "surge" || s === "open") this.carry(dt);
-    p.update(dt, steer);
+    if (input && "driving" in input) input.driving = this.car.driving;
+    if (this.car.busy && s === "play") this.car.update(dt, input);
+    else p.update(dt, steer);
     if (s === "title") p.cam.position.y = 1.5;
     else if (s === "wake") this.pillow();
     this.cam.updateMatrixWorld();
@@ -60357,8 +62328,8 @@ var Game = class {
     const hurry = input && Math.abs(input.move.x) + Math.abs(input.move.y) > 0.2 && this.wakeT > 0.6 ? 2.6 : 1;
     this.wakeT += dt * hurry;
     const t = this.wakeT, L = this.pipe.look;
-    L.fade.set(0, 0, 0, 1 - ease4(clamp15((t - 0.35) / 1.5)));
-    L.strain = 0.95 * (1 - ease4(clamp15((t - 0.4) / 2.6)));
+    L.fade.set(0, 0, 0, 1 - ease5(clamp16((t - 0.35) / 1.5)));
+    L.strain = 0.95 * (1 - ease5(clamp16((t - 0.4) / 2.6)));
     if (t > 4.6) {
       this.state = "play";
       this.player.frozen = false;
@@ -60368,12 +62339,12 @@ var Game = class {
     return t < 2.6 ? this.still : input || this.still;
   }
   pillow() {
-    const t = this.wakeT, up = ease4(clamp15((t - 2.3) / 1.7)), c = this.cam, s = this.seat, lift = ease4(clamp15((t - 0.9) / 1.6));
+    const t = this.wakeT, up = ease5(clamp16((t - 2.3) / 1.7)), c = this.cam, s = this.seat, lift = ease5(clamp16((t - 0.9) / 1.6));
     c.position.x += (s[0] - s[3]) * (1 - up) * 0.8;
     c.position.z += (s[1] - s[4]) * (1 - up) * 0.8;
     c.position.y = 1.13 + (c.position.y - 1.13) * up - 0.07 * Math.sin(up * Math.PI) + Math.sin(t * 1.5) * 4e-3 * (1 - up);
     const e = this._we ??= new Euler(0, 0, 0, "YXZ"), seatYaw = s[2] + Math.PI, y = this.player.yaw;
-    e.set(MathUtils.lerp(-0.62 + 0.52 * lift, this.player.pitch, up), seatYaw + wrap7(y - seatYaw) * ease4(clamp15((t - 1.5) / 2.2)), 0.1 * (1 - lift));
+    e.set(MathUtils.lerp(-0.62 + 0.52 * lift, this.player.pitch, up), seatYaw + wrap8(y - seatYaw) * ease5(clamp16((t - 1.5) / 2.2)), 0.1 * (1 - lift));
     c.quaternion.setFromEuler(e);
   }
   /** Moving walkways, and the pressure when the casing lets go. */
@@ -60470,6 +62441,7 @@ var Game = class {
     rs.state = this.state;
     this.rooms.update(dt, t, rs);
     this.things.update(dt);
+    this.car.after(dt);
     for (let i = 0; i < 5; i++) {
       const v4 = this.crystals[i], flying = v4.taken && !v4.done;
       v4.object.visible = flying || !this.taken[i] && this.shown[i];
@@ -60493,7 +62465,7 @@ var Game = class {
     if ((this.tick = (this.tick | 0) + 1) % 11 === 0) this.signage();
     this.signs?.tick(t, 1.6);
     const dim = !D2.surge || D2.surge.t < SURGE2.cut ? 1 : D2.surge.t < SURGE2.hit ? 0 : 0.11;
-    this.outside.update({ time: t, dt, playerPos: p.pos, camera: cam, surge: D2.surge ? clamp15(D2.surge.t / SURGE2.cut) * (D2.surge.t < SURGE2.hit ? 1 : 0.2) : 0, rain: 1, cellLight: (i, row) => w.cell(i, row * 4)?.own ?? (0.3 + 0.55 * hash01(i, row, 77)) * dim, flash: D2.flash });
+    this.outside.update({ time: t, dt, playerPos: p.pos, camera: cam, surge: D2.surge ? clamp16(D2.surge.t / SURGE2.cut) * (D2.surge.t < SURGE2.hit ? 1 : 0.2) : 0, rain: 1, cellLight: (i, row) => w.cell(i, row * 4)?.own ?? (0.3 + 0.55 * hash01(i, row, 77)) * dim, flash: D2.flash });
     this.way(dt, playing);
     this.hear(dt);
   }
@@ -60515,6 +62487,7 @@ var Game = class {
     if (this.portal.group.visible) add2(this.portal.light);
     if (this.hub && this.exchange) add2(this.exchange.light);
     add2(this.forbidden.light);
+    for (const l of this.car.lamps) add2(l);
     N4.sort((a, b) => b.rank - a.rank);
     for (let i = 0; i < 3; i++) {
       const l = N4[i];
@@ -60535,7 +62508,7 @@ var Game = class {
       const dx = c.cx * CELL - P.x, dz = c.cz * CELL - P.z, d = Math.hypot(dx, dz), seen = d < 26 || (-e[8] * dx - e[10] * dz) / d > 0.25;
       s.update({ stage: this.stage, looked: seen });
       const q = this.director.surge;
-      s.setPower(this.forbidden.running ? clamp15(c.own * 1.5, 0.02, 1) : q ? q.t < SURGE2.cut ? 1 : q.t < SURGE2.hit ? 0.02 : 0.35 : c.p.kind === "dark" ? 0.9 : 1, clamp15(c.own, 0, 1.4));
+      s.setPower(this.forbidden.running ? clamp16(c.own * 1.5, 0.02, 1) : q ? q.t < SURGE2.cut ? 1 : q.t < SURGE2.hit ? 0.02 : 0.35 : c.p.kind === "dark" ? 0.9 : 1, clamp16(c.own, 0, 1.4));
     }
   }
   /** Ways back to the Machine that a passenger would notice: the horizon tick and the arrow on the boarding pass. */
@@ -60544,7 +62517,7 @@ var Game = class {
     const p = this.player, w = this.world, m = this.machinePos;
     w.route(p.pos.x, p.pos.z, m.x, m.z, this.r2);
     const g = this.guide;
-    g.bearing = wrap7(Math.atan2(this.r2[0] * p.right.x + this.r2[1] * p.right.z, this.r2[0] * p.forward.x + this.r2[1] * p.forward.z));
+    g.bearing = wrap8(Math.atan2(this.r2[0] * p.right.x + this.r2[1] * p.right.z, this.r2[0] * p.forward.x + this.r2[1] * p.forward.z));
     g.distance = Math.max(0, w.walkDistance(p.pos.x, p.pos.z, m.x, m.z));
     const on = playing && this.stage > 0 && g.distance > 6;
     if (on || this.hadGuide) this.ui.setGuide(on ? g : null);
@@ -60564,7 +62537,7 @@ var Game = class {
     h.stamina = p.stamina;
     h.space = this.spaceAt(c);
     const dz = Math.abs(P.z - Math.round(P.z / 96) * 96);
-    h.nearWindow = c?.name === "bridge" ? 0.9 : clamp15((dz - 4) / 7.5) * (c && ["gate_a", "gate_b", "gate_inf", "junction", "lounge"].includes(c.name) ? 1 : 0.35);
+    h.nearWindow = c?.name === "bridge" ? 0.9 : clamp16((dz - 4) / 7.5) * (c && ["gate_a", "gate_b", "gate_inf", "junction", "lounge"].includes(c.name) ? 1 : 0.35);
     h.stage = this.stage;
     h.remaining = this._left;
     h.paused = false;
@@ -60589,7 +62562,8 @@ var Game = class {
       q.pos.z = cz * CELL + (k & 1 ? 2.2 : -2.2);
       if (n && n.cx === cx) lit = n.own;
     }
-    h.darkness = clamp15(1 - lit / 0.7);
+    h.darkness = clamp16(1 - lit / 0.7);
+    h.driving = this.car.busy;
     h.carried = this.carried.length;
     h.sold = this.sold.length;
     if (!this.hum && this.hub && this.state !== "forbidden") this.hum = A.loop("machine", "machine", { pos: this.machinePos, gain: 1 });
@@ -60598,7 +62572,7 @@ var Game = class {
   }
   /** While paused the building goes on murmuring behind a closed door. Returns false when time itself has to stop (the surge is timed by its sound). */
   murmur(dt) {
-    if (["surge", "sale", "forbidden", "waking"].includes(this.state) || this.machine?.moving) return false;
+    if (["surge", "sale", "forbidden", "waking"].includes(this.state) || this.car.busy || this.machine?.moving) return false;
     this.heard.paused = true;
     this.audio?.update(dt, this.heard);
     return true;
@@ -60606,7 +62580,7 @@ var Game = class {
   updateHome(dt, input) {
     const p = this.player, t = this.homeT += dt, hw = this.homeWorld, H3 = this.home, L = this.pipe.look, ending = this.state === "end";
     L.flash = Math.max(0, L.flash - dt * 1.1);
-    L.exposure = damp4(L.exposure, 1, 1, dt);
+    L.exposure = damp5(L.exposure, 1, 1, dt);
     if (!ending) p.update(dt, input || this.still);
     hw.time = this.time;
     hw.update(p.pos, 0);
@@ -60620,7 +62594,7 @@ var Game = class {
       this.ticked = true;
       H3.tick();
     }
-    H3.setDawn(ease4(clamp15((t - 6) / 26)));
+    H3.setDawn(ease5(clamp16((t - 6) / 26)));
     H3.update(dt, this.time, { player: p.pos, camera: this.cam, taken: true, stage: 5, reduceFlashing: this.calm });
     const pt = this.shared.uPt.value;
     const lamp2 = H3.light;
@@ -60661,7 +62635,7 @@ var Game = class {
     const a = this.restFrom, b = this.restTo, c = this.cam;
     if (!b) return;
     a.t += dt;
-    const k = ease4(clamp15(a.t / 7));
+    const k = ease5(clamp16(a.t / 7));
     c.position.lerpVectors(a.pos, b.pos, k);
     c.position.y += Math.sin(this.time * 0.8) * 25e-4;
     c.quaternion.slerpQuaternions(a.quat, b.quat, k);
@@ -60862,8 +62836,8 @@ var Display = class {
     }
   }
   draw() {
-    const D2 = this.data, near = this.close > 0.5, set = near ? this.small : this.big, h = near ? 26 : 36, top = near ? 1 : 2, gap2 = near ? 3 : 2, a = set[this.count], o = set[this.old], sl = set["/"], five = set[5], x = Math.round((W2 - a.w - sl.w - five.w - gap2 * 2) / 2);
-    const key = `${near}${this.count}${this.flip < 1 ? this.flip : ""}${near ? this.line + Math.min(20, this.type | 0) : ""}${this.dark}`;
+    const D2 = this.data, near3 = this.close > 0.5, set = near3 ? this.small : this.big, h = near3 ? 26 : 36, top = near3 ? 1 : 2, gap2 = near3 ? 3 : 2, a = set[this.count], o = set[this.old], sl = set["/"], five = set[5], x = Math.round((W2 - a.w - sl.w - five.w - gap2 * 2) / 2);
+    const key = `${near3}${this.count}${this.flip < 1 ? this.flip : ""}${near3 ? this.line + Math.min(20, this.type | 0) : ""}${this.dark}`;
     if (key === this.last) return;
     this.last = key;
     D2.fill(0);
@@ -60876,7 +62850,7 @@ var Display = class {
     this.blit(a, x, top + h + 4 - y, top, top + h);
     this.blit(sl, x + a.w + gap2, top);
     this.blit(five, x + a.w + sl.w + gap2 * 2, top);
-    if (near) {
+    if (near3) {
       let u = this.x, n = 0;
       for (const c of this.line) {
         const f = FONT[c] || FONT["?"];
@@ -61054,8 +63028,8 @@ function buildBody(lib) {
       if (m.m[i] === emit && !glow2) glow2 = s.header ? letters[i] === lens2 ? GLOW2.LENS : GLOW2.LETTERS : s.goods ? GLOW2.GOODS : 0;
       const inside = s.inside || s.body && z > 0.3 && z < 0.4445 && x > wx0 - 4e-3 && x < wx1 + 4e-3 && y > wy0 - 4e-3 && y < wy1 + 4e-3;
       if (s.lamps && m.m[i] === emit) {
-        const near = P.shelf.findIndex((h) => Math.abs(y - (h - 0.03)) < 3e-3);
-        glow2 = y > 1.66 && z > 0.36 && z < 0.4 ? GLOW2.LAMP : near >= 0 && z > 0.26 ? GLOW2.LAMP + 1 + near : z > 0.4 ? GLOW2.CORNER : GLOW2.GOODS;
+        const near3 = P.shelf.findIndex((h) => Math.abs(y - (h - 0.03)) < 3e-3);
+        glow2 = y > 1.66 && z > 0.36 && z < 0.4 ? GLOW2.LAMP : near3 >= 0 && z > 0.26 ? GLOW2.LAMP + 1 + near3 : z > 0.4 ? GLOW2.CORNER : GLOW2.GOODS;
       }
       const wall = s.lamps && !glow2 && (Math.min(Math.abs(x - wx0), Math.abs(x - wx1)) < 2e-3 && Math.abs(nx) > 0.9 || z < -0.198 && nz > 0.9 || y > wy1 && ny < -0.9);
       info.set([m.m[i], s.part, glow2, m.a ? m.a[i] : 255], v4 * 4);
@@ -61894,23 +63868,23 @@ init_three_module();
 init_pipeline();
 init_rng();
 var MORNING2 = [1, 0.79, 0.53];
-var TOP2 = 2.4;
+var TOP3 = 2.4;
 var FOOT = -0.52;
-var START2 = 1.32;
-var HALF5 = 0.66;
+var START4 = 1.32;
+var HALF6 = 0.66;
 var REACH4 = 0.66;
 var ROWS = 120;
 var SIDE2 = 11;
-var IN = 7;
+var IN2 = 7;
 var THREADS = 5;
 var STEPS = 260;
 var MOTES = 220;
-var FLOOR = [2.9, -4, 7.5];
+var FLOOR3 = [2.9, -4, 7.5];
 var TEAR = (
   /* glsl */
   `
 uniform vec4 uTear;                                                  // lower tip, upper tip, how far open (1 = all the way), seconds
-const float HALF = ${HALF5}, BIG = .300, SMALL = .081;
+const float HALF = ${HALF6}, BIG = .300, SMALL = .081;
 float hsh(float n) { return fract(sin(n * 12.9898 + 4.137) * 43758.5453); }
 float knot(float i, float q) { return i + .5 + .64 * (hsh(i + q) - .5); }
 vec2 arc(float y, float q) { float j = floor(y - .5); if (y < knot(j, q)) j -= 1.; else if (y >= knot(j + 1., q)) j += 1.; float a = knot(j, q), b = knot(j + 1., q), t = (y - a) / (b - a); return vec2(4. * t * (1. - t) * (b - a), j); }
@@ -62013,7 +63987,7 @@ var FLOOR_VERT = (
   `
 in vec2 at; out vec3 vP; flat out float vRef; uniform mat4 uClip; uniform highp sampler2D tSceneColor; ${TEAR}
 void main() {
-  vP = vec3(at.x * ${FLOOR[0]}, .003, mix(${FLOOR[1].toFixed(1)}, ${FLOOR[2].toFixed(1)}, at.y)); gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 1.);
+  vP = vec3(at.x * ${FLOOR3[0]}, .003, mix(${FLOOR3[1].toFixed(1)}, ${FLOOR3[2].toFixed(1)}, at.y)); gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 1.);
   // how bright is this floor at the moment? What is painted on it only shows relative to that
   float sum = .004, n = 1.; for (int i = 0; i < 18; i++) { vec4 c = uClip * vec4((hsh(float(i)) - .5) * 2.4, 0., .25 + 2.6 * hsh(float(i) + 40.), 1.); vec2 u = c.xy / max(c.w, .01) * .5 + .5; if (c.w < .1 || any(lessThan(u, vec2(.01))) || any(greaterThan(u, vec2(.99)))) continue; sum += min(dot(textureLod(tSceneColor, u, 0.).rgb, vec3(.3, .6, .1)), 1.); n += 1.; } vRef = sum / n;
 }`
@@ -62108,7 +64082,7 @@ var Portal = class {
     this.light = { pos: new Vector3(), color: new Vector3(), radius: 10 };
     this.blank = new DataTexture(new Uint8Array([255, 214, 160, 255]), 1, 1);
     this.blank.needsUpdate = true;
-    this.u = { uTear: v4(new Vector4(START2, START2, 0, 0)), uEye: v4(new Vector3(0, 1.6, 3)), uWarm: v4(new Vector3(...MORNING2)), uFlare: v4(0), uPull: v4(0), uSun: v4(0), tView: v4(this.blank), uClip: v4(new Matrix4()), uAxes: v4(new Matrix3()), uPx: v4(new Vector2(1, 1)), uCols: v4(CRYSTALS2.map((c) => new Vector3(...c.color))), tNoise: v4(acquireNoise()) };
+    this.u = { uTear: v4(new Vector4(START4, START4, 0, 0)), uEye: v4(new Vector3(0, 1.6, 3)), uWarm: v4(new Vector3(...MORNING2)), uFlare: v4(0), uPull: v4(0), uSun: v4(0), tView: v4(this.blank), uClip: v4(new Matrix4()), uAxes: v4(new Matrix3()), uPx: v4(new Vector2(1, 1)), uCols: v4(CRYSTALS2.map((c) => new Vector3(...c.color))), tNoise: v4(acquireNoise()) };
     this.mats = [];
     this.geos = [];
     this.inv = new Matrix4();
@@ -62144,7 +64118,7 @@ var Portal = class {
       g.setIndex(idx);
       return g;
     };
-    const half = [...Array.from({ length: IN }, (_, i) => (i + 1) / IN), ...Array.from({ length: SIDE2 }, (_, i) => 1 + (i + 1) / SIDE2)], xs = [...half.map((x) => -x).reverse(), 0, ...half];
+    const half = [...Array.from({ length: IN2 }, (_, i) => (i + 1) / IN2), ...Array.from({ length: SIDE2 }, (_, i) => 1 + (i + 1) / SIDE2)], xs = [...half.map((x) => -x).reverse(), 0, ...half];
     const ribbon = new InstancedBufferGeometry(), at3 = [], ix = [];
     for (let i = 0; i <= STEPS; i++) {
       at3.push(i / STEPS, -1, i / STEPS, 1);
@@ -62211,7 +64185,7 @@ var Portal = class {
     for (const m of this.parts) m.matrixWorld.copy(g.matrixWorld);
     if (this.time < 0) return;
     const u = this.u, k = (this.time += dt) / this.span, T = this.time, tear = u.uTear.value;
-    const grow = easeOut(k / 0.3, 2.4), foot = lerp3(START2, FOOT, easeOut((k - 0.02) / 0.4, 2)), head = lerp3(START2, TOP2, grow);
+    const grow = easeOut(k / 0.3, 2.4), foot = lerp3(START4, FOOT, easeOut((k - 0.02) / 0.4, 2)), head = lerp3(START4, TOP3, grow);
     const pull = smooth5(0.16, 0.34, k) * 0.03 + 0.53 * clamp9((k - 0.22) / 0.78) ** 2.3, n = Math.max(1, Math.ceil(dt / 0.01)), h = dt / n;
     if (this.closing >= 0) {
       const c = clamp9((this.closing += dt) / this.closeIn);
@@ -62238,7 +64212,7 @@ var Portal = class {
       this.flare *= Math.exp(-dt * 1.5);
     }
     const W3 = this.width, shut = this.closing >= 0 ? 1 - W3 / Math.max(this.from, 0.01) : 0;
-    tear.set(lerp3(foot, START2, shut * 0.8), lerp3(head, START2, shut * 0.8), W3, t % 3600);
+    tear.set(lerp3(foot, START4, shut * 0.8), lerp3(head, START4, shut * 0.8), W3, t % 3600);
     this.openness = clamp9(W3);
     u.uFlare.value = this.flare;
     u.uPull.value = this.closing >= 0 ? 0 : 0.055 * smooth5(0, 0.3, k) * (1 - smooth5(0.72, 1, k)) + (k < 1 ? 0 : -0.05 * Math.exp(-(T - this.span) * 3.2) * Math.sin((T - this.span) * 17) * (this.calm ? 0.3 : 1));
@@ -62261,7 +64235,7 @@ var Portal = class {
     const inv = this.inv.copy(this.group.matrixWorld).invert(), a = this.a.copy(prev).applyMatrix4(inv), b = this.b.copy(next).applyMatrix4(inv);
     if (a.z === b.z || a.z * b.z > 0 || Math.abs(a.z - b.z) > 3) return false;
     const x = a.x + (b.x - a.x) * a.z / (a.z - b.z);
-    return Math.abs(x) < HALF5 * this.openness;
+    return Math.abs(x) < HALF6 * this.openness;
   }
   dispose() {
     for (const m of this.mats) m.dispose();
@@ -62401,7 +64375,7 @@ function surfaces() {
   g.boundingSphere = new Sphere(new Vector3(0, 1.3, 0.2), 0.8);
   return g;
 }
-function printed(w, h, k, draw) {
+function printed2(w, h, k, draw) {
   const c = document.createElement("canvas");
   c.width = Math.round(w * k);
   c.height = Math.round(h * k);
@@ -62439,8 +64413,8 @@ var Exchange = class {
     const t = this.digits = new DataTexture(this.cells, COLS, ROWS2);
     t.minFilter = t.magFilter = NearestFilter;
     t.needsUpdate = true;
-    this.print = printed(380, 520, 1.8, (g) => boardPrint(g, [(CELL_X[1] + CELL_X[2]) / 2, (CELL_X[5] + CELL_X[6]) / 2].map((x) => (x - PLACE2.board[0] + PLACE2.board[2] / 2) * 1e3)));
-    this.paper = printed(86, 110, 3, slipPrint);
+    this.print = printed2(380, 520, 1.8, (g) => boardPrint(g, [(CELL_X[1] + CELL_X[2]) / 2, (CELL_X[5] + CELL_X[6]) / 2].map((x) => (x - PLACE2.board[0] + PLACE2.board[2] / 2) * 1e3)));
+    this.paper = printed2(86, 110, 3, slipPrint);
     this.u = { tCells: shared.tCells, tCellsOf: v4(t), tPrint: v4(this.print), tSlip: v4(this.paper), tGrain: v4(this.grain), uLamp: v4(new Vector3()), uSelf: v4(this.light.pos), uLed: v4(1), uDeep: v4(0), uSlip: v4(0), uLozenge: v4(this.lozenge), uPt: shared.uPt, uPtCol: shared.uPtCol, uAmb: v4(Array.from({ length: 6 }, () => new Vector3())), ...this.room.u };
     this.mat = new ShaderMaterial({ name: "exchange", glslVersion: GLSL3, side: DoubleSide, vertexShader: VERT7, fragmentShader: FRAG8 });
     this.mat.uniforms = this.u;
@@ -62761,6 +64735,693 @@ var Exchange = class {
   }
 };
 
+// src/game/car_view.js
+init_three_module();
+init_surface();
+init_pipeline();
+init_passes_glsl();
+init_dynamic();
+var DEG2 = Math.PI / 180;
+var clamp17 = (x, a = 0, b = 1) => Math.min(Math.max(x, a), b);
+var damp6 = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+var HINGE = [-0.742, 0.72];
+var AXLE2 = 1.12;
+var TRACK = 0.66;
+var RADIUS2 = 0.27;
+var WHEEL_AT = [-0.34, 0.8, 0.28];
+var WHEEL_TILT = 28;
+var DIAL_TILT = 20;
+var RATIO = 13.5;
+var DOOR = 72 * DEG2;
+var DIALS = { speed: [-0.395, 0.82, 0.56, 1], rev: [-0.285, 0.82, 0.56, 1], fuel: [-0.4645, 0.8, 0.5527, 0.4], temp: [-0.2155, 0.8, 0.5527, 0.4] };
+var ART_W = 1024;
+var ART_H = 2048;
+var ART2 = { speed: [0, 0, 256, 256], rev: [256, 0, 256, 256], fuel: [512, 0, 128, 128], temp: [640, 0, 128, 128], clock: [768, 0, 128, 128], boss: [896, 0, 128, 128], tell: [512, 128, 384, 48], radio: [512, 176, 512, 144], heater: [512, 320, 384, 64], front: [0, 256, 512, 112], rear: [0, 368, 512, 112], name: [512, 384, 256, 64], name_rear: [768, 384, 256, 64], tag: [0, 480, 128, 240], rosette: [128, 480, 256, 256], disc: [384, 480, 128, 128], board: [0, 1024, 604, 1024] };
+var BOARD2 = { x: 2.52, z: 1.15, yaw: 0.55 };
+var SWEEP = 130 * DEG2;
+var NEAR3 = 15;
+var COCKPIT = 5;
+function drawArt(s) {
+  const c = document.createElement("canvas");
+  c.width = ART_W * s;
+  c.height = ART_H * s;
+  const g = c.getContext("2d");
+  g.scale(s, s);
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  const on = (name, f) => {
+    const [x, y, w, h] = ART2[name];
+    g.save();
+    g.beginPath();
+    g.rect(x, y, w, h);
+    g.clip();
+    g.translate(x, y);
+    f(w, h);
+    g.restore();
+  }, fill5 = (css3, x, y, w, h) => {
+    g.fillStyle = css3;
+    g.fillRect(x, y, w, h);
+  }, text3 = (t2, x, y, px2, css3, font = SANS, weight2 = 700, gap2 = 0) => {
+    g.font = `${weight2} ${px2}px ${font}`;
+    g.fillStyle = css3;
+    g.letterSpacing = gap2 + "px";
+    g.fillText(t2, x + gap2 / 2, y);
+    g.letterSpacing = "0px";
+  };
+  const line4 = (x0, y0, x1, y1, w, css3) => {
+    g.strokeStyle = css3;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.lineTo(x1, y1);
+    g.stroke();
+  }, disc5 = (x, y, r, css3) => {
+    g.fillStyle = css3;
+    g.beginPath();
+    g.arc(x, y, r, 0, 7);
+    g.fill();
+  }, diamond = (x, y, r, css3) => {
+    g.fillStyle = css3;
+    g.beginPath();
+    g.moveTo(x, y - r);
+    g.lineTo(x + r * 0.78, y);
+    g.lineTo(x, y + r);
+    g.lineTo(x - r * 0.78, y);
+    g.fill();
+  }, round2 = (x, y, w, h, r, css3) => {
+    g.fillStyle = css3;
+    g.beginPath();
+    g.roundRect(x, y, w, h, r);
+    g.fill();
+  };
+  const INK6 = "#ecebe2", FACE = "#0a0a0b", AMBER2 = "#f0761c";
+  fill5("#101011", 0, 0, ART_W, ART_H);
+  const dial = (w, n, big, label2, sub, from = n + 1) => {
+    const m = w / 2, R = m * 0.93;
+    fill5(FACE, 0, 0, w, w);
+    disc5(m, m, m, FACE);
+    for (let i = 0; i <= n; i++) {
+      const a = -SWEEP + 2 * SWEEP * i / n - Math.PI / 2, major = i % big === 0, r0 = R * (major ? 0.84 : 0.91), css3 = i >= from ? "#e2331c" : INK6;
+      line4(m + Math.cos(a) * r0, m + Math.sin(a) * r0, m + Math.cos(a) * R, m + Math.sin(a) * R, major ? 4.2 : 2, css3);
+      if (major) text3(label2(i), m + Math.cos(a) * R * 0.68, m + Math.sin(a) * R * 0.68, w * 0.084, INK6, SANS, 500);
+    }
+    if (from <= n) {
+      g.strokeStyle = "#e2331c";
+      g.lineWidth = 5;
+      g.beginPath();
+      g.arc(m, m, R * 0.955, -SWEEP + 2 * SWEEP * from / n - Math.PI / 2, SWEEP - Math.PI / 2);
+      g.stroke();
+    }
+    text3(sub, m, m * 1.42, w * 0.062, INK6, SANS, 500);
+  };
+  on("speed", (w) => {
+    dial(w, 18, 2, (i) => i * 10, "km/h");
+    round2(w / 2 - 33, w * 0.575, 66, 19, 2, "#1c1c1d");
+    text3("003143", w / 2, w * 0.613, 15, INK6, MONO, 400, 1);
+  });
+  on("rev", (w) => {
+    dial(w, 28, 4, (i) => i / 4, "rpm × 1000", 24);
+    text3("TARN", w / 2, w * 0.6, 12, "#8f8e88", SANS, 700, 3);
+  });
+  for (const [n, a, b, t2] of [["fuel", "E", "F", "FUEL"], ["temp", "C", "H", "TEMP"]]) on(n, (w) => {
+    fill5(FACE, 0, 0, w, w);
+    const m = w / 2;
+    for (let i = 0; i <= 4; i++) {
+      const q = (-50 + 25 * i) * DEG2 - Math.PI / 2, hot = n === "fuel" ? i === 0 : i === 4;
+      line4(m + Math.cos(q) * m * 0.72, m + 8 + Math.sin(q) * m * 0.72, m + Math.cos(q) * m * 0.92, m + 8 + Math.sin(q) * m * 0.92, 5, hot ? "#e2331c" : INK6);
+    }
+    text3(a, m * 0.42, m * 1.22, 17, INK6);
+    text3(b, m * 1.58, m * 1.22, 17, INK6);
+    text3(t2, m, m * 1.62, 14, INK6, SANS, 500, 1);
+  });
+  on("clock", (w) => {
+    const m = w / 2;
+    fill5(FACE, 0, 0, w, w);
+    for (let i = 0; i < 12; i++) {
+      const a = i * 30 * DEG2;
+      line4(m + Math.sin(a) * m * 0.76, m - Math.cos(a) * m * 0.76, m + Math.sin(a) * m * 0.93, m - Math.cos(a) * m * 0.93, i % 3 ? 3 : 6, INK6);
+    }
+    for (const [a, l, k] of [[97, 0.48, 6], [84, 0.74, 4]]) line4(m, m, m + Math.sin(a * DEG2) * m * l, m - Math.cos(a * DEG2) * m * l, k, INK6);
+    disc5(m, m, 5, INK6);
+    text3("QUARTZ", m, m * 1.5, 9, "#9b9a94", SANS, 500, 1);
+  });
+  on("boss", (w) => {
+    const m = w / 2;
+    disc5(m, m, m, "#0d0d0e");
+    g.strokeStyle = "#b9b8b0";
+    g.lineWidth = 3;
+    g.beginPath();
+    g.arc(m, m, m * 0.86, 0, 7);
+    g.stroke();
+    hill(m, m * 1.04, m * 0.62, "#c9c8c0");
+  });
+  on("tell", (w, h) => {
+    fill5("#060607", 0, 0, w, h);
+    ["#3c7a34", "#8a2d16", "#8a2d16", "#8c6a14", "#22508c", "#3c7a34"].forEach((css3, i) => {
+      const x = w * (i + 0.5) / 6;
+      round2(x - 24, 9, 48, h - 18, 5, "#121213");
+      g.globalAlpha = 0.55;
+      if (i % 5 === 0) {
+        g.fillStyle = css3;
+        const d = i ? 1 : -1;
+        g.beginPath();
+        g.moveTo(x + 13 * d, h / 2);
+        g.lineTo(x - 2 * d, h / 2 - 10);
+        g.lineTo(x - 2 * d, h / 2 + 10);
+        g.fill();
+        g.fillRect(x - 11, h / 2 - 4, 15, 8);
+      } else {
+        g.strokeStyle = css3;
+        g.lineWidth = 3;
+        if (i === 1) g.strokeRect(x - 11, h / 2 - 7, 22, 14);
+        else if (i === 2) {
+          g.beginPath();
+          g.arc(x, h / 2, 9, 0, 7);
+          g.stroke();
+        } else if (i === 3) line4(x - 10, h / 2 + 7, x + 10, h / 2 - 7, 3, css3);
+        else {
+          g.beginPath();
+          g.arc(x - 2, h / 2, 9, -1.57, 1.57);
+          g.stroke();
+          line4(x - 12, h / 2 - 5, x - 5, h / 2 - 5, 2.5, css3);
+          line4(x - 12, h / 2 + 5, x - 5, h / 2 + 5, 2.5, css3);
+        }
+      }
+      g.globalAlpha = 1;
+    });
+  });
+  on("radio", (w, h) => {
+    fill5("#141415", 0, 0, w, h);
+    round2(76, 12, w - 152, 54, 3, "#2a1606");
+    const G3 = g.createLinearGradient(0, 12, 0, 66);
+    G3.addColorStop(0, "#d98a35");
+    G3.addColorStop(0.5, "#f2b25a");
+    G3.addColorStop(1, "#b86a22");
+    round2(79, 15, w - 158, 48, 2, G3);
+    for (let i = 0; i < 6; i++) {
+      text3([88, 92, 96, 100, 104, 108][i], 104 + i * 61, 27, 13, "#1e1208", SANS, 700);
+      text3([5, 6, 8, 10, 13, 16][i], 104 + i * 61, 52, 12, "#1e1208", SANS, 500);
+    }
+    for (let i = 0; i <= 30; i++) line4(104 + i * 10.16, i % 5 ? 36 : 33, 104 + i * 10.16, 42, 1.5, "#1e1208");
+    fill5("#c8200e", 196, 16, 4, 46);
+    round2(76, 76, w - 152, 32, 3, "#050506");
+    fill5("#1f1f21", 84, 82, w - 168, 18);
+    text3("◀◀   ▶▶   ⏏", w - 132, 91, 11, "#8f8e88");
+    text3("AURALUX 314", 156, 91, 11, "#a9a8a0", SANS, 700, 2);
+    for (let i = 0; i < 5; i++) {
+      round2(84 + i * 70, 115, 62, 20, 3, "#26262a");
+      text3(["LW", "MW", "FM", "FM", "AFC"][i], 115 + i * 70, 125.5, 11, "#b9b8b0", SANS, 500);
+    }
+    for (const x of [38, w - 38]) {
+      disc5(x, 82, 33, "#0c0c0d");
+    }
+  });
+  on("heater", (w, h) => {
+    fill5("#121213", 0, 0, w, h);
+    for (const [y, a, b] of [[22, "#2b62b4", "#c4331d"], [46, "#77766f", "#dddcd2"]]) {
+      const G3 = g.createLinearGradient(60, 0, w - 60, 0);
+      G3.addColorStop(0, a);
+      G3.addColorStop(1, b);
+      g.strokeStyle = G3;
+      g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(66, y);
+      g.lineTo(w - 66, y);
+      g.stroke();
+      fill5("#020202", 66, y + 4, w - 132, 4);
+    }
+    disc5(36, 22, 7, "#2b62b4");
+    disc5(w - 36, 22, 7, "#c4331d");
+    text3("0", 36, 47, 16, INK6);
+    text3("3", w - 36, 47, 16, INK6);
+  });
+  for (const [n, bg] of [["front", "#dedcd0"], ["rear", "#d9a514"]]) on(n, (w, h) => {
+    round2(0, 0, w, h, 10, bg);
+    g.strokeStyle = "#1a1a19";
+    g.lineWidth = 3;
+    g.strokeRect(5, 5, w - 10, h - 10);
+    g.save();
+    g.translate(w / 2, h / 2 + 4);
+    g.scale(0.92, 1);
+    text3("314 TI", 0, 0, 96, "#121211", SANS, 700, 9);
+    g.restore();
+    disc5(30, h / 2, 4, "#3a3a37");
+    disc5(w - 30, h / 2, 4, "#3a3a37");
+  });
+  on("name", (w, h) => {
+    fill5("#121213", 0, 0, w, h);
+    text3("TARN", w / 2, h / 2 + 2, 50, "#d2d1c8", SANS, 700, 14);
+  });
+  on("name_rear", (w, h) => {
+    fill5("#121213", 0, 0, w, h);
+    text3("TARN 1100 L", w / 2, h / 2 + 2, 36, "#d2d1c8", SANS, 700, 2);
+  });
+  on("tag", (w, h) => {
+    fill5("#c79a5c", 0, 0, w, h);
+    disc5(w / 2, 20, 9, "#1c1712");
+    g.strokeStyle = "#8b2014";
+    g.lineWidth = 4;
+    g.strokeRect(8, 40, w - 16, h - 50);
+    text3("FIRST", w / 2, 68, 25, "#8b2014");
+    text3("PRIZE", w / 2, 96, 25, "#8b2014");
+    line4(18, 118, w - 18, 118, 2, "#8b2014");
+    text3("No.", w / 2, 138, 15, "#2a2018", SANS, 500);
+    text3("314", w / 2, 168, 40, "#17243f", MONO, 700);
+    text3("Do not remove", w / 2, 203, 12.5, "#2a2018", SANS, 500);
+    text3("before the draw", w / 2, 218, 12.5, "#2a2018", SANS, 500);
+  });
+  on("rosette", (w) => {
+    const m = w / 2;
+    fill5("#7d1a10", 0, 0, w, w);
+    disc5(m, m, m * 0.99, "#e9e4d2");
+    g.fillStyle = "#b3261a";
+    g.beginPath();
+    for (let i = 0; i < 48; i++) {
+      const a = i * Math.PI / 24, r = m * (i % 2 ? 0.97 : 0.86);
+      g.lineTo(m + Math.cos(a) * r, m + Math.sin(a) * r);
+    }
+    g.fill();
+    disc5(m, m, m * 0.72, "#efe9d6");
+    text3("WIN", m, m * 0.74, 60, "#b3261a", SANS, 700, 2);
+    text3("THIS CAR", m, m * 1.13, 29, "#16233c");
+    text3("one ticket", m - 12, m * 1.42, 18, "#16233c", SANS, 500);
+    diamond(m + 50, m * 1.42, 11, "#b3261a");
+  });
+  on("disc", (w) => {
+    const m = w / 2;
+    fill5("#e6e2d2", 0, 0, w, w);
+    disc5(m, m, m * 0.96, "#9fc0a4");
+    disc5(m, m, m * 0.7, "#efecdf");
+    text3("3:14", m, m * 0.92, 30, "#1b1b19", MONO, 700);
+    text3("EXPIRES", m, m * 0.6, 9, "#1b1b19", SANS, 700, 1);
+    text3("TONIGHT", m, m * 1.27, 10, "#1b1b19", SANS, 700, 1);
+  });
+  on("board", (w, h) => {
+    fill5("#ece6d4", 0, 0, w, h);
+    fill5("#a82418", 0, 0, w, 398);
+    text3("WIN", w / 2, 112, 168, "#f4eedc", SANS, 700, 2);
+    text3("THIS CAR", w / 2, 236, 104, "#f4eedc", SANS, 700, -1);
+    text3("THE TARN 1100 L  ·  THREE DOORS, ONE KEY", w / 2, 330, 21, "#f0c9a8", SANS, 700, 1.5);
+    g.save();
+    g.translate(w / 2, 590);
+    g.scale(1.42, 1.42);
+    car();
+    g.restore();
+    fill5("#16233c", 0, 730, w, 132);
+    text3("ONE TICKET", 196, 796, 46, "#f4eedc", SANS, 700, 1);
+    diamond(412, 796, 40, "#e8b23a");
+    text3("1", 500, 798, 92, "#f4eedc");
+    text3("Draw tonight, 3:14", w / 2, 908, 44, "#a82418");
+    text3("You may already have won.", w / 2, 956, 27, "#16233c", SANS, 500);
+    text3("The winner does not need to be present. Please do not ask the staff about last time.", w / 2, 1e3, 13, "#5d574a", SANS, 500);
+  });
+  function hill(x, y, r, css3) {
+    g.fillStyle = css3;
+    g.beginPath();
+    g.moveTo(x - r, y + r * 0.3);
+    g.lineTo(x - r * 0.34, y - r * 0.62);
+    g.lineTo(x + r * 0.02, y - r * 0.06);
+    g.lineTo(x + r * 0.36, y - r * 0.44);
+    g.lineTo(x + r, y + r * 0.3);
+    g.fill();
+    g.fillRect(x - r * 0.8, y + r * 0.44, r * 1.6, r * 0.13);
+    g.fillRect(x - r * 0.5, y + r * 0.68, r, r * 0.13);
+  }
+  function car() {
+    g.fillStyle = "#a82418";
+    g.beginPath();
+    g.moveTo(-176, 34);
+    g.lineTo(-176, -8);
+    g.quadraticCurveTo(-174, -20, -160, -22);
+    g.lineTo(-76, -36);
+    g.lineTo(-30, -78);
+    g.quadraticCurveTo(50, -88, 130, -78);
+    g.lineTo(164, -34);
+    g.lineTo(170, 34);
+    g.closePath();
+    g.fill();
+    g.fillStyle = "#ece6d4";
+    g.beginPath();
+    g.moveTo(-60, -37);
+    g.lineTo(-22, -71);
+    g.lineTo(28, -75);
+    g.lineTo(28, -37);
+    g.fill();
+    g.beginPath();
+    g.moveTo(38, -37);
+    g.lineTo(38, -75);
+    g.lineTo(118, -71);
+    g.lineTo(138, -37);
+    g.fill();
+    line4(-176, 8, 170, 8, 5, "#1c1b1a");
+    line4(32, -72, 32, 32, 2, "#7d1a10");
+    line4(-70, -34, -70, 32, 2, "#7d1a10");
+    for (const x of [-112, 112]) {
+      disc5(x, 34, 33, "#ece6d4");
+      disc5(x, 34, 28, "#1c1b1a");
+      disc5(x, 34, 16, "#cfcabb");
+      disc5(x, 34, 5, "#1c1b1a");
+    }
+    fill5("#1c1b1a", -184, 12, 26, 14);
+    fill5("#1c1b1a", 152, 12, 26, 14);
+  }
+  const t = new CanvasTexture(c);
+  t.flipY = false;
+  t.colorSpace = SRGBColorSpace;
+  t.generateMipmaps = true;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.anisotropy = 8;
+  return t;
+}
+var HEAD = (
+  /* glsl */
+  `
+uniform sampler2D tArt; uniform mat4 uCarInv; uniform vec4 uGlow; uniform vec3 uBack; uniform float uShade;     // uGlow: headlamps, tail, reversing lamps, dashboard; uBack: colour of whatever is lit from behind
+float gBox(vec2 p, vec2 b, float s) { vec2 q = smoothstep(b + s, b - s, abs(p)); return q.x * q.y; }
+`
+);
+var MATERIAL = (
+  /* glsl */
+  `
+  vec3 car = (uCarInv * vec4(vPos, 1.)).xyz; float coat = 0.; int lens = 0; vec3 art = vec3(0.);
+  if (vMat == MAT_PAINT) {                                        // forty years of one red: a little chalk where the light falls, lacquer over it
+    float up = clamp(normalize(vNrm).y, 0., 1.); alb = mix(vec3(.235, .0125, .0085), vec3(.262, .024, .016), up * .8) * (.94 + .12 * alb.g / max(m0.g, .001) * 1.); rough = .42; m1.z = 0.; coat = 1.;
+  } else if (vMat == MAT_TWEED) {                                 // warm grey tweed with a brown check and a thin red line in it
+    vec2 q = vUv / .052, f = abs(fract(q) - .5), th = smoothstep(.5, 0., abs(fract(vUv * 420.) - .5)); vec2 k = smoothstep(.27, .25, f), r = smoothstep(.035, .015, abs(fract(q + .5) - .5)); float n = alb.r / max(m0.r, .01);
+    alb = mix(vec3(.27, .225, .17), vec3(.085, .060, .042), (k.x * (.35 + .4 * th.y) + k.y * (.35 + .4 * th.x))); alb = mix(alb, vec3(.30, .035, .020), max(r.x * (.3 + .5 * th.y), r.y * (.3 + .5 * th.x))); alb *= .35 + .8 * n;
+  } else if (vMat == MAT_ART || vMat == MAT_ARTLIT) { vec2 a = vec2(vUv.x, 1. - vUv.y); art = textureGrad(tArt, a, dFdx(vUv) * fl, dFdy(vUv) * fl).rgb; alb = art; rough = vMat == MAT_ART ? .34 : .5; metal = 0.; }
+  else if (vMat == MAT_HEADL) { lens = 1; alb = vec3(.62, .63, .62); metal = .82; rough = .12; m2.z = 0.; } else if (vMat == MAT_TAIL) { lens = 2; alb = vec3(.34, .012, .010); rough = .10; m2.z = 0.; }
+  else if (vMat == MAT_SIGNAL) { lens = 3; alb = vec3(.50, .135, .010); rough = .10; m2.z = 0.; } else if (vMat == MAT_REVERSE) { lens = 4; alb = vec3(.55, .55, .53); rough = .12; metal = .35; m2.z = 0.; }
+  else if (vMat == MAT_GLASSY) { alb = vec3(.36, .375, .385); metal = 1.; rough = .006; }                                    // both kinds of mirror
+  else if (vMat == MAT_LEAF) alb *= .38;
+  else if (vMat == MAT_NEEDLE) { alb = vec3(.85, .22, .03); rough = .5; }
+  vec2 ribs = vec2(0.); if (lens == 1) { float b = vUv.x * 95.; ribs = vec2((fract(b) - .5) * .55, 0.); } else if (lens > 1) { vec2 b = vUv * vec2(210., 160.); ribs = (fract(b) - .5) * .5; alb *= .72 + .55 * smoothstep(.0, .5, .5 - abs(fract(b.x) - .5)); }
+`
+);
+var NORMAL = (
+  /* glsl */
+  `
+#ifndef MIRROR
+  if (lens > 0) { vec3 a = normalize(cross(vec3(0., 1., 0.), Ng)); N = normalize(Ng + a * ribs.x + vec3(0., 1., 0.) * ribs.y); }
+#endif
+`
+);
+var SHADOW = (
+  /* glsl */
+  `
+  if (uShade > 0. && vMat == MAT_STAND) { float w = gBox(car.xz - vec2(0., .05), vec2(.66, 1.62), .30), t = 0.; for (int i = 0; i < 4; i++) { vec2 c = vec2(i < 2 ? .66 : -.66, i % 2 == 0 ? 1.12 : -1.12); t = max(t, gBox(car.xz - c, vec2(.085, .09), .09)); } light *= 1. - uShade * max(.80 * w, .93 * t); }
+  // what the dials throw back at wheel, hands and door
+  if (uGlow.w > .01) { vec3 d = vec3(-.34, .825, .50) - car; float r2 = dot(d, d); light += uBack * uGlow.w * .0085 * max(0., .25 + .75 * dot(normalize((mat3(uCarInv) * N)), d * inversesqrt(r2 + 1e-4))) / (r2 + .030) * step(abs(car.x), .74) * smoothstep(.75, .30, sqrt(r2)); }
+`
+);
+var EMISSION = (
+  /* glsl */
+  `
+  if (vMat == MAT_ARTLIT) { float k = max(art.r, max(art.g, art.b)); emission = art * smoothstep(.08, .6, k) * uBack * uGlow.w; }
+  else if (vMat == MAT_NEEDLE) emission = vec3(1., .22, .03) * uGlow.w * .8;
+  else if (lens == 1) { float r = length(vUv), s = .55 + .45 * smoothstep(.5, .1, abs(fract(vUv.x * 95.) - .5)); emission = vec3(1., .83, .58) * uGlow.x * s * (26. * exp(-r * r * 2600.) + 7. * exp(-r * r * 420.) + .6); }
+  else if (lens == 2) { float r = length(vUv * vec2(1., 1.3)), b = uGlow.y; emission = vec3(1., .030, .012) * (b * (.55 + 3.2 * exp(-r * r * 900.))); }
+  else if (lens == 4) { float r = length(vUv * vec2(.8, 1.4)); emission = vec3(1., .88, .70) * uGlow.z * (.9 + 6. * exp(-r * r * 1300.)); }
+`
+);
+var COAT = (
+  /* glsl */
+  `
+  if (coat > 0.) {                                                // lacquer: a second, much smoother surface with its own normal. It mirrors the tubes, and everything at a flat angle
+    vec3 w = vec3(sin(car.y * 61. + car.z * 23.), sin(car.z * 57. + car.x * 31.), sin(car.x * 53. + car.y * 29.)) + .5 * sin(car.zxy * 173.); vec3 Nc = normalize(Ng + w * .0011); float nc = max(dot(Nc, V), .001), Fc = .045 + .955 * pow(1. - nc, 5.);
+    vec3 Rc = reflect(-V, Nc), rl = toLocal(Rc), iv = 1. / (rl + step(abs(rl), vec3(1e-5)) * 1e-5), tc = max((uBoxMin - lp) * iv, (uBoxMax - lp) * iv); vec3 dc = lp + rl * min(tc.x, min(tc.y, tc.z)) - uEnvPos;
+    float sc = clamp(pow(nc + ao, 1.6) - 1. + ao, 0., 1.); vec3 ec = textureLod(tEnvOwn, dc, .25).rgb * vOwn.rgb + textureLod(tEnvAcc, dc, .25).rgb * vOwn.a;
+    diffuse *= 1. - Fc; spec = spec * (1. - Fc) * .6 + ec * Fc * sc * 1.15 + pointSpecular(vPos, Nc, V, .07, vec3(.045));
+  }
+`
+);
+var AT = {
+  head: "vec4 fetchMat(int row)",
+  material: "  // ---- normal, in a tangent frame",
+  normal: "  // ---- diffuse light",
+  shadow: "  vec3 emission = vec3(0.);",
+  emission: "  vec3 diffuse = alb * light",
+  coat: "  if (m2.z > .5) {"
+};
+var MATS = { PAINT: "paint_red", TWEED: "fabric_tan", ART: "decal", ARTLIT: "decal_emit", HEADL: "glass_clear", TAIL: "glass_rose", SIGNAL: "glass_amber", REVERSE: "glass_blue", GLASSY: "screen_black", LEAF: "leaf", NEEDLE: "em_yellow", STAND: "fabric_black" };
+function surface(lib, defines, own) {
+  const m = createSurfaceMaterial({ DYNAMIC: 1, ...defines }, lib.shared, own, { side: FrontSide });
+  let f = m.fragmentShader;
+  const before = (at3, code) => {
+    if (f.split(at3).length !== 2) throw new Error('car: the surface shader has changed near "' + at3 + '"');
+    f = f.replace(at3, () => code + at3);
+  };
+  before(AT.coat, COAT);
+  before(AT.emission, EMISSION);
+  before(AT.shadow, SHADOW);
+  before(AT.normal, NORMAL);
+  before(AT.material, MATERIAL);
+  before(AT.head, HEAD);
+  m.fragmentShader = f;
+  for (const [k, n] of Object.entries(MATS)) m.defines["MAT_" + k] = lib.matId[n];
+  m.name = "car" + (defines.MIRROR ? ":mirror" : "");
+  return m;
+}
+var GLASS_VERT = (
+  /* glsl */
+  `
+out vec3 vPos; out vec3 vNrm; out vec2 vUv; flat out vec4 vOwn; uniform vec3 uCellPos;
+${CELL_GLSL}
+void main() { vec4 w = modelMatrix * vec4(position, 1.); vPos = w.xyz; vNrm = mat3(modelMatrix) * normal; vUv = uv; vOwn = cellTexel(cellOf(uCellPos.xz), 0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`
+);
+var GLASS_FRAG = (
+  /* glsl */
+  `
+precision highp float; precision highp int;
+in vec3 vPos; in vec3 vNrm; in vec2 vUv; flat in vec4 vOwn; layout(location = 0) out vec4 outColor;
+uniform sampler2D tSceneDepth; uniform sampler2D tWear; uniform samplerCube tEnvOwn; uniform samplerCube tEnvAcc; uniform vec3 uBoxMin; uniform vec3 uBoxMax; uniform vec3 uEnvPos; uniform vec3 uCellPos; uniform vec2 uAxis; uniform vec3 uAmb[6]; uniform vec4 uGlow; uniform vec3 uBack;
+${NOISE_GLSL}
+vec3 toLocal(vec3 v) { return vec3(dot(v.xz, uAxis), v.y, dot(v.xz, vec2(-uAxis.y, uAxis.x))); }
+vec3 envAt(vec3 R, float lod) { vec3 lr = toLocal(R), lp = toLocal(vPos - uCellPos), inv = 1. / (lr + step(abs(lr), vec3(1e-5)) * 1e-5), tb = max((uBoxMin - lp) * inv, (uBoxMax - lp) * inv), d = lp + lr * min(tb.x, min(tb.y, tb.z)) - uEnvPos; return textureLod(tEnvOwn, d, lod).rgb * vOwn.rgb + textureLod(tEnvAcc, d, lod).rgb * vOwn.a; }
+/** What a wiper has reached: everything between two radii around its spindle, for a bit more than a right angle. */
+float wiped(vec2 p, vec2 c) { vec2 d = p - c; d.y *= 1.45; float r = length(d), a = atan(d.y, -d.x); return smoothstep(.055, .070, r) * smoothstep(.475, .466, r) * smoothstep(-.02, .03, a) * smoothstep(1.95, 1.90, a); }
+void main() {
+  if (texelFetch(tSceneDepth, ivec2(gl_FragCoord.xy), 0).r < gl_FragCoord.z) discard;
+  vec3 V = cameraPosition - vPos; float dist = length(V); V /= dist; vec3 Ng = normalize(vNrm); bool inner = dot(Ng, V) < 0.; vec3 N = inner ? -Ng : Ng; float nv = max(dot(N, V), .001), F = .075 + .925 * pow(1. - nv, 5.);
+  bool front = vUv.x < 5., rear = vUv.x > 15.; vec3 w1 = texture(tWear, vUv * 1.7).rgb, w2 = texture(tWear, vUv * .53 + .31).rgb; float dust = .30 + .9 * w2.g + .5 * w1.r, arc = 0.;
+  if (front) { float a = wiped(vUv, vec2(-.085, .925)), b = wiped(vUv, vec2(.480, .925)); arc = max(a, b); float e = max(a * (1. - a), b * (1. - b)) * 4.; dust = dust * mix(1., .10, arc) + .9 * e + arc * .25 * smoothstep(.10, .25, w1.b); }
+  float smudge = smoothstep(.06, .26, w1.b) * (front ? .25 : .5); vec3 amb = (uAmb[0] + uAmb[1] + uAmb[4] + uAmb[5]) * .2 + uAmb[2] * .2;
+  vec3 refl = envAt(reflect(-V, N), inner ? 2.2 : .5 + 2. * smudge) * F; float T = 1. - F;
+  if (inner) { refl *= .16; T = 1. - .55 * F; dust *= .55; } else T *= mix(.66, .46, rear ? 1. : .35);
+  // light that hangs in the dust: the hall's, and a breath of what comes back from the dials
+  vec3 veil = amb * (dust * .0420 + smudge * .0240) * (1. + 1.5 * pow(1. - nv, 2.)); if (inner && front) veil += uBack * uGlow.w * .0016 * smoothstep(1.16, .95, vUv.y) * smoothstep(.34, .05, abs(vUv.x + .34));
+  T *= 1. - .05 * dust - .04 * smudge; float wire = 0.; if (rear) { float l = vUv.y * 33., s = fwidth(l); wire = smoothstep(.055 + s, .055, abs(fract(l) - .5)) * step(abs(vUv.x - 20.), .52) * min(1., .12 / max(s, .02)); } T *= 1. - .55 * wire;
+  vec3 o = refl + veil + vec3(.010, .005, .002) * wire * (amb.r + .1); if (any(isnan(o)) || any(isinf(o))) o = vec3(0.); outColor = vec4(clamp(o, vec3(0.), vec3(60.)), clamp(T, 0., 1.));
+}`
+);
+var _v6 = new Vector3();
+var _a4 = new Float32Array(18);
+var _b4 = new Float32Array(18);
+var Place = class {
+  constructor(lib, glow2, back, shade2) {
+    const v4 = (x) => ({ value: x });
+    this.env = lib.anyEnv();
+    this.fresh = true;
+    this.tick = 0;
+    this.u = { uUvScale: v4(1), uUvOff: v4(new Vector2()), uAmb: v4(Array.from({ length: 6 }, () => new Vector3(0.2, 0.2, 0.2))), uCellPos: v4(new Vector3()), uAxis: v4(new Vector2(1, 0)), uEmitScale: v4(1), uTintMul: v4(new Vector3(1, 1, 1)), ...this.env, uGlow: v4(glow2), uBack: v4(back), uShade: v4(shade2) };
+    this.mats = [];
+  }
+  relight(world, obj, force) {
+    if (!force && (this.tick ^= 1)) return;
+    const e = obj.matrixWorld.elements, c = world.cellAt(e[12], e[14]);
+    if (!c) return;
+    world.ambientAt(e[12] + e[8] * 0.95, 0.95, e[14] + e[10] * 0.95, _a4);
+    world.ambientAt(e[12] - e[8] * 0.95, 0.95, e[14] - e[10] * 0.95, _b4);
+    const k = force || this.fresh ? 1 : 0.3, A = this.u.uAmb.value;
+    this.fresh = false;
+    for (let i = 0; i < 6; i++) A[i].lerp(_v6.set(_a4[i * 3] + _b4[i * 3], _a4[i * 3 + 1] + _b4[i * 3 + 1], _a4[i * 3 + 2] + _b4[i * 3 + 2]).multiplyScalar(0.5), k);
+    this.u.uCellPos.value.set(c.cx * 24, 0, c.cz * 24);
+    this.u.uAxis.value.set(c.cos, -c.sin);
+    const n = c.def.envU;
+    if (n !== this.env) {
+      this.env = n;
+      for (const m of this.mats) {
+        for (const q of ["tEnvOwn", "tEnvAcc", "uBoxMin", "uBoxMax", "uEnvPos", "uEnvMips"]) m.uniforms[q] = n[q];
+        m.uniformsNeedUpdate = true;
+      }
+    }
+  }
+};
+var CarView = class _CarView {
+  static async load({ getAsset, lib, shared, renderer, small: small3 = false }) {
+    const asset = getAsset || lib.getAsset;
+    await lib.loadProps("car");
+    if (typeof document !== "undefined" && !document.fonts.check(`700 20px Inter`, "A")) await loadFonts(asset);
+    return new _CarView({ lib, shared: shared || lib.shared, renderer, small: small3 });
+  }
+  constructor({ lib, small: small3 }) {
+    const v4 = (x) => ({ value: x }), G3 = () => new Group();
+    this.lib = lib;
+    this.geos = [];
+    this.small = small3;
+    this.time = null;
+    this.art = drawArt(small3 ? 0.5 : 1);
+    this.eye = new Vector3(-0.34, 1.1, -0.12);
+    this.seats = [{ x: -0.34, y: 0.47, z: -0.18, yaw: 0 }, { x: 0.34, y: 0.47, z: -0.18, yaw: 0 }, { x: 0.3, y: 0.45, z: -1, yaw: 0 }, { x: -0.3, y: 0.45, z: -1, yaw: 0 }];
+    this.lamps = [new Vector3(0.53, 0.655, 1.775), new Vector3(-0.53, 0.655, 1.775)];
+    const object = this.object = G3(), stand = this.stand = G3(), body2 = this.body = G3();
+    object.name = "car";
+    stand.name = "raffle";
+    this.glow = new Vector4();
+    this.lit = { head: 0, tail: 0, back: 0, dash: 0 };
+    const here = this.here = new Place(lib, this.glow, new Vector3(1.5, 0.84, 0.4), 0), there = this.there = new Place(lib, new Vector4(0, 0, 0, 0.1), new Vector3(1, 0.97, 0.9), 1), inv = v4(new Matrix4()), art = v4(this.art), own = (p) => ({ ...p.u, uCarInv: inv, tArt: art });
+    this.inv = inv.value;
+    const mk = (p, d) => {
+      const m = surface(lib, d, own(p));
+      p.mats.push(m);
+      return m;
+    }, W3 = mk(here, {}), M4 = mk(here, { MIRROR: 1 }), SW = mk(there, {}), SM = mk(there, { MIRROR: 1 });
+    this.mats = [W3, M4, SW, SM];
+    const geo = (name, lod2 = 0, ao = 1) => {
+      const g = lib.propGeometry(name, lod2);
+      if (ao < 1) {
+        const a = g.attributes.ao.array;
+        for (let i = 0; i < a.length; i += 4) a[i] *= ao;
+      }
+      this.geos.push(g);
+      return g;
+    };
+    const mesh = (g, mat, layer, parent, order = 0) => {
+      const m = new Mesh(g, mat);
+      m.layers.set(layer);
+      m.renderOrder = order;
+      m.matrixAutoUpdate = false;
+      parent.add(m);
+      return m;
+    }, shell = geo("car_body"), far2 = geo("car_far"), wheelN = geo("car_wheel", small3 ? 1 : 0, 0.8), wheelF = geo("car_wheel", 1, 0.8);
+    const lod = this.lod = new LOD(), near3 = this.near = G3(), away = G3(), cab = this.cab = new LOD(), cockpit = G3();
+    lod.layers.set(LAYER.WORLD);
+    cab.layers.set(LAYER.WORLD);
+    lod.addLevel(near3, 0);
+    lod.addLevel(away, small3 ? 9 : NEAR3, 0.05);
+    cab.addLevel(cockpit, 0);
+    cab.addLevel(G3(), COCKPIT, 0.05);
+    body2.add(lod);
+    near3.add(cab);
+    object.add(body2);
+    mesh(shell, W3, LAYER.WORLD, near3);
+    mesh(far2, W3, LAYER.WORLD, away);
+    this.reflection = mesh(far2, M4, LAYER.MIRROR, body2);
+    this.shadow = mesh(far2, contactMaterial, LAYER.CONTACT, body2);
+    const hinge = this.hinge = G3();
+    hinge.position.set(HINGE[0], 0, HINGE[1]);
+    near3.add(hinge);
+    mesh(geo("car_door"), W3, LAYER.WORLD, hinge);
+    const col = G3(), steer = this.steering = G3();
+    col.position.set(...WHEEL_AT);
+    col.rotation.x = WHEEL_TILT * DEG2;
+    col.add(steer);
+    cockpit.add(col);
+    mesh(geo("car_steer", 0, 0.55), W3, LAYER.WORLD, steer);
+    const ng = geo("car_needle", 0, 0.7);
+    this.needles = Object.fromEntries(Object.entries(DIALS).map(([k, [x, y, z, q]]) => {
+      const a = G3(), n = G3();
+      a.position.set(x, y, z);
+      a.rotation.x = DIAL_TILT * DEG2;
+      a.scale.setScalar(q);
+      a.add(n);
+      cockpit.add(a);
+      mesh(ng, W3, LAYER.WORLD, n);
+      return [k, n];
+    }));
+    this.wheels = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sx, sz]) => {
+      const pivot = G3(), roll = G3();
+      pivot.position.set(sx * TRACK, RADIUS2, sz * AXLE2);
+      pivot.add(roll);
+      object.add(pivot);
+      const l = new LOD(), a = G3(), b2 = G3();
+      l.layers.set(LAYER.WORLD);
+      l.addLevel(a, 0);
+      l.addLevel(b2, small3 ? 3 : 7, 0.05);
+      roll.add(l);
+      const all = [mesh(wheelN, W3, LAYER.WORLD, a), mesh(wheelF, W3, LAYER.WORLD, b2), mesh(wheelF, M4, LAYER.MIRROR, roll), mesh(wheelF, contactMaterial, LAYER.CONTACT, roll)];
+      if (sx < 0) for (const m of all) {
+        m.rotation.y = Math.PI;
+        m.updateMatrix();
+      }
+      return { pivot, roll, front: sz > 0, mirror: all[2], lod: l };
+    });
+    const gm = this.glassMat = new ShaderMaterial({ glslVersion: GLSL3, vertexShader: GLASS_VERT, fragmentShader: GLASS_FRAG, side: DoubleSide, transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: SrcAlphaFactor, blendEquation: AddEquation, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor }), s = lib.shared;
+    gm.uniforms = { tSceneDepth: s.tSceneDepth, tWear: s.tWear, tCells: s.tCells, ...here.env, uAmb: here.u.uAmb, uCellPos: here.u.uCellPos, uAxis: here.u.uAxis, uGlow: here.u.uGlow, uBack: here.u.uBack };
+    gm.name = "car glass";
+    here.mats.push(gm);
+    this.mats.push(gm);
+    mesh(geo("car_glass"), gm, LAYER.GLASS, body2, 3);
+    const gh = this.hingeG = G3();
+    gh.position.copy(hinge.position);
+    body2.add(gh);
+    mesh(geo("car_door_glass"), gm, LAYER.GLASS, gh, 3);
+    const sg = geo("raffle_stand", small3 ? 1 : 0), bg = geo("raffle_board"), b = this.board = G3();
+    b.position.set(BOARD2.x, 0, BOARD2.z);
+    b.rotation.y = BOARD2.yaw;
+    stand.add(b);
+    for (const [g, p] of [[sg, stand], [bg, b]]) {
+      mesh(g, SW, LAYER.WORLD, p);
+      mesh(g, SM, LAYER.MIRROR, p);
+      mesh(g, contactMaterial, LAYER.CONTACT, p);
+    }
+    this.lods = [lod, cab, ...this.wheels.map((w) => w.lod)];
+    this.set({});
+  }
+  /** Every frame. What is left out is at rest. */
+  set({ steer = 0, wheel = 0, pitch = 0, roll = 0, heave = 0, door = 0, speed = 0, rpm = 0, lights = 0, brake = 0, reverse: reverse2 = 0, horn: horn2 = 0, inside = 0, time: time2 = 0 } = {}) {
+    const dt = this.time === null ? 9 : clamp17(time2 - this.time, 0, 0.1), L = this.lit;
+    this.time = time2;
+    this.body.position.y = heave;
+    this.body.rotation.set(pitch, 0, roll);
+    this.hinge.rotation.y = this.hingeG.rotation.y = clamp17(door) * DOOR;
+    this.steering.rotation.z = -steer * RATIO;
+    this.steering.position.z = horn2 ? 12e-4 : 0;
+    for (const w of this.wheels) {
+      w.roll.rotation.x = wheel % (Math.PI * 2);
+      if (w.front) w.pivot.rotation.y = steer;
+    }
+    const go = (k, a, r) => {
+      const n = this.needles[k].rotation;
+      n.z = damp6(n.z, a, r, dt);
+    }, alive = rpm > 60 ? 1 : 0, tremble = alive * Math.sin(time2 * 41) * 4e-3;
+    go("speed", -SWEEP + 2 * SWEEP * clamp17(Math.abs(speed) * 3.6 / 180), 9);
+    go("rev", -SWEEP + 2 * SWEEP * clamp17(rpm / 7e3) + tremble, 14);
+    go("fuel", (alive ? -16 : -56) * DEG2, 1.2);
+    go("temp", (alive ? 2 : -56) * DEG2, 0.5);
+    L.head = damp6(L.head, clamp17(lights), 16, dt);
+    L.tail = damp6(L.tail, 0.34 * clamp17(lights) + 1.5 * clamp17(brake), 20, dt);
+    L.back = damp6(L.back, clamp17(reverse2), 18, dt);
+    L.dash = damp6(L.dash, clamp17(lights), 9, dt);
+    this.glow.set(L.head, L.tail, L.back, L.dash * (inside ? 1 : 0.8));
+    const out = inside < 0.5;
+    this.reflection.visible = out;
+    for (const w of this.wheels) w.mirror.visible = out;
+    this.object.updateWorldMatrix(true, false);
+    this.inv.copy(this.object.matrixWorld).invert();
+  }
+  /** Light and reflections of the hall it is in, and of the one its platform is in. Every frame; it paces itself. */
+  relight(world, force = false) {
+    this.here.relight(world, this.object, force);
+    if (force || this.stand.visible && (this.turn = (this.turn | 0) + 1 & 15) === 0) this.there.relight(world, this.stand, true);
+  }
+  /** Everything visible that can ever be seen, so that one hidden frame compiles and uploads it all. */
+  warm(on) {
+    for (const l of this.lods) {
+      l.autoUpdate = !on;
+      if (on) for (const q of l.levels) q.object.visible = true;
+    }
+    this.reflection.visible = on || this.reflection.visible;
+  }
+  dispose() {
+    for (const m of this.mats) m.dispose();
+    for (const g of this.geos) g.dispose();
+    this.art.dispose();
+    this.object.removeFromParent();
+    this.stand.removeFromParent();
+  }
+};
+
 // src/world/rooms/hub.js
 init_three_module();
 init_rng();
@@ -62787,8 +65448,8 @@ var TH = 176;
 var AX = 8;
 var AY = Math.ceil(N2 / AX);
 var AW = TW * AX;
-var HEAD = 176;
-var AH = TH * AY + HEAD;
+var HEAD2 = 176;
+var AH = TH * AY + HEAD2;
 function printSheet(headings) {
   const c = document.createElement("canvas");
   c.width = AW;
@@ -62987,6 +65648,7 @@ var FlipBoard = class {
       uStripCol: v4(new Vector3()),
       uAccent: v4(new Vector2(accentFrom, cols)),
       uAmb: v4(Array.from({ length: 6 }, () => new Vector3(0.42, 0.45, 0.43))),
+      ...shared?.uBeam ? { uBeam: shared.uBeam, uBeamDir: shared.uBeamDir, uBeamCol: shared.uBeamCol } : {},
       uPt: shared?.uPt || v4(zero(() => new Vector4())),
       uPtCol: shared?.uPtCol || v4(zero(() => new Vector3()))
     } });
@@ -63248,7 +65910,7 @@ function fold(s, most = 30) {
 var HINTS = [["baggage", "hint_arrival"], ["dutyfree", "hint_duty"], ["lounge", "hint_layover"], ["security", "hint_screening"], ["gate_inf", "hint_departure"]];
 var SHEET3 = 1024;
 var MARGIN = 22;
-var AT = { lantern: [0, 0, 448, 448], dial: [448, 0, 256, 256], plate: [704, 0, 320, 54], screen: [0, 448, 640, 404], black: [708, 308, 8, 8], red: [724, 308, 8, 8], pale: [740, 308, 8, 8] };
+var AT2 = { lantern: [0, 0, 448, 448], dial: [448, 0, 256, 256], plate: [704, 0, 320, 54], screen: [0, 448, 640, 404], black: [708, 308, 8, 8], red: [724, 308, 8, 8], pale: [740, 308, 8, 8] };
 var PART3 = { paper: 0, opal: 1, screen: 2, lamp: 3, sky: 4 };
 var VERT9 = (
   /* glsl */
@@ -63304,7 +65966,7 @@ void main() {
       c = ink * light * .5 + ink * ink * uPower.y * lit * vec3(1.02, .96, .84);
     } else if (vPart == ${PART3.screen}) {          // the answer is on the sheet already; letters nobody has typed yet are held back
       vec2 p = vUv * ${SHEET3}., q = step(uCaret.xy, p) * step(p, uCaret.xy + uCaret.zw);
-      for (int i = 0; i < 3; i++) if (p.y > uLine[i].x && p.y < uLine[i].y && uLine[i].w + floor((p.x - ${AT.screen[0] + MARGIN}.) / uLine[i].z) >= uTyped.x) ink = vec3(.0030, .0070, .0194);
+      for (int i = 0; i < 3; i++) if (p.y > uLine[i].x && p.y < uLine[i].y && uLine[i].w + floor((p.x - ${AT2.screen[0] + MARGIN}.) / uLine[i].z) >= uTyped.x) ink = vec3(.0030, .0070, .0194);
       ink = mix(ink, vec3(.39, .59, .87), q.x * q.y * max(uTyped.y, step(.5, fract(uTime * .83)))); c = vec3(.010) * light + ink * uPower.y * (.92 + .05 * sin(uTime * 47.) * sin(uTime * 3.1)) * .85;
     }
     else if (vPart == ${PART3.lamp}) { float r = length(vUv - .5) * 2.; if (r > 1.) discard; c = vec3(.20, .020, .012) * light * (1.3 - r) + vec3(1., .13, .03) * uPower.w * (7. * exp(-r * r * 3.) + .8); }
@@ -63321,9 +65983,9 @@ function paint(cities) {
   };
   g.fillStyle = "#101112";
   g.fillRect(0, 0, SHEET3, SHEET3);
-  box4("#0b0b0c", AT.black);
-  box4("#a5160c", AT.red);
-  box4("#d8d5ca", AT.pale);
+  box4("#0b0b0c", AT2.black);
+  box4("#a5160c", AT2.red);
+  box4("#d8d5ca", AT2.pale);
   const marks2 = (x, y, R, hour, long, minute) => {
     g.fillStyle = "#17181a";
     for (let k = 0; k < 60; k++) {
@@ -63376,12 +66038,12 @@ function paint(cities) {
     text(g, "Meridian", x, y + 40, 11, { weight: 500, align: "center", color: "#55534c" });
   }
   cities.forEach((s, k) => {
-    const [x, y, w, h] = AT.plate;
+    const [x, y, w, h] = AT2.plate;
     g.fillStyle = "#17181a";
     g.fillRect(x, y + k * 60, w, h);
     text(g, s, x + w / 2, y + k * 60 + 38, 32, { weight: 500, align: "center", color: "#e8e5da" });
   });
-  const lines = paintDesk(g, AT.screen, FIRST3);
+  const lines = paintDesk(g, AT2.screen, FIRST3);
   return { c, lines };
 }
 var FIRST3 = { asked: 1, question: "WHERE IS THIS", answer: [] };
@@ -63466,7 +66128,7 @@ var Print = class {
   }
   /** A pointer: outline across and along itself, before it is turned. twitch 0 pins it at `angle`. */
   hand(a, r, out, outline, colour, { angle = 0, late = 0, twitch = 0 } = {}) {
-    const nx = Math.sin(r), nz = Math.cos(r), first = this.K.length, [u, v4] = this.uv(AT[colour], 0.5, 0.5), c = Math.cos(angle), s = Math.sin(angle);
+    const nx = Math.sin(r), nz = Math.cos(r), first = this.K.length, [u, v4] = this.uv(AT2[colour], 0.5, 0.5), c = Math.cos(angle), s = Math.sin(angle);
     for (const [x, y] of outline) {
       const px2 = twitch ? 0 : x * c + y * s, py2 = twitch ? 0 : y * c - x * s;
       this.vert(a[0] + nz * px2 + nx * out, a[1] + py2, a[2] - nx * px2 + nz * out, nx, 0, nz, u, v4, PART3.paper, twitch ? [x, y, late, twitch] : void 0);
@@ -63675,8 +66337,8 @@ var Phone2 = class {
     }
     if (!this.ringing) {
       if (t < this.next || room2.over || !room2.audio?.ctx) return;
-      const P = s.player, near = Math.hypot(P.x - this.pos.x, P.z - this.pos.z);
-      if (near < 3 || near > 26) {
+      const P = s.player, near3 = Math.hypot(P.x - this.pos.x, P.z - this.pos.z);
+      if (near3 < 3 || near3 > 26) {
         this.next = t + 4;
         return;
       }
@@ -63768,7 +66430,7 @@ var Desk = class {
     this.typed = this.count = 0;
     this.next = this.heard = 0;
     this.src = null;
-    this.at = new Vector2(AT.screen[0], AT.screen[1]);
+    this.at = new Vector2(AT2.screen[0], AT2.screen[1]);
   }
   /** The page is on the sheet; nothing of the answer has been typed yet. */
   show(lines) {
@@ -63787,14 +66449,14 @@ var Desk = class {
     const u = this.room.mat.uniforms;
     let l = this.lines[0];
     for (const e of this.lines) if (e.first <= this.typed) l = e;
-    u.uCaret.value.set(AT.screen[0] + MARGIN + (this.typed - l.first) * l.cell + l.cell * 0.04, l.base - l.size * 0.76, l.cell * 0.86, l.size * 0.84);
+    u.uCaret.value.set(AT2.screen[0] + MARGIN + (this.typed - l.first) * l.cell + l.cell * 0.04, l.base - l.size * 0.76, l.cell * 0.86, l.size * 0.84);
     u.uTyped.value.set(this.typed, this.typed < this.count ? 1 : 0);
   }
   /** Only the part of the sheet that is on the monitor is painted again, and goes to the graphics card once; the letters appear in the shader. */
   write(answer) {
     const { room: room2 } = this, sheet2 = room2.sheet, R = room2.renderer;
     if (!sheet2) return;
-    const [x, y, w, h] = AT.screen;
+    const [x, y, w, h] = AT2.screen;
     if (!this.src) {
       const c2 = document.createElement("canvas");
       c2.width = w;
@@ -63887,24 +66549,24 @@ var Hub = class {
     const p = this.made = new Print();
     if (four) for (let k = 0; k < 4; k++) {
       const r = four.r + k * Math.PI / 2, a = [four.p[0] + Math.sin(r) * four.b, four.p[1], four.p[2] + Math.cos(r) * four.b];
-      p.disc(a, r, 5e-3, four.rad + 1e-3, AT.lantern, 0.02, PART3.opal, 40);
+      p.disc(a, r, 5e-3, four.rad + 1e-3, AT2.lantern, 0.02, PART3.opal, 40);
       for (const o of [needle(four.rad), weight(four.rad)]) p.hand(a, r, 0.0205, o, "red", { twitch: 1 });
     }
     dials.forEach((a, k) => {
-      p.disc(a.p, a.r, 15e-4, a.rad + 1e-3, AT.dial, 0.02, PART3.paper, 28);
+      p.disc(a.p, a.r, 15e-4, a.rad + 1e-3, AT2.dial, 0.02, PART3.paper, 28);
       for (const o of [needle(a.rad), weight(a.rad)]) p.hand(a.p, a.r, 0.0155, o, "red", { twitch: k === dials.length - 1 ? -1 : 1, late: k * 0.19 });
-      if (a.plate) p.quad(a.p, a.r, [a.plate[0], a.plate[1], -0.0126], 0.428, 0.072, [AT.plate[0], AT.plate[1] + k * 60, AT.plate[2], AT.plate[3]], PART3.paper);
+      if (a.plate) p.quad(a.p, a.r, [a.plate[0], a.plate[1], -0.0126], 0.428, 0.072, [AT2.plate[0], AT2.plate[1] + k * 60, AT2.plate[2], AT2.plate[3]], PART3.paper);
     });
     if (screen4) {
-      p.quad(screen4.p, screen4.r, [0, 0, 15e-4], screen4.w, screen4.h, AT.screen, PART3.screen);
-      p.quad(screen4.p, screen4.r + Math.PI, [0, 0, 0.039], screen4.w, screen4.h, AT.screen, PART3.screen);
+      p.quad(screen4.p, screen4.r, [0, 0, 15e-4], screen4.w, screen4.h, AT2.screen, PART3.screen);
+      p.quad(screen4.p, screen4.r + Math.PI, [0, 0, 0.039], screen4.w, screen4.h, AT2.screen, PART3.screen);
     }
     if (phone2?.lamp) p.quad(phone2.lamp, phone2.r, [0, 0, 1e-3], 0.017, 0.017, null, PART3.lamp);
     p.sky(3.52, 7.5, 7.86);
     const v4 = (value) => ({ value }), blank = this.blank = new DataTexture(new Uint8Array([20, 20, 20, 255]), 1, 1);
     blank.needsUpdate = true;
     this.shelf = new Vector3();
-    this.mat = new ShaderMaterial({ name: "rotunda print", glslVersion: GLSL3, vertexShader: VERT9, fragmentShader: FRAG10, side: DoubleSide, toneMapped: false, fog: false, uniforms: { tSheet: v4(blank), uTime: this.shared.uTime, uPower: v4(this.power), uShelf: v4(this.shelf), uEyeLocal: v4(this.eye), uLine: v4([0, 1, 2].map(() => new Vector4(0, 0, 1, 0))), uCaret: v4(new Vector4()), uTyped: v4(new Vector2()), uPt: this.shared.uPt, uPtCol: this.shared.uPtCol, uAmb: v4(Array.from({ length: 6 }, () => new Vector3())) } });
+    this.mat = new ShaderMaterial({ name: "rotunda print", glslVersion: GLSL3, vertexShader: VERT9, fragmentShader: FRAG10, side: DoubleSide, toneMapped: false, fog: false, uniforms: { tSheet: v4(blank), uTime: this.shared.uTime, uPower: v4(this.power), uShelf: v4(this.shelf), uEyeLocal: v4(this.eye), uLine: v4([0, 1, 2].map(() => new Vector4(0, 0, 1, 0))), uCaret: v4(new Vector4()), uTyped: v4(new Vector2()), uPt: this.shared.uPt, uPtCol: this.shared.uPtCol, uBeam: this.shared.uBeam ?? v4(new Vector4()), uBeamDir: this.shared.uBeamDir ?? v4(new Vector3(0, 0, 1)), uBeamCol: this.shared.uBeamCol ?? v4(new Vector3()), uAmb: v4(Array.from({ length: 6 }, () => new Vector3())) } });
     this.mesh = new Mesh(this.geo = p.geometry(), this.mat);
     this.mesh.layers.enable(LAYER.MIRROR);
     this.mesh.frustumCulled = false;
@@ -64146,8 +66808,8 @@ var FIGURES = {
   1: [677, "107,766 340,830 340,0 506,0 506,1016 107,926"],
   4: [899, "26,191 519,191 519,0 691,0 691,191 849,191 849,337 691,337 691,1000 590,1000", "281,337 519,337 519,683"]
 };
-var clamp16 = (x, a, b) => x < a ? a : x > b ? b : x;
-var damp5 = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);
+var clamp18 = (x, a, b) => x < a ? a : x > b ? b : x;
+var damp7 = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);
 var thump2 = (s) => s < 0 ? 0 : (1 - Math.exp(-s / 0.022)) * Math.exp(-s / 0.17) * 1.35;
 var Sheet = class {
   constructor(lib) {
@@ -64233,7 +66895,7 @@ function paintBeams() {
       const u = (d[0] * f[1][0] + d[1] * f[1][1] + d[2] * f[1][2]) / c, v4 = (d[0] * f[2][0] + d[1] * f[2][1] + d[2] * f[2][2]) / c;
       let e = 9;
       for (const [p, q, R] of edges) e = Math.min(e, R - u * p - v4 * q);
-      if (e > -0.012) a = Math.max(a, k * clamp16((e + 0.012) / 0.024, 0, 1) * clamp16(0.62 + u * tilt + 0.38 * Math.exp(-Math.max(e, 0) / 0.012), 0.2, 1));
+      if (e > -0.012) a = Math.max(a, k * clamp18((e + 0.012) / 0.024, 0, 1) * clamp18(0.62 + u * tilt + 0.38 * Math.exp(-Math.max(e, 0) / 0.012), 0.2, 1));
     }
     for (const { f, g, l: L, bend, w, k } of threads) {
       const c = d[0] * f[0][0] + d[1] * f[0][1] + d[2] * f[0][2];
@@ -64455,12 +67117,12 @@ var DutyFree = class {
       for (let i = 0; i < P.length; i++) if (P[i].w > 0 && Math.abs(P[i].x - this.gem.x) + Math.abs(P[i].y - this.gem.y) + Math.abs(P[i].z - this.gem.z) < 0.25) {
         const l = C[i].x;
         this.floor = this.floor ? Math.min(l, this.floor * (1 + 0.04 * dt)) : l;
-        return clamp16((l / this.floor - 1) / 1.1, 0, 1.3);
+        return clamp18((l / this.floor - 1) / 1.1, 0, 1.3);
       }
     }
-    const p = s.player, near = clamp16(1 - Math.hypot(p.x - this.gem.x, p.z - this.gem.z) / 14, 0, 1);
+    const p = s.player, near3 = clamp18(1 - Math.hypot(p.x - this.gem.x, p.z - this.gem.z) / 14, 0, 1);
     this.clock += dt;
-    if (this.clock > HEART3.rest + (HEART3.near - HEART3.rest) * near) this.clock = 0;
+    if (this.clock > HEART3.rest + (HEART3.near - HEART3.rest) * near3) this.clock = 0;
     return thump2(this.clock) + 0.7 * thump2(this.clock - HEART3.dub);
   }
   /** Is somebody looking at this point? */
@@ -64475,8 +67137,8 @@ var DutyFree = class {
       this.fresh = false;
       this.fall = this.dark = s.taken ? 1 : 0;
     }
-    this.dark = damp5(this.dark, s.taken ? 1 : 0, 3, dt);
-    this.beat = calm ? damp5(this.beat, b, 1.6, dt) : b;
+    this.dark = damp7(this.dark, s.taken ? 1 : 0, 3, dt);
+    this.beat = calm ? damp7(this.beat, b, 1.6, dt) : b;
     this.k = calm ? 0.92 + 0.16 * this.beat : 0.7 + 0.66 * this.beat;
     const B2 = this.beams, lit = 1 - this.dark;
     B2.mesh.visible = lit > 0.01 && away < 30;
@@ -64492,8 +67154,8 @@ var DutyFree = class {
     if (S2) {
       const seen = this.watched(S2, s, 5);
       this.unseen = seen ? 0 : this.unseen + dt;
-      if (s.taken) this.spin = this.unseen > 1 ? 0 : damp5(this.spin, 0, 0.9, dt);
-      else if (seen) this.spin = Math.max(1.15, damp5(this.spin, 0.9, 0.22, dt));
+      if (s.taken) this.spin = this.unseen > 1 ? 0 : damp7(this.spin, 0, 0.9, dt);
+      else if (seen) this.spin = Math.max(1.15, damp7(this.spin, 0.9, 0.22, dt));
       else if (this.unseen > 1.6) this.spin = 9;
       if (this.spin < 0.04) this.spin = 0;
       if (this.spin) {
@@ -64505,7 +67167,7 @@ var DutyFree = class {
     }
     const T = this.plateAt, C = this.card;
     if (T) {
-      this.pace = damp5(this.pace, s.taken ? 0 : 0.42, 0.8, dt);
+      this.pace = damp7(this.pace, s.taken ? 0 : 0.42, 0.8, dt);
       if (this.pace > 2e-3) {
         this.plate = (this.plate + this.pace * dt) % 6.28318531;
         T.object.rotation.y = C.object.rotation.y = this.plate;
@@ -64554,12 +67216,12 @@ var SEE = 48;
 var PERSONS = 2;
 var WAY2 = [[0, 0], [0.42, 0], [0.95, 0.139], [1.32, 0.139], [1.38, 0.118], [1.62, 0.118], [1.655, 0.19], [2.25, 0.38], [2.6, 0.38], [2.635, 0.5], [3.2, 0.73], [3.26, 0.712], [3.45, 0.712], [4.4, 1]];
 var RUN = 4.4;
-var clamp17 = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+var clamp19 = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 var smooth6 = (a, b, x) => {
-  const t = clamp17((x - a) / (b - a));
+  const t = clamp19((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
-var damp6 = (x, to, k, dt) => to + (x - to) * Math.exp(-k * dt);
+var damp8 = (x, to, k, dt) => to + (x - to) * Math.exp(-k * dt);
 var way3 = (t) => {
   let i = 0;
   while (i < WAY2.length - 2 && t > WAY2[i + 1][0]) i++;
@@ -65206,7 +67868,7 @@ var Security = class {
     for (const t of this.trays) S2.rect([t.x, t.y + 16e-4, t.z], X3, N4, 0.74, 0.56, [KIND3.SHADOW, 0, 0, 0], [-1, -1, 1, 1]);
     S2.rect([0, y + 26e-4, 0], X3, N4, 0.74, 0.56, [KIND3.SHADOW, 1, 0, 0], [-1, -1, 1, 1]);
     const g = one("globe");
-    if (g) S2.sprite(g.p, g.radius, KIND3.SNOW, 0, clamp17((g.floor - g.p[1]) / g.radius, -1, 1));
+    if (g) S2.sprite(g.p, g.radius, KIND3.SNOW, 0, clamp19((g.floor - g.p[1]) / g.radius, -1, 1));
     S2.sprite([0.9987, 0.768, -1.228], 0.055, KIND3.LAMP, 0);
     S2.sprite([0.4, 1.522, -0.18], 0.16, KIND3.LAMP, 1);
     this.geo = S2.build();
@@ -65385,8 +68047,8 @@ var Security = class {
     if (h(1) < 0.72) t.x = Math.min(max3, t.x + (0.02 + 0.2 * h(2) * h(3)) * k);
     else t.x = Math.min(max3, t.x);
     const free = rolls ? 0.035 : 0.085, turn2 = rolls ? 0.05 : 0.14;
-    t.z = t.mid + clamp17(t.z - t.mid + (h(4) - 0.5) * 0.07, -free, free);
-    t.yaw = clamp17(t.yaw + (h(5) - 0.5) * 0.13, -turn2, turn2);
+    t.z = t.mid + clamp19(t.z - t.mid + (h(4) - 0.5) * 0.07, -free, free);
+    t.yaw = clamp19(t.yaw + (h(5) - 0.5) * 0.13, -turn2, turn2);
   }
   // ------------------------------------------------------------------ coming and going
   attach(cell) {
@@ -65537,14 +68199,14 @@ var Security = class {
         c.wait = c.to < 0 ? 0.6 + h(4) : 2.2 + 5 * h(5);
       }
     }
-    c.v = damp6(c.v, c.to, 7, dt);
+    c.v = damp8(c.v, c.to, 7, dt);
     c.run += c.v * dt;
     if (this.phase === "run") {
       this.clock += dt;
       const f = calm ? smooth6(0.3, RUN, this.clock) : way3(this.clock), x = this.from[0] + (this.goal[0] - this.from[0]) * f, d = x - this.at;
       if (x < 1.62) b.run += d;
-      else b.v = damp6(b.v, 0, 3, dt), b.run += b.v * dt;
-      if (x < 1.62) b.v = damp6(b.v, clamp17(d / Math.max(dt, 1e-3), -0.2, 0.7), 12, dt);
+      else b.v = damp8(b.v, 0, 3, dt), b.run += b.v * dt;
+      if (x < 1.62) b.v = damp8(b.v, clamp19(d / Math.max(dt, 1e-3), -0.2, 0.7), 12, dt);
       this.at = x;
       b.jerk = 0;
       b.jerkTo = 0;
@@ -65570,15 +68232,15 @@ var Security = class {
         }
       }
       const j = b.jerk;
-      b.jerk = damp6(b.jerk, b.jerkTo, calm ? 5 : 34, dt);
+      b.jerk = damp8(b.jerk, b.jerkTo, calm ? 5 : 34, dt);
       b.run += b.jerk - j;
-      b.v = damp6(b.v, 0, 8, dt);
+      b.v = damp8(b.v, 0, 8, dt);
     } else {
       b.wait -= dt;
       if (b.wait <= 0) b.to = 0;
-      b.v = damp6(b.v, b.to, 5, dt);
+      b.v = damp8(b.v, b.to, 5, dt);
       b.run += b.v * dt;
-      b.jerk = damp6(b.jerk, 0, 20, dt);
+      b.jerk = damp8(b.jerk, 0, 20, dt);
     }
     for (const q of this.lanes) if (Math.abs(q.run) > LOOP * 64) q.run -= Math.sign(q.run) * LOOP * 64;
     this.u.uBelt.value.set(a.run, b.run, c.run);
@@ -65657,7 +68319,7 @@ var Security = class {
   light(dt, t, calm) {
     const P = this.shared.uPt.value, C = this.shared.uPtCol.value, w = this.world.toWorld(this.cell, this.at, this.from[2], this.w);
     let k = -1;
-    for (let i = 0; i < 3; i++) if (P[i].w > 0 && Math.abs(P[i].x - w[0]) < 0.3 && Math.abs(P[i].z - w[1]) < 0.3 && Math.abs(P[i].y - this.from[1]) < 0.4) k = clamp17(C[i].z / 0.2, 0.35, 1.6);
+    for (let i = 0; i < 3; i++) if (P[i].w > 0 && Math.abs(P[i].x - w[0]) < 0.3 && Math.abs(P[i].z - w[1]) < 0.3 && Math.abs(P[i].y - this.from[1]) < 0.4) k = clamp19(C[i].z / 0.2, 0.35, 1.6);
     if (k < 0) {
       const g = this.glow;
       g.hold -= dt;
@@ -65667,7 +68329,7 @@ var Security = class {
         g.hold = (h(1) < 0.3 ? 0.05 : h(1) < 0.72 ? 0.1 + 0.22 * h(2) : 0.45 + 0.7 * h(2)) * (calm ? 3 : 1);
         g.to = calm ? 0.9 + 0.2 * h(3) : 0.5 + 0.95 * h(3);
       }
-      g.now = damp6(g.now, g.to, calm ? 2 : 40, dt);
+      g.now = damp8(g.now, g.to, calm ? 2 : 40, dt);
       k = g.now;
     }
     const inside = this.gone ? 0 : 1 - smooth6(0.8, 1.42, this.at), S2 = this.world.special.security, a = this.u.uViolet.value, K2 = 1.7 * k * inside;
@@ -65730,7 +68392,7 @@ var Security = class {
       return;
     }
     for (let i = 0; i < 2; i++) {
-      const e = this.ears[i], v4 = clamp17(Math.abs(this.lanes[i + 1].v) / 0.35);
+      const e = this.ears[i], v4 = clamp19(Math.abs(this.lanes[i + 1].v) / 0.35);
       e.v = e.v + (v4 - e.v) * 0.12;
       e.o.gain = 0.3 + 0.6 * Math.sqrt(e.v);
       e.o.rate = 0.9 + 0.14 * e.v;
@@ -65758,7 +68420,7 @@ var HIDDEN = 2.8;
 var RUN_ON = 2.4;
 var SLOWING = 3.4;
 var HEAR = 40;
-var NEAR3 = 9;
+var NEAR4 = 9;
 var G2 = 9.81;
 var GLOW3 = 0.3;
 var DIP = 5;
@@ -65815,8 +68477,8 @@ void main() {
 );
 var attribute = (g, name, data, size, normalized = false) => g.setAttribute(name, new BufferAttribute(data, size, normalized));
 var mod3 = (a, n) => a - n * Math.floor(a / n);
-var clamp18 = (x, a, b) => x < a ? a : x > b ? b : x;
-var smooth7 = (a, b, x) => (x = clamp18((x - a) / (b - a), 0, 1), x * x * (3 - 2 * x));
+var clamp20 = (x, a, b) => x < a ? a : x > b ? b : x;
+var smooth7 = (a, b, x) => (x = clamp20((x - a) / (b - a), 0, 1), x * x * (3 - 2 * x));
 var jolt = (d) => d > 0 && d < 1.4 ? Math.exp(-d / 0.2) * Math.sin(d * 27) : 0;
 var Baggage = class {
   /** @param ctx { lib, shared, world, audio = null, renderer } */
@@ -66039,8 +68701,8 @@ void main() { slide(); ${mixes ? "vl0 = mix(al0, bl0, uSlide.y); vl1 = mix(al1, 
       def.probes.shade(P, Q, A, N4).forEach((l, i) => attribute(g, "vl" + i, l, 4, true));
       g.computeBoundingSphere();
       return g;
-    }, near = merge2(c.near), far2 = merge2(c.far);
-    this.cases = { geo: [near, far2], near: this.mesh(near, def.matProps, LAYER.WORLD), far: this.mesh(far2, def.matProps, LAYER.WORLD), twin: this.mesh(far2, def.matPropsM, LAYER.MIRROR), z: c.place[0][2] };
+    }, near3 = merge2(c.near), far2 = merge2(c.far);
+    this.cases = { geo: [near3, far2], near: this.mesh(near3, def.matProps, LAYER.WORLD), far: this.mesh(far2, def.matProps, LAYER.WORLD), twin: this.mesh(far2, def.matPropsM, LAYER.MIRROR), z: c.place[0][2] };
   }
   buildBeams(b, door) {
     const v4 = (value) => ({ value }), wall = b.p[2] - b.wall, top = (b.ceiling || 3.5) - 6e-3, low = b.p[1] + b.top + 0.45, R = REACH5, P = [], N4 = [], I = [0, 1, 2, 2, 1, 3, 4, 5, 6, 6, 5, 7];
@@ -66104,7 +68766,7 @@ void main() { slide(); ${mixes ? "vl0 = mix(al0, bl0, uSlide.y); vl1 = mix(al1, 
   crystalPose(t, out) {
     const bag = this.cell && this.bags?.[0];
     if (!bag || bag.prop !== "suitcase_open") return false;
-    const o = this.place(bag, this.u + bag.u + this.v * clamp18(t - this.time, 0, 0.1), this.o), q = this.gem.copy(CRYSTAL).applyEuler(this.e.set(o.pitch, o.yaw, o.roll, "YXZ"));
+    const o = this.place(bag, this.u + bag.u + this.v * clamp20(t - this.time, 0, 0.1), this.o), q = this.gem.copy(CRYSTAL).applyEuler(this.e.set(o.pitch, o.yaw, o.roll, "YXZ"));
     const w = this.world.toWorld(this.cell, o.x + q.x, o.z + q.z, this.w);
     const d = (mod3(this.u + bag.u, this.path.loop) - this.path.seen) / HIDDEN;
     out.pos.set(w[0], o.y + q.y - DIP * smooth7(0.22, 0.45, d) * smooth7(0.78, 0.55, d), w[1]);
@@ -66177,8 +68839,8 @@ void main() { slide(); ${mixes ? "vl0 = mix(al0, bl0, uSlide.y); vl1 = mix(al1, 
     const L = this.beams, b = this.bags[0];
     if (!L || b?.prop !== "suitcase_open") return;
     const o = b.o, q = this.gem.copy(CRYSTAL).applyEuler(this.e.set(o.pitch, o.yaw, o.roll, "YXZ")), z = o.z + q.z;
-    L.k += clamp18((this.gone ? 0 : 1) - L.k, -dt / 0.7, dt / 0.7);
-    const k = L.k * clamp18((z - P.z + P.wall) / 0.5 + 0.3, 0, 1);
+    L.k += clamp20((this.gone ? 0 : 1) - L.k, -dt / 0.7, dt / 0.7);
+    const k = L.k * clamp20((z - P.z + P.wall) / 0.5 + 0.3, 0, 1);
     L.mesh.visible = k > 1e-3;
     L.u.uAt.value.set(o.x + q.x, o.y + q.y, z);
     L.u.uTurn.value.set(Math.cos(o.yaw), Math.sin(o.yaw), this.time * SPIN, k * GLOW3);
@@ -66196,7 +68858,7 @@ void main() { slide(); ${mixes ? "vl0 = mix(al0, bl0, uSlide.y); vl1 = mix(al1, 
       if (Math.abs(o.z - S2[0].z) > 1.5) continue;
       const C = Math.cos(o.yaw), N4 = Math.sin(o.yaw);
       for (const [x0, x1, z0, z1, top] of b.boxes) {
-        const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, hx = (x1 - x0) / 2, hz = (z1 - z0) / 2, X3 = o.x + mx * C + mz * N4, Z3 = o.z - mx * N4 + mz * C, ex = Math.abs(C) * hx + Math.abs(N4) * hz, ez = Math.abs(N4) * hx + Math.abs(C) * hz;
+        const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, hx = (x1 - x0) / 2, hz2 = (z1 - z0) / 2, X3 = o.x + mx * C + mz * N4, Z3 = o.z - mx * N4 + mz * C, ex = Math.abs(C) * hx + Math.abs(N4) * hz2, ez = Math.abs(N4) * hx + Math.abs(C) * hz2;
         for (const s of S2) {
           if (Math.abs(s.x - X3) > ex + 0.04) continue;
           const H3 = s.top - this.path.y - top, f = (Z3 - s.z) * s.way + ez, g = f - 2 * ez;
@@ -66246,7 +68908,7 @@ void main() { slide(); ${mixes ? "vl0 = mix(al0, bl0, uSlide.y); vl1 = mix(al1, 
     this.group.updateMatrixWorld();
     for (const b of this.bags) b.d.relight(this.world);
     if (this.cases) {
-      const l = this.world.toLocal(c, c.cx * 24 + ex, c.cz * 24 + ez, this.w), d = Math.hypot(Math.max(0, Math.abs(l[0]) - 4), l[1] - this.cases.z), lod = d < NEAR3 + (this.lod === 0 ? 1 : 0) ? 0 : 1;
+      const l = this.world.toLocal(c, c.cx * 24 + ex, c.cz * 24 + ez, this.w), d = Math.hypot(Math.max(0, Math.abs(l[0]) - 4), l[1] - this.cases.z), lod = d < NEAR4 + (this.lod === 0 ? 1 : 0) ? 0 : 1;
       if (lod !== this.lod) {
         this.lod = lod;
         this.cases.near.visible = !lod;
@@ -66262,10 +68924,10 @@ void main() { slide(); ${mixes ? "vl0 = mix(al0, bl0, uSlide.y); vl1 = mix(al1, 
       this.strike(this.far, 0.5);
     }
     if (!this.audio || !player) return;
-    const l = this.world.toLocal(this.cell, player.x, player.z, this.w), P = this.path, x = clamp18(l[0], P.x - P.half, P.x + P.half), k = this.v / SPEED, near = Math.hypot(l[0] - x, l[1] - P.z) < HEAR;
+    const l = this.world.toLocal(this.cell, player.x, player.z, this.w), P = this.path, x = clamp20(l[0], P.x - P.half, P.x + P.half), k = this.v / SPEED, near3 = Math.hypot(l[0] - x, l[1] - P.z) < HEAR;
     this.world.toWorld(this.cell, x, P.z + P.radius, this.w);
     this.ear.set(this.w[0], 0.45, this.w[1]);
-    if (!near || k <= 0) {
+    if (!near3 || k <= 0) {
       this.sound?.stop(0.5);
       this.sound = null;
       return;
@@ -66336,7 +68998,7 @@ var TAU6 = Math.PI * 2;
 var COUNT = 88;
 var DIP2 = 0.0102;
 var KEYBOARD = [0.56, 0.745, 0.68];
-var NEAR4 = 2;
+var NEAR5 = 2;
 var LOOK4 = 0.905;
 var LOOKED = 0.86;
 var SHY2 = 0.85;
@@ -66348,13 +69010,13 @@ var UP = 0.05;
 var SEEN = 30;
 var HEARD = 6;
 var ORBIT2 = BREATH2 * 5;
-var PITCH3 = 443.5;
-var damp7 = (a, b, tau, dt) => b + (a - b) * Math.exp(-dt / tau);
+var PITCH4 = 443.5;
+var damp9 = (a, b, tau, dt) => b + (a - b) * Math.exp(-dt / tau);
 var smooth8 = (a, b, x) => {
   const k = Math.min(Math.max((x - a) / (b - a), 0), 1);
   return k * k * (3 - 2 * k);
 };
-var keyOf = (hz) => Math.min(Math.max(Math.round(48 + 12 * Math.log2(hz / PITCH3)), 0), COUNT - 1);
+var keyOf = (hz2) => Math.min(Math.max(Math.round(48 + 12 * Math.log2(hz2 / PITCH4)), 0), COUNT - 1);
 function sinkable(mat, value) {
   const open2 = "void main() {", where = "vec4(position, 1.)", from = mat.vertexShader;
   if (!from.includes(open2) || !from.includes(where)) {
@@ -66537,10 +69199,10 @@ var Lounge = class {
       A.shot(name, l);
     }
   }
-  strike(hz, when) {
+  strike(hz2, when) {
     const q = this.queue;
     if (q.n < q.key.length) {
-      q.key[q.n] = keyOf(hz);
+      q.key[q.n] = keyOf(hz2);
       q.when[q.n++] = when;
     }
   }
@@ -66605,7 +69267,7 @@ var Lounge = class {
     this.calm = reduceFlashing;
     dt = Math.min(dt, 0.1);
     this.clock += dt;
-    this.alive = damp7(this.alive, taken ? 0 : 1, taken ? 1.4 : 0.5, dt);
+    this.alive = damp9(this.alive, taken ? 0 : 1, taken ? 1.4 : 0.5, dt);
     const s = t - (this.rung ?? -99);
     this.heard = s >= 0 && s < 4.6 ? smooth8(0.1, 0.5, s) * (1 - smooth8(1.6, 4.4, s)) : 0;
     const A = this.audio;
@@ -66615,13 +69277,13 @@ var Lounge = class {
     if (p !== this.player) this.sit(p);
     const now2 = this.now = p === this.mute || !p ? this.clock : A.ctx.currentTime;
     const K2 = this.keyboard;
-    let near = 1e9, watching = false;
+    let near3 = 1e9, watching = false;
     this.near = 1e9;
     if (player) {
       const x = player.x - K2.x, z = player.z - K2.z, u = Math.min(Math.max((x * this.along.x + z * this.along.z) / (KEYBOARD[0] * KEYBOARD[0]), -1), 1);
-      near = Math.hypot(x - this.along.x * u, z - this.along.z * u);
+      near3 = Math.hypot(x - this.along.x * u, z - this.along.z * u);
       this.near = Math.hypot(player.x - this.phone.x, player.z - this.phone.z);
-      if (near < NEAR4 && camera) {
+      if (near3 < NEAR5 && camera) {
         const e = camera.matrixWorld.elements, inFront = (e[12] - K2.x) * this.front.x + (e[14] - K2.z) * this.front.z > -0.35;
         let best = -1;
         if (inFront) for (let i = -2; i <= 2; i++) {
@@ -66675,12 +69337,12 @@ var Lounge = class {
       }
       const a = this.at[k], g = this.goal[k];
       if (a !== g) {
-        const v4 = damp7(a, g, Math.abs(this.tau[k]), dt);
+        const v4 = damp9(a, g, Math.abs(this.tau[k]), dt);
         this.at[k] = Math.abs(v4 - g) < 4e-3 ? g : v4;
       }
     }
     if (this.keys) {
-      const seen = near < SEEN;
+      const seen = near3 < SEEN;
       this.keys.visible = seen;
       if (seen && Math.abs(t - this.lighted) > 0.2) this.relight(t);
     }
@@ -66701,7 +69363,7 @@ init_surface();
 init_pipeline();
 init_dynamic();
 init_rng();
-var DOOR = -12;
+var DOOR2 = -12;
 var SILL = 11;
 var MAX3 = 8;
 var GREEN3 = [0.15, 1, 0.45];
@@ -66800,7 +69462,7 @@ void main() {
   vec2 jx = dFdx(g), jy = dFdy(g); mat2 toPx = mat2(jy.y, -jx.y, -jy.x, jx.x) / max(abs(jx.x * jy.y - jy.x * jx.y), 1e-9) * sign(jx.x * jy.y - jy.x * jx.y);                                     // metres on the floor to pixels on the screen
   if (x < -2.95) {
     // carpet: the pattern is rubbed out, then the pile
-    float strength = x < -28. ? .42 * smoothstep(-35., -31., x) : x < ${DOOR.toFixed(1)} ? mix(.72, 1., smoothstep(-19., -13., x)) : 1.; float w = lane * strength;
+    float strength = x < -28. ? .42 * smoothstep(-35., -31., x) : x < ${DOOR2.toFixed(1)} ? mix(.72, 1., smoothstep(-19., -13., x)) : 1.; float w = lane * strength;
     if (w > .01) {
       vec3 mean = base; float sum = 1.; for (int i = 0; i < 7; i++) { float a = float(i) * 2.399, r = .035 + .022 * float(i); vec2 o = toPx * (vec2(cos(a), sin(a)) * r); float l = length(o); o *= min(1., 60. / max(l, 1e-3)); vec3 c = scene(uv + o / uSceneSize); if (dot(c, vec3(1.)) > dot(base, vec3(1.)) * 6. + .05) continue; mean += c; sum += 1.; } mean /= sum;
       float lum = dot(mean, vec3(.25, .6, .15)), tuft = fb(g * 46.) * smoothstep(9., 2., dist) + .5 * smoothstep(2., 9., dist), bald = smoothstep(.50, .78, fb(vec2(x * 1.7 + 4., g.y * 5.)) * .72 + core * .34) * core * strength;
@@ -66824,7 +69486,7 @@ void main() {
 );
 var LINKS = 24;
 var LENGTH = 1.22;
-var HALF6 = 0.02;
+var HALF7 = 0.02;
 function strapGeometry(id) {
   const n = LINKS * 4 + 24, P = new Float32Array(n * 3), N4 = new Int8Array(n * 4), T = new Float32Array(n * 2), M4 = new Uint8Array(n * 4), A = new Uint8Array(n * 4).fill(235), I = [];
   for (let i = 0; i < LINKS; i++) {
@@ -66832,7 +69494,7 @@ function strapGeometry(id) {
     I.push(o, o + 1, o + 2, o + 2, o + 1, o + 3);
     for (let k = 0; k < 4; k++) {
       M4[(o + k) * 4] = i % 2 ? id.plastic_yellow : id.fabric_black;
-      T[(o + k) * 2] = (k & 1) * HALF6 * 2;
+      T[(o + k) * 2] = (k & 1) * HALF7 * 2;
       T[(o + k) * 2 + 1] = (i + (k >> 1)) * LENGTH / LINKS;
     }
   }
@@ -66883,7 +69545,7 @@ var Jetway = class {
       m.haze *= 0.3 + 0.7 * this.mean;
       for (let i = 0; i < this.lamps.length; i++) U[i].y = this.lamps[i].level / here;
     };
-    def.envU?.uBoxMin.value.set(DOOR, 0, -1.25);
+    def.envU?.uBoxMin.value.set(DOOR2, 0, -1.25);
     def.envU?.uBoxMax.value.set(SILL + 1, 2.25, 1.25);
     const c = at3("crystal")[0]?.p || [11.9, 1.28, 0];
     this.home = new Vector3(...c);
@@ -67074,7 +69736,7 @@ var Jetway = class {
     this.cam.set(e[12] - this.group.position.x, e[13], e[14] - this.group.position.z);
     this.world.toLocal(c, e[12], e[14], o);
     this.rainMat.uniforms.uEye.value.set(o[0], e[13], o[1]);
-    this.px = clamp9(x, DOOR, SILL);
+    this.px = clamp9(x, DOOR2, SILL);
     this.switching(dt, x, z, along / level);
     this.rainMat.uniforms.uTunnel.value.setScalar(this.outer?.level ?? 1);
     this.acc = Math.min(this.acc + dt, 0.05);
@@ -67089,7 +69751,7 @@ var Jetway = class {
   }
   /** along: how squarely the visitor looks down the tunnel, 1 = straight out into the night, -1 = back at the lounge. */
   switching(dt, x, z, along) {
-    const inside = Math.abs(z) < 1.6 && x > DOOR - 0.2 && x < 12.5, L = this.lamps;
+    const inside = Math.abs(z) < 1.6 && x > DOOR2 - 0.2 && x < 12.5, L = this.lamps;
     this.wait -= dt;
     if (inside && along > 0.3) {
       this.away += dt;
@@ -67190,7 +69852,7 @@ var Jetway = class {
       for (const o of [i * 4, i * 4 - 2]) {
         if (o < 0 || o >= LINKS * 4) continue;
         for (let k = 0; k < 2; k++) {
-          const f = k ? HALF6 : -HALF6, j = o + k;
+          const f = k ? HALF7 : -HALF7, j = o + k;
           A[j * 3] = p2.x + s.x * f - e.x;
           A[j * 3 + 1] = p2.y + s.y * f - e.y;
           A[j * 3 + 2] = p2.z + s.z * f - e.z;
@@ -67249,7 +69911,7 @@ init_rng();
 var LOOP2 = 16;
 var PALLET = 0.4;
 var RAMP = 0.35;
-var IDLE = 0.22;
+var IDLE2 = 0.22;
 var HEAR2 = 30;
 var RAIL = [0.575, 0.93, 0.36];
 var DECLARE = (
@@ -67424,7 +70086,7 @@ var Travelators = class {
       l.run = still || h < 0.18 && !first ? 0 : 1;
       l.idle = l.run > 0 && h > 0.62 && !first;
       l.woke = 0;
-      l.v = l.run * (l.idle ? IDLE : 1) * this.power;
+      l.v = l.run * (l.idle ? IDLE2 : 1) * this.power;
       u.scroll.setComponent(i, hash01(cell.h | 0, i, 613) * LOOP2);
     });
     this.units.set(cell, u);
@@ -67462,7 +70124,7 @@ var Travelators = class {
           if (Math.abs(off) < 1.6 && along > -half - 2.6 && along < half) l.woke = 14;
           else l.woke -= e;
         }
-        const want = l.run * this.power * (l.idle && l.woke <= 0 ? IDLE : 1);
+        const want = l.run * this.power * (l.idle && l.woke <= 0 ? IDLE2 : 1);
         l.v += Math.min(Math.max(want - l.v, -e / 2.6), e / 1.7);
         if (l.v > 1e-4) {
           const s = u.scroll.getComponent(i) - l.a.dir * l.a.speed * l.v * e;
@@ -67541,11 +70203,11 @@ var smooth9 = (a, b, x) => {
 };
 var settle2 = (x) => x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.exp(-9 * x) * Math.cos(15 * x) * (1 - x);
 var VERT12 = "out vec2 vUv; out vec3 vPos; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vPos = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
-var HEAD2 = `precision highp float; in vec2 vUv; in vec3 vPos; layout(location = 0) out vec4 o;
+var HEAD3 = `precision highp float; in vec2 vUv; in vec3 vPos; layout(location = 0) out vec4 o;
 float h1(float n) { return fract(sin(n * 91.17) * 4375.85); } float h2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.85); }
 float n1(float x) { float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.), f * f * (3. - 2. * f)); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + 1.), f.x), f.y); }`;
-var OUTSIDE = `${HEAD2} uniform float uDawn; uniform float uTime;
+var OUTSIDE = `${HEAD3} uniform float uDawn; uniform float uTime;
 float roof(float x, float s, float w) { float i = floor(x / w + h1(s)), f = fract(x / w + h1(s)), k = h1(i * 3.1 + s), g = 1. - abs(f - .5) * 2.; return .55 * k + .62 * min(g * 1.25, .78) + step(abs(f - .34 - .3 * k), .034) * .17 * step(.45, k); }
 void main() {
   vec2 p = vUv; float d = uDawn, y = p.y, e = max(fwidth(p.y), .004);
@@ -67562,7 +70224,7 @@ void main() {
   vec2 q = abs(p - vec2(.92, -.62)) - vec2(.085, .11); col = mix(col, vec3(1.25, .74, .34) * (1. - .45 * d), smoothstep(e, -e, max(q.x, q.y)) * step(.010, abs(p.x - .92)));
   vec2 l = p - vec2(2.35, .12); col += vec3(1., .60, .26) * (.0030 / (dot(l, l) + .0020)) * (1. - .75 * d); o = vec4(max(col, 0.), distance(vPos, cameraPosition));
 }`;
-var veil = (fragment2, uniforms) => new ShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT12, fragmentShader: HEAD2 + fragment2, uniforms, side: DoubleSide, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor });
+var veil = (fragment2, uniforms) => new ShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT12, fragmentShader: HEAD3 + fragment2, uniforms, side: DoubleSide, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor });
 var STEAM = ` uniform float uTime; void main() { float y = vUv.y, t = uTime * .11, x = vUv.x - .5 + (n1(y * 2.2 - t * 3.) - .5) * .55 * y; float w = .10 + .22 * y, s = exp(-x * x / (w * w)) * smoothstep(0., .10, y) * smoothstep(1., .35, y);
   s *= smoothstep(.34, .80, n2(vec2(x * 5. + 3., y * 3.4 - uTime * .42)) * .65 + n2(vec2(x * 11., y * 7. - uTime * .66)) * .35 + .10); o = vec4(vec3(1., .80, .56) * .42 * s, s * .16); }`;
 var TEAR2 = ` uniform float uOpen; void main() { vec2 p = vec2(vUv.x - .5, (vUv.y - .5) * 2.); float tall = mix(.05, .96, smoothstep(0., .55, uOpen)), x = abs(p.x + .012 * (n1(vUv.y * 21.) - .5)), w = .012 * uOpen * sqrt(max(1. - p.y * p.y / (tall * tall), 0.)) + 1e-4;
@@ -67770,7 +70432,7 @@ async function boot() {
     ui.showTitle();
   });
   const lib = new Library({ getAsset, renderer, shared, texScale: guess.small ? 0.5 : 1 }), audio = new AudioEngine({ getAsset }), signs = new SignSystem({ renderer, getAsset, shared, layers: guess.small ? 2 : 3 }), outside = new Outside({ getAsset, renderer, shared });
-  const cast = loadHumans({ getAsset, renderer, capacity: 56, textureSize: guess.small ? 512 : 1024, uniforms: { uPt: shared.uPt, uPtCol: shared.uPtCol, uFrame: shared.uFrame } }), sky = outside.load();
+  const cast = loadHumans({ getAsset, renderer, capacity: 56, textureSize: guess.small ? 512 : 1024, uniforms: { uPt: shared.uPt, uPtCol: shared.uPtCol, uBeam: shared.uBeam, uBeamDir: shared.uBeamDir, uBeamCol: shared.uBeamCol, uFrame: shared.uFrame } }), sky = outside.load();
   cast.catch(() => {
   });
   sky.catch(() => {
@@ -67802,7 +70464,10 @@ async function boot() {
   ui.setLoading(0.76, "Printing the signs");
   await prints;
   mark2("signs");
-  const input = new Input(canvas2), game = new Game({ renderer, pipe, shared, lib, audio, ui, people, signs, outside, kit: { CrystalView, Machine, Portal, Exchange }, rooms: ROOMS2 });
+  const carView = await CarView.load({ getAsset, lib, shared, renderer, small: guess.small });
+  mark2("car");
+  await breath();
+  const input = new Input(canvas2), game = new Game({ renderer, pipe, shared, lib, audio, ui, people, signs, outside, carView, kit: { CrystalView, Machine, Portal, Exchange }, rooms: ROOMS2 });
   let W3 = 0, H3 = 0, D2 = 0;
   const fit = (force) => {
     const w = Math.max(2, innerWidth), h = Math.max(2, innerHeight), d = devicePixelRatio || 1;
