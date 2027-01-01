@@ -62,6 +62,11 @@ const ICONS = {
   ticket: '<path fill-rule="evenodd" d="M2 6h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4zM15 8.2v1.6h1.5V8.2zm0 3v1.6h1.5v-1.6zm0 3v1.6h1.5v-1.6z"/>',
   map: '<path fill-rule="evenodd" d="M2.6 5.6 8.9 3.2l6.2 2.4 6.3-2.4v15.2l-6.3 2.4-6.2-2.4-6.3 2.4zM8.1 5.7 4.4 7.1v11.1l3.7-1.4zM9.9 5.7v11.1l4.2 1.6V7.3zM15.9 7.3v11.1l3.7-1.4V5.9z"/>',
   mouse: line('M12 2.4a5.6 5.6 0 0 1 5.6 5.6v8a5.6 5.6 0 0 1-11.2 0V8A5.6 5.6 0 0 1 12 2.4Z', 1.7) + line('M12 5.8v4', 2),
+  // behind the wheel: a bulb horn, the hand brake as every dashboard has it, a door that stands open, and a stick that goes both ways
+  horn: '<circle cx="5.4" cy="15.7" r="4.1"/><path d="M8.7 11.6 11.3 10.4C14.9 8.8 16.3 6 16.6 2.4L18.6 1.5 23.6 13.1 21.6 14C18.8 11.8 15.9 11.3 12.9 13.1L10.3 14.8Z"/>',
+  handbrake: '<circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.9"/>' + line('M4.9 4.6a10.3 10.3 0 0 0 0 14.8M19.1 4.6a10.3 10.3 0 0 1 0 14.8', 1.9) + '<path fill-rule="evenodd" d="M9.9 8.2h2.7a2.5 2.5 0 0 1 0 5h-.8v2.7H9.9zm1.9 1.6v1.8h.7a.9.9 0 0 0 0-1.8z"/>',
+  getout: '<path fill-rule="evenodd" d="M5.4 1.8h4.2a3.6 3.6 0 0 1 3.6 3.6v13.2a3.6 3.6 0 0 1-3.6 3.6H5.4a3.6 3.6 0 0 1-3.6-3.6V5.4a3.6 3.6 0 0 1 3.6-3.6zM4 7.2 4.7 10h5.6L11 7.2Q7.5 5.9 4 7.2zM4.5 16.4v2.3h6v-2.3z"/>' + line('M13 7.6 18.6 3.4', 2.1) + line('M12 13.4h9.2M17.6 9.4l4 4-4 4', 2.3),
+  drive: '<circle cx="12" cy="12" r="9.4" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="3"/><path d="M12 4.2 14.6 7.4H9.4zM12 19.8 9.4 16.6h5.2zM4.2 12l3.2-2.6v5.2zM19.8 12l-3.2 2.6V9.4z"/>',
   phones: line('M4 15v-2.6a8 8 0 0 1 16 0V15', 1.8) + '<path d="M2.9 13.8h3.9v7H4.9a2 2 0 0 1-2-2zM17.2 13.8h3.9v5a2 2 0 0 1-2 2h-1.9z"/>',
 };
 export const icon = (name, cls = '') => `<svg class="ti-icon ${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONS[name]}</svg>`;

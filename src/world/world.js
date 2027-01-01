@@ -28,7 +28,7 @@ export class World {
   constructor({ library, shared, seed = 1, host = null }) {
     this.lib = library; this.shared = shared; this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.cells = new Map(); this.list = []; this.pool = new Map(); this.reduceFlashing = false;
     if (host) { this.light = host.light; this.tex = host.tex; } else { this.light = new Float32Array(CELL_TEX * CELL_TEX * 3 * 4); this.tex = new THREE.DataTexture(this.light, CELL_TEX, CELL_TEX * 3, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true; shared.tCells.value = this.tex; }
-    this.pulse = null; this.time = 0; this.w = new Float32Array(8); this.ix = new Int32Array(8); this.level = [1, 1, 1, 1, 1];
+    this.solid = null; this.pulse = null; this.time = 0; this.w = new Float32Array(8); this.ix = new Int32Array(8); this.level = [1, 1, 1, 1, 1];
     /** Room name → linear colour of its "special" light group: the Machine in the hub, a crystal in its room, black once that is gone. */
     this.special = {}; this.setSeed(seed); this.onCell = null; this.offCell = null; this._l = [0, 0]; this._a = {}; this._b = {}; this._h = {};
     /** Functions (cx, cz, t, m, cell) that may change the light of a cell: m = {own, add, r, g, b, acc, haze, special}, all multiplicative except add. */
@@ -133,7 +133,7 @@ export class World {
    *  `mood` counts the crystals taken: a third of the halls are not quite as they were when you come back to them. */
   dressOf(cx, cz) {
     let h = hash(this.seed, cx, cz, 11); for (let k = 1; k <= this.mood; k++) if (hash(this.seed + k, cx, cz, 12) % 3 === 0) h = hash(this.seed + k, cx, cz, 11); const n = INFO - 1, rare = 1 << n - 1;
-    return 1 | (h & rare - 1 | ((h >>> 8) % 7 < 2 ? rare : 0)) << 1 | (this.infoAt(cx, cz) ? 1 << INFO : 0);
+    const all = 1 | (h & rare - 1 | ((h >>> 8) % 7 < 2 ? rare : 0)) << 1 | (this.infoAt(cx, cz) ? 1 << INFO : 0); return ((cx + 2) & 15) === 0 && (cz & 7) === 0 ? all & ~(1 << 6) : all;       // no luggage queueing where the car is on show (game/car.js)
   }
   /** Whether a hall has its information point (see extras.js). Where the ways meet there always is one, and in the lounge a map; of the ordinary halls one in every
    *  stretch of four, so that they neither crowd together nor leave anybody without for long. In the first stretch it is the hall in which one wakes up. All this
@@ -158,9 +158,9 @@ export class World {
 
   // ------------------------------------------------------------------ queries
   /** Distance in metres to the nearest obstacle (0 = inside one). */
-  clearance(x, z, crouch = 0) {
-    const c = this.cellAt(x, z); return c ? this.clearIn(c, x, z, crouch) : 0;
-  }
+  clearance(x, z, crouch = 0) { const d = this.open(x, z, crouch), s = this.solid; return s ? Math.min(d, s(x, z)) : d; }
+  /** The same without the one thing that somebody may have left in the hall (`solid`: a function of x and z like this one; see game/car.js). */
+  open(x, z, crouch = 0) { const c = this.cellAt(x, z); return c ? this.clearIn(c, x, z, crouch) : 0; }
   clearIn(c, x, z, crouch) {
     const l = this.toLocal(c, x, z, this._l), w = c.def.walk, hx = c.def.meta.half[0], hz = c.def.meta.half[1]; const fx = (l[0] + hx) / w.cell - .5, fz = (l[1] + hz) / w.cell - .5; if (fx < -.51 || fz < -.51 || fx > w.w - .49 || fz > w.h - .49) return 0;
     const x0 = Math.min(Math.max(Math.floor(fx), 0), w.w - 1), z0 = Math.min(Math.max(Math.floor(fz), 0), w.h - 1), x1 = Math.min(x0 + 1, w.w - 1), z1 = Math.min(z0 + 1, w.h - 1), u = Math.min(Math.max(fx - x0, 0), 1), v = Math.min(Math.max(fz - z0, 0), 1), D = w.data, at = (i, j) => D[(j * w.w + i) * 2 + crouch];

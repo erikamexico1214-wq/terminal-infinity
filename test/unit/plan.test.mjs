@@ -122,6 +122,24 @@ for (const [W, H] of [[1280, 720], [740, 342], [390, 664], [2560, 1080], [667, 3
     });
   } w.setSeed(11); m.raise(false, true); run(1);
 }
+// the car: on the spot where there is room, off everything that is written where there is none, and not somewhere else in every frame
+{
+  const boxed = (b, o) => Math.min(b[2], o[2]) - Math.max(b[0], o[0]) > .5 && Math.min(b[3], o[3]) - Math.max(b[1], o[1]) > .5; let over = 0, moves = 0, seen = 0;
+  for (const [W, H] of [[1280, 720], [740, 342], [390, 664]]) for (const [n, known] of [[1, [0, 2]], [2, FIVE], [3, []]]) {
+    m.reset(); m.resize(W, H, 1); w.setSeed(40 + n); put(known); m.raise(true, true); const park = (x, z, me = [150, 96]) => { const plan = planOf(w, 24, 0); m.set({ plan, me: { x: me[0], z: me[1], yaw: 0 }, car: { x, z } }); run(.08); return m.car.box; }, r = m.S.plan;
+    let b = park(-48, 0), at = pointOn(r, -48, 0, m.S.upright); ok(m.car.on && m.car.spot === 0 && Math.abs((b[0] + b[2]) / 2 - at[0]) < 1, 'the car is not where it stands', W, m.car);
+    b = park(-48, 0, [-48, 1]); ok(m.car.spot > 0 && !boxed(b, m.mine), 'the car lies under the red mark', W, m.car);
+    let was = -1; for (let x = -190; x < 190; x += 1.5) for (const z of [1]) { b = park(x, z); seen++; if (m.lettered.some(o => boxed(b, o)) || m.written.some(o => boxed(b, o))) over++; if (was >= 0 && m.car.spot !== was) moves++; was = m.car.spot; ok(b[0] > r.x - 1 && b[2] < r.x + r.w + 1 && b[1] > r.y - 1 && b[3] < r.y + r.h + 1, 'the car leaves the sheet', W, x, b); }
+    const prints = m.art; let again = 0; m.art = function (g) { again++; prints.call(this, g); }; for (let x = 0; x < 60; x += .5) park(x, 0); ok(!again, 'printed again because the car has moved', again); delete m.art;
+    m.set({ car: null }); run(.1); ok(!m.car.on && !/car/.test(m.words()), 'a car that is nowhere'); m.raise(false, true); run(.2);
+  }
+  ok(over < seen * .02, `${over} of ${seen} times the car lies on words`); ok(moves < seen * .12, 'its plate jumps about', moves, seen);
+  const say = (me, car) => { m.set({ plan: planOf(w, 24, 0), me: { x: me[0], z: me[1], yaw: me[2] || 0 }, car: { x: car[0], z: car[1] } }); return m.carWords(); };
+  for (const [me, car, words] of [[[24, 0], [-48, 0], /this pier, 70 m, to your left/], [[180, 0], [-180, 0], /this pier, 25 m, to your right/], [[20, 96], [-48, 0], /other pier, 160 m over the bridge/], [[0, 48], [0, 0], /50 m from here/], [[24, 0], [24, 1], /car is where you are/]]) ok(words.test(say(me, car)), 'says', say(me, car), 'not', words);
+  // and on the boards, wherever it is and whoever asks
+  const { board } = await import('../../src/world/kioskart.js'), plan = planOf(w, 24, 0); for (const car of [undefined, null, { x: -48, z: 0 }, { x: 24, z: 2 }, { x: -191.9, z: 50 }, { x: 100, z: 143 }]) for (const here of [null, [24, 2]]) for (const known of [FIVE.map(() => true), undefined]) { const { g, log } = recorder(); for (const paint of board) paint(g, { W: 720, H: 1254, plan, known, here, car }); ok(log.depth === 0 && log.calls > 200, 'the board', car, here); }
+  w.setSeed(11); console.log(`the car: ${seen} places, on words ${over} times, its plate moved ${moves} times`);
+}
 // for somebody who asked for less motion it is simply there, and then the sheet rests
 {
   const still = new TerminalMap(host, { sound: () => {}, reduced: () => true }); let wishes = 0; still.resize(1280, 720, 1); put([1], [], still); still.raise(true); run(.2); put([1, 3], [], still); run(1); ok(still.ringed[3] === 1 && !still.job && !still.fades.length, 'still writing', still.ringed);

@@ -211,8 +211,11 @@ export class Things {
   /** Where everything is on the sheet by now. At home it keeps the place where one left the building. */
   show() {
     const g = this.game; if (g.state === 'home' || g.state === 'end') return; const s = this.sheet, p = g.player, P = p.pos, w = g.world, r = this.at; onSheet(this.#plan(), P.x, P.z, r); s.me.x = r[0]; s.me.z = r[1]; s.me.yaw = p.yaw; s.known = this.known; s.taken = g.taken;
-    for (let i = 0; i < 5; i++) { if (!this.known[i] || g.taken[i]) { s.way[i] = null; continue; } const q = g.places[i], e = s.way[i] = this.ways[i]; e.dist = w.walkDistance(P.x, P.z, q.x, q.z); w.route(P.x, P.z, q.x, q.z, r); e.bearing = Math.atan2(r[0] * p.right.x + r[1] * p.right.z, r[0] * p.forward.x + r[1] * p.forward.z); } g.ui?.setMap?.(s);
+    for (let i = 0; i < 5; i++) { if (!this.known[i] || g.taken[i]) { s.way[i] = null; continue; } const q = g.places[i], e = s.way[i] = this.ways[i]; e.dist = w.walkDistance(P.x, P.z, q.x, q.z); w.route(P.x, P.z, q.x, q.z, r); e.bearing = Math.atan2(r[0] * p.right.x + r[1] * p.right.z, r[0] * p.forward.x + r[1] * p.forward.z); } s.car = this.parked(s.plan, w, P); g.ui?.setMap?.(s);
   }
+
+  /** Where the car is on the sheet: nothing while one sits in it. */
+  parked(plan) { const c = this.game.car; if (!c || c.busy) return null; const r = onSheet(plan, c.x, c.z, c.sheet), o = this._car ??= { x: 0, z: 0 }; o.x = r[0]; o.z = r[1]; return o; }
 
   // ------------------------------------------------------------------ the rotunda
   /** The Machine has nothing against being asked. It means well. */

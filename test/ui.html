@@ -44,7 +44,7 @@ const STATS = { time: 1421, distance: 2380, gates: 117, noticed: 31, order: [2, 
 // a building without a graphics card: enough of it to print a map
 const building = Object.assign(Object.create(World.prototype), { _a: {}, _b: {}, _h: {} }); building.setSeed(7);
 const moment = (id, left = 4) => ({ seed: 7, key: 31 + (id ?? 9) * 7, turn: 0, left, clue: id === undefined ? null : { id, dist: 137 }, stats: { distance: 812, gates: 9 } });
-const map = (known, taken = [F, F, F, F, F]) => { walk(); ui.giveMap(true); ui.setMap({ plan: planOf(building, 30, 2), me: { x: 30, z: 2, yaw: 1.9 }, known, taken, way: known.map((k, i) => (k && !taken[i] ? { dist: 60 + i * 47, bearing: i * 1.1 - 1.4 } : null)), trail: [[24, 5], [26, 3], [30, 2]] }); ui.toggleMap(true, true); };
+const map = (known, taken = [F, F, F, F, F], car = { x: -48, z: 0 }) => { walk(); ui.giveMap(true); ui.setMap({ plan: planOf(building, 30, 2), me: { x: 30, z: 2, yaw: 1.9 }, car, known, taken, way: known.map((k, i) => (k && !taken[i] ? { dist: 60 + i * 47, bearing: i * 1.1 - 1.4 } : null)), trail: [[24, 5], [26, 3], [30, 2]] }); ui.toggleMap(true, true); };
 const thing = (kind, data, verb = 'Put it back') => { walk(); ui.showThing(kind, data); ui.setPrompt(verb); ui.caption('Two items have ▒▒▒▒ collected. If ▒▒▒▒▒ passengers are looking at you, please do not be concerned.', { seconds: 600 }); };
 // ---- a stand-in for the field (src/world/field.js): the same sky, sun and tree in the same places, painted in half a second. near: 0 where one wakes up, 1 where the run ends
 const meadow = Object.assign(document.createElement('canvas'), { id: 'meadow' }); view.after(meadow);
@@ -62,6 +62,14 @@ function paintMeadow(near = 0, down = 0) {
   for (const [lx, ly] of twigs) for (let i = 0; i < 9; i++) { const a = r() * 6.3, q = size * .045 * Math.sqrt(r()), px = lx + Math.cos(a) * q * 1.4, py = ly + Math.sin(a) * q, lit = Math.max(0, .5 + (px - tx) / size) * r() ** 2; x.fillStyle = rgb([.035 + .5 * lit, .045 + .42 * lit, .015 + .06 * lit], .9); x.beginPath(); x.ellipse(px, py, size * .009, size * .005, r() * 3, 0, 7); x.fill(); }
   grass((foot - hz) / F, H * .62 / F + down, 15000);
   const air = x.createLinearGradient(0, hz - F * .1, 0, hz + F * .09); air.addColorStop(0, 'rgba(255,222,188,0)'); air.addColorStop(.6, 'rgba(255,222,188,.34)'); air.addColorStop(1, 'rgba(255,222,188,0)'); x.fillStyle = air; x.fillRect(0, 0, W, H);
+}
+/** What somebody at the wheel has in front of them, roughly, and a bright floor in front of that: for finding out whether one can read what lies on it. */
+function cockpit() {
+  const W = meadow.width = innerWidth, H = meadow.height = innerHeight, x = meadow.getContext('2d'), F = H / 2 / Math.tan(.59); meadow.hidden = false; x.clearRect(0, 0, W, H); const at = (X, Y, Z) => [W / 2 - X * F / Z, H / 2 - Y * F / Z];
+  for (const px of [.36, .62]) { const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(255,240,205,.72)'); g.addColorStop(.5, 'rgba(255,240,205,.30)'); g.addColorStop(1, 'rgba(255,240,205,0)'); x.save(); x.translate(W * px, H * .60); x.scale(H * .62, H * .24); x.fillStyle = g; x.fillRect(-1, -1, 2, 2); x.restore(); }
+  const shape = (c, pts) => { x.fillStyle = c; x.beginPath(); pts.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...at(...p))); x.fill(); };
+  shape('#8f1d1c', [[1.1, -.28, .95], [-.42, -.28, .95], [-.3, -.42, 1.95], [.95, -.42, 1.95]]); shape('#0c0d0e', [[1.2, -.30, .62], [-.45, -.30, .62], [-.45, -.9, .5], [1.2, -.9, .5]]); shape('#101113', [[-.42, 1, .5], [-.50, 1, .5], [-.50, -.32, .72], [-.40, -.32, .72]]);
+  const [cx, cy] = at(0, -.36, .42), r = .19 * F / .42; x.strokeStyle = '#ded6c0'; x.lineWidth = r * .10; x.beginPath(); x.ellipse(cx, cy, r, r * .80, 0, 0, 7); x.stroke(); x.fillStyle = '#ded6c0'; x.fillRect(cx - r, cy - r * .05, r * 2, r * .10); x.beginPath(); x.arc(cx, cy, r * .2, 0, 7); x.fill();
 }
 const field = (near, down) => { walk(); paintMeadow(near, down); };
 const LONG = { time: 4985, distance: 12380, gates: 417, noticed: 2031, read: 118 };
@@ -107,6 +115,12 @@ const STATES = {
   'pass-words': () => { pass([1, 2, 0, 1, 0], { bearing: -.62, distance: 143 }); ui.setPrompt('Take the crystal'); ui.caption('Final call for passenger ▒▒▒▒, travelling to ▒▒▒▒▒▒. Please proceed to gate ▒▒.', { seconds: 600 }); },
   'pass-5': () => pass([2, 2, 1, 1, 1], { bearing: .18, distance: 24 }),
   'pass-dark': () => { ui.setPassLight(.42, .47, .50); pass([1, 0, 0, 1, 0], { bearing: 1.9, distance: 412 }); },
+  'get-in': () => { walk(); ui.setPrompt('Get in'); },
+  'driving': () => { walk(); cockpit(); ui.setDriving(true); ui.hud.drive(600); },
+  'driving-all': () => { walk(); cockpit(); gems([T, F, T, F, F], [F, T, F, F, F]); ui.setDriving(true); ui.hud.drive(600); ui.setStamina(.38); ui.setPrompt('Get out'); ui.setGuide({ bearing: -.3, distance: 86, label: 'Machine' }); ui.caption('Would the owner of a small car please return to it. It is ▒▒▒▒▒▒.', { seconds: 600 }); },
+  'driving-stands': () => { walk(); cockpit(); ui.setDriving(true); ui.tip(null); ui.hud.drive(0); ui.setPrompt('Get out'); },
+  'driving-map': () => { map([T, F, T, F, F], undefined, { x: 30, z: 2 }); cockpit(); ui.setDriving(true); ui.setPrompt('Get out'); },
+  'driving-pause': () => { walk(); cockpit(); ui.setDriving(true); ui.showPause(); },
   'pointer-lost': () => { walk(); ui.setPointerState('lost'); },
   'pointer-refused': () => { walk(); ui.setPointerState('refused'); },
   'pause': () => { walk(); ui.showPause(); },

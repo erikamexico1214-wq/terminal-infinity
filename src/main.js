@@ -17,6 +17,7 @@ import { CrystalView } from './game/crystals.js';
 import { Machine } from './game/machine.js';
 import { Portal } from './game/portal.js';
 import { Exchange } from './game/exchange.js';
+import { CarView } from './game/car_view.js';
 import { ROOMS } from './world/rooms/index.js';
 
 const MODULES = ['hub', 'gate_a', 'gate_b', 'transit', 'junction', 'bridge', 'baggage', 'dutyfree', 'lounge', 'security', 'gate_inf', 'jetway', 'home'];
@@ -35,12 +36,13 @@ async function boot() {
 
   // ---- fetch and unpack, in an order that keeps the progress bar honest
   const lib = new Library({ getAsset, renderer, shared, texScale: guess.small ? .5 : 1 }), audio = new AudioEngine({ getAsset }), signs = new SignSystem({ renderer, getAsset, shared, layers: guess.small ? 2 : 3 }), outside = new Outside({ getAsset, renderer, shared });
-  const cast = loadHumans({ getAsset, renderer, capacity: 56, textureSize: guess.small ? 512 : 1024, uniforms: { uPt: shared.uPt, uPtCol: shared.uPtCol, uFrame: shared.uFrame } }), sky = outside.load(); cast.catch(() => {}); sky.catch(() => {});
+  const cast = loadHumans({ getAsset, renderer, capacity: 56, textureSize: guess.small ? 512 : 1024, uniforms: { uPt: shared.uPt, uPtCol: shared.uPtCol, uBeam: shared.uBeam, uBeamDir: shared.uBeamDir, uBeamCol: shared.uBeamCol, uFrame: shared.uFrame } }), sky = outside.load(); cast.catch(() => {}); sky.catch(() => {});
   let printing = false; const prints = params.has('fast') ? null : signs.prepare(p => { if (printing) ui.setLoading(.76 + p * .08); }); prints?.catch(() => {});                  // paints between the downloads
   await lib.load(p => ui.setLoading(.02 + p * .30, 'Laying the floors')); mark('materials'); await Promise.all(['hero', 'home'].map(n => lib.loadProps(n))); mark('props'); await breath();
   for (let i = 0; i < MODULES.length; i++) { ui.setLoading(.32 + .34 * i / MODULES.length, ['Turning on the lights', 'Opening the gates', 'Cleaning the windows'][Math.floor(i / MODULES.length * 3)]); (await lib.loadModule(MODULES[i])).captureEnv(); await breath(); }
   mark('rooms'); ui.setLoading(.68, 'Seating the passengers'); const people = await cast; mark('people'); await sky; mark('outside'); await breath(); printing = true; ui.setLoading(.76, 'Printing the signs'); await prints; mark('signs');
-  const input = new Input(canvas), game = new Game({ renderer, pipe, shared, lib, audio, ui, people, signs, outside, kit: { CrystalView, Machine, Portal, Exchange }, rooms: ROOMS });
+  const carView = await CarView.load({ getAsset, lib, shared, renderer, small: guess.small }); mark('car'); await breath();
+  const input = new Input(canvas), game = new Game({ renderer, pipe, shared, lib, audio, ui, people, signs, outside, carView, kit: { CrystalView, Machine, Portal, Exchange }, rooms: ROOMS });
 
   // ---- picture size and quality
   let W = 0, H = 0, D = 0; const fit = force => { const w = Math.max(2, innerWidth), h = Math.max(2, innerHeight), d = devicePixelRatio || 1; if (!force && w === W && h === H && d === D) return; W = w; H = h; D = d; game.cam.aspect = w / h; game.cam.updateProjectionMatrix(); pipe.resize(w, h, devicePixelRatio || 1, gov.scale || 1); dirty = true; };

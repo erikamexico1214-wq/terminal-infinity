@@ -46,7 +46,7 @@ export class Pipeline {
     // look: everything gameplay may animate
     this.look = { exposure: 1.0, bloom: .075, grain: .8, vignette: .42, aberration: .0014, strain: 0, tint: new THREE.Vector3(1, 1, 1), flash: 0, fade: new THREE.Vector4(0, 0, 0, 0), warp: 0, sharp: .55, auto: 1, glow: .012 };
     const u = v => ({ value: v }), depth = () => ({ tDepth: u(null), uInvRel: u(this.invRel), uCam: u(this.camPos) });
-    this.mHaze = this.mat(P.HAZE_FRAG, { ...depth(), tColor: u(null), tCells: shared.tCells, uFrame: u(0), uFogDensity: shared.uFogDensity, uTime: shared.uTime, uSteps: u(10), uPt: shared.uPt, uPtCol: shared.uPtCol, uGlow: u(.01) });
+    this.mHaze = this.mat(P.HAZE_FRAG, { ...depth(), tColor: u(null), tCells: shared.tCells, uFrame: u(0), uFogDensity: shared.uFogDensity, uTime: shared.uTime, uSteps: u(10), uPt: shared.uPt, uPtCol: shared.uPtCol, uBeam: shared.uBeam, uBeamDir: shared.uBeamDir, uBeamCol: shared.uBeamCol, uGlow: u(.01) });
     this.mTaa = this.mat(P.TAA_FRAG, { ...depth(), tCur: u(null), tHist: u(null), uCurSize: u(new THREE.Vector2()), uOutSize: u(this.size), uJitter: u(this.jitter), uPrevRel: u(this.prevRel), uReset: u(1), uBlend: u(.085) });
     this.mDown = this.mat(P.BLOOM_DOWN, { tSrc: u(null), uTexel: u(new THREE.Vector2()), uFirst: u(1) });
     this.mUp = this.mat(P.BLOOM_UP, { tSrc: u(null), tAdd: u(null), uTexel: u(new THREE.Vector2()), uMix: u(.5) });
@@ -131,7 +131,7 @@ export function createShared() {
   const v = x => ({ value: x }), V4 = () => new THREE.Vector4(), V3 = () => new THREE.Vector3();
   return {
     tMat: v(null), tLA: v(null), tLN: v(null), tSA: v(null), tSN: v(null), tWear: v(null), tCells: v(null), uTime: v(0), uFogDensity: v(.008), uHaze: v(V3()),
-    uPt: v([V4(), V4(), V4()]), uPtCol: v([V3(), V3(), V3()]), tMirror: v(null), uMirrorVP: v(new THREE.Matrix4()), uMirrorSize: v(new THREE.Vector2(1, 1)), uMirrorOn: v(1), tContact: v(null), uContact: v(V4()),
+    uPt: v([V4(), V4(), V4()]), uPtCol: v([V3(), V3(), V3()]), uBeam: v(V4()), uBeamDir: v(V3().set(0, 0, 1)), uBeamCol: v(V3()), tMirror: v(null), uMirrorVP: v(new THREE.Matrix4()), uMirrorSize: v(new THREE.Vector2(1, 1)), uMirrorOn: v(1), tContact: v(null), uContact: v(V4()),
     tSceneColor: v(null), tSceneDepth: v(null), uSceneSize: v(new THREE.Vector2(1, 1)), uInvVP: v(new THREE.Matrix4()), uVP: v(new THREE.Matrix4()), uFrame: v(0), uSsr: v(20), uAmb: v(Array.from({ length: 6 }, V3)),
   };
 }

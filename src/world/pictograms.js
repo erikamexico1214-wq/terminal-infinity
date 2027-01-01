@@ -167,6 +167,10 @@ const DRAW = {
   seat(g) { round(g); g.lineJoin = 'round'; line(g, 10, 24, 10, 34, 58, 76, 58); sharp(g); line(g, 7, 30, 74, 80, 74); line(g, 7, 40, 74, 33, 96); line(g, 7, 70, 74, 77, 96); },
   train(g, paper) { box(g, 20, 4, 60, 76, 12); poly(g, [28, 80, 40, 80, 24, 98, 12, 98]); g.fill(); poly(g, [60, 80, 72, 80, 88, 98, 76, 98]); g.fill(); g.fillStyle = paper; box(g, 27, 20, 46, 26, 4); disc(g, 33, 64, 5.6); disc(g, 67, 64, 5.6); box(g, 38, 9, 24, 5, 2); },
   taxi(g, paper) { box(g, 39, 14, 22, 9, 2); g.beginPath(); g.moveTo(22, 48); g.lineTo(31, 28); g.quadraticCurveTo(33, 24, 38, 24); g.lineTo(62, 24); g.quadraticCurveTo(67, 24, 69, 28); g.lineTo(78, 48); g.closePath(); g.fill(); box(g, 10, 46, 80, 28, 8); box(g, 16, 68, 14, 18, 3); box(g, 70, 68, 14, 18, 3); g.fillStyle = paper; poly(g, [31, 46, 37, 31, 63, 31, 69, 46]); g.fill(); disc(g, 24, 59, 5); disc(g, 76, 59, 5); },
+  car(g, paper) {                                                                                       // from the side, which a taxi never is: a small round one, as they were built in 1961
+    g.beginPath(); g.moveTo(2, 63); g.bezierCurveTo(1, 53, 4, 46.5, 12, 45); g.bezierCurveTo(18, 31, 25, 23, 38, 23); g.lineTo(52, 23); g.bezierCurveTo(62, 23, 67, 31, 73, 43); g.bezierCurveTo(88, 44, 98, 47, 98, 60); g.lineTo(98, 65); g.arcTo(98, 71, 92, 71, 6); g.lineTo(8, 71); g.arcTo(2, 71, 2, 65, 6); g.closePath(); g.fill();
+    const ink = g.fillStyle; g.fillStyle = paper; for (const x of [24, 76]) disc(g, x, 70, 14.4); poly(g, [20.5, 44, 27, 35, 33, 30.6, 42.5, 30.4, 42.5, 44]); g.fill(); poly(g, [48, 30.4, 54, 30.6, 59, 34.8, 64.4, 44, 48, 44]); g.fill(); disc(g, 89.6, 54.4, 3.9); g.fillStyle = ink; for (const x of [24, 76]) disc(g, x, 70, 10.2);
+  },
 };
 export const PICTOGRAMS = Object.keys(DRAW);
 

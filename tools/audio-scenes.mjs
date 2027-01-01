@@ -296,6 +296,62 @@ const sold = ({ from = 0, seconds = 78, calm = false } = {}) => [({ from, second
   };
 }, { from, seconds, calm }];
 
+/** At the wheel. plan: [until (s), gas -1..1, hand brake?, surface?, space?]. outside: one stands three metres from the kerb instead. story: getting in
+ *  comes before it, getting out after it. The car is the one of game/car.js, as far as the ear is concerned. */
+const drive = ({ plan, solo = null, outside = false, story = false, tune = false, options = {} }) => [({ plan, solo, outside, story, tune, options }) => {
+  const TOP = [4.2, 8, 13.5], FROM = [0, 3.4, 7], go = story ? 3.2 : 0, leave = go + plan.at(-1)[0], home = { x: 0, y: 0, z: 0 };
+  let v = 0, gear = 0, shift = 0, rpm = story ? 0 : 850, load = 0, slip = 0, hand = false;
+  return {
+    seconds: leave + (story ? 6 : 0.5),
+    solo,
+    options,
+    frame(e, s, t, i) {
+      const now = plan.find(([until]) => t - go < until) ?? plan.at(-1), [, gas, brake = false, surface = 'terrazzo', space = 'concourse'] = now, is = at => i === Math.round(at * 60), dt = 1 / 60;
+      const seated = story ? Math.max(0, Math.min(1, t < leave ? t / 1.5 : 1 - (t - leave) / 0.8)) : outside ? 0 : 1, driving = t >= go && t < leave, pos = { x: home.x, y: 0.6, z: home.z };
+      if (i === 0) e.setReverb(space, true);
+      s.space = space;
+      if (story) {
+        if (is(0.1)) e.play('carDoor', { open: true, pos });
+        if (is(1.5)) e.play('carDoor', { open: false, pos });
+        if (is(1.9)) this.start = t, e.play('carStart', { pos });
+        if (is(leave)) e.play('carStop', { pos }), e.play('carDoor', { open: true, pos });
+        if (is(leave + 1)) e.play('carDoor', { open: false, pos });
+      }
+      if (driving) {
+        if (brake !== hand) e.play('carHandbrake', { on: (hand = brake), pos });
+        v = Math.max(0, v + (gas > 0 ? gas * 3.4 * Math.max(0, 1 - v / 12.6) : gas * 7) * dt - (brake ? 4 * dt : 0) - 0.25 * dt);
+        if (gear < 2 && v > TOP[gear] * 0.93) gear++, shift = 0.22;
+        else if (gear > 0 && v < FROM[gear]) gear--, shift = 0.15;
+        shift -= dt;
+        const turns = 850 + v / TOP[gear] * 4000, rev = shift > 0 ? turns * 0.9 : Math.max(turns, v < 1.2 && gas > 0.1 ? 1500 : 0);
+        rpm += (rev - rpm) * (1 - Math.exp(-9 * dt));
+        load += ((shift > 0 ? 0 : Math.max(0, gas)) - load) * (1 - Math.exp(-8 * dt));
+        slip += ((brake && v > 1 ? 0.6 : 0) - slip) * (1 - Math.exp(-9 * dt));
+        home.x += v * dt;
+      } else rpm += ((story && t > 2.1 && t < go ? 1500 : 0) - rpm) * (1 - Math.exp(-7 * dt));
+      if (outside) home.x = -20 + 40 * t / leave;
+      e.setListener(outside ? { x: 0, y: 1.62, z: 3 } : { x: home.x, y: 1.1, z: home.z - 0.3 * seated + 1.3 * (1 - seated) }, { x: 1, y: 0, z: 0.3 * Math.sin(t) }, { x: 0, y: 1, z: 0 });
+      s.driving = seated > 0.5;
+      const on = !story || (t > 1.9 && t < leave + 1.1);
+      if (on) e.loop('car', 'car', { pos }).set({ rpm, load, speed: v, slip, surface, inside: seated, gain: 1 });
+      if (!on && e.loops.has('car')) e.loop('car', 'car').stop(0.4);
+      if (tune) s.crystal = { id: tune.id, pos: { x: tune.at, y: 1, z: 3 }, strength: Math.max(0, 1 - Math.abs(tune.at - home.x) / 46) ** 1.7 };
+      if (tune && driving) e.loop('radio', 'radio', { pos }).set({ inside: seated, gain: 1, crystal: s.crystal });
+      if (!driving && e.loops.has('radio')) e.loop('radio', 'radio').stop(0.3);
+    },
+  };
+}, { plan, solo, outside, story, tune, options }];
+/** The radio by itself, from nowhere near a crystal to right beside it, and away again. */
+const radio = (id, solo = ['car']) => [({ id, solo }) => ({
+  seconds: 44,
+  solo,
+  frame(e, s, t) {
+    const strength = id === null ? 0 : Math.max(0, Math.min(1, (t - 12) / 12)) * Math.max(0, Math.min(1, (44 - t) / 6));
+    e.loop('radio', 'radio', { inside: 1 }).set({ crystal: id === null ? null : { id, strength } });
+  },
+}), { id, solo }];
+const LAP = [[1.5, 0], [6, 0.75], [9, 0.3], [11, 1], [15, 1], [17, 0], [19, -0.6], [21, 0], [23, 0.9], [25, 0.2, true], [27, 0]];
+
 const five = [0, 1, 2, 3, 4], arm = { x: 0.2, y: 1.2, z: -1.1 }, onTheLine = LINES.filter(l => l.tags.includes('call'));
 const all = (names, fn) => Object.fromEntries(names.map(name => fn(name)));
 /** name → [function, its argument] */
@@ -380,6 +436,18 @@ const SITUATIONS = {
   ...all(onTheLine, line => [`phone.${line.id}`, call(line)]),
   'insert.all': allFive,
   'pan.turning': turningHead,
+  ...all([['carDoor', 2, { open: true }], ['carDoorShut', 2, { open: false }, 'carDoor'], ['carStart', 3.5], ['carStop', 4.5], ['carHorn', 3, { seconds: 1.1 }], ['carBump', 2, { strength: 0.9 }],
+    ['carBumpSoft', 2, { strength: 0.15 }, 'carBump'], ['carHandbrake', 1.5, { on: true }], ['carHandbrakeOff', 1.5, { on: false }, 'carHandbrake']],
+  ([name, seconds, options, shot = name]) => [name, [({ shot, seconds, options }) => ({ seconds, solo: ['car'], frame(e, s, t, i) { if (i === 18) e.play(shot, { pos: { x: 1, y: 0.8, z: -1.6 }, ...options }); } }), { shot, seconds, options }]]),
+  'car.idle': drive({ plan: [[8, 0]], solo: ['car'] }),
+  'car.lap': drive({ plan: LAP, solo: ['car'] }),
+  'car.cruise': drive({ plan: [[6, 0.9], [20, 0.42]], solo: ['car'] }),
+  'car.flat': drive({ plan: [[20, 1]], solo: ['car'] }),
+  'car.floors': drive({ plan: [[5, 0.8], [8, 0.35, false, 'terrazzo'], [11, 0.35, false, 'carpet', 'carpeted'], [14, 0.35, false, 'rubber', 'bridge'], [17, 0.35, false, 'metal', 'tunnel'], [18, 0.35, true], [20, 0]], solo: ['car'] }),
+  'car.passes': drive({ plan: [[9, 0.4]], solo: ['car'], outside: true }),
+  'radio.alone': radio(null),
+  ...all(five, id => [`radio.${id}`, radio(id)]),
+  'scene.drive': drive({ plan: [...LAP, [40, 0.5], [41, -0.5], [42, 0]], story: true, tune: { id: 2, at: 190 } }),
   scene: walkthrough,
   'scene.surge': ending,
   'scene.sold': sold(),

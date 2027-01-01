@@ -89,7 +89,7 @@ const HEADLINES = [
   c => ({ head: 'Gates to be numbered', sub: 'Passengers \u201cwill get used to it\u201d', picture: 'gate', body: [`Every gate in the terminal is to have a number. Some have been given theirs already. A passenger who came past ${Math.max(1, Math.round(c.stats?.gates || 0))} of them tonight called the numbers \u201cnumbers\u201d.`, 'Numbers that cannot be written down will be read out.'] }),
 ];
 const SIDEBARS = [
-  ['Weather', 'Indoors: dry, 19\u00b0. Outdoors: continuing.'], ['Births', 'None tonight.'], ['Correction', 'Yesterday\u2019s paper was dated tonight. So is tonight\u2019s. We regret the error.'], ['For sale', 'One pair of brown shoes. Still standing.'],
+  ['Weather', 'Indoors: dry, 19\u00b0. Outdoors: continuing.'], ['Births', 'None tonight.'], ['Prize draw', 'The red car two halls beyond the rotunda has not been won. The keys are in it.'], ['Motoring', 'Small red car, one careful owner. Goes to every room. Honks back.'], ['Correction', 'Yesterday\u2019s paper was dated tonight. So is tonight\u2019s. We regret the error.'], ['For sale', 'One pair of brown shoes. Still standing.'],
   ['Lost', 'One name. It begins with the usual letter.'], ['Tides', 'High water at Gate 0: 3:14.'], ['Tomorrow', 'See page 1.'], ['Letters', '\u201cSir, I have been reading your paper since 3:14. When does it end?\u201d'],
   ['Chess', 'White to move. Black does not mind waiting.'], ['Situations vacant', 'Pianist, Meridian Lounge. Experience of leaving an advantage.'], ['Thank you', 'To whoever held the door. We are still holding it.'], ['Crossword', 'Yesterday\u2019s solution was HOME. So is tonight\u2019s.'],
 ];

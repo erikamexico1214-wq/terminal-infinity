@@ -412,6 +412,105 @@ async function sold() {
     `peak ${got.back.toFixed(3)}; ${got.nodes.before} nodes before, ${got.nodes.dark} in the dark, ${got.nodes.after} in the new run`);
 }
 
+// --- somebody drives the car: gets in, drives, blows the horn, stands behind the pause menu, gets out, and sells what they have found. Then the same
+//     with a run that is over in the middle of it ------------------------------------------------------------------------------------------------
+async function driven() {
+  const got = await page.evaluate(async () => {
+    const IN = 8, GO = 11, OUT = 50, SELL = 62, pos = { x: 0, y: 0.6, z: 0 }, machine = { x: 2, y: 1.2, z: -3 }, nodes = {}, out = { nodes };
+    const loudest = ({ L, R }, from, to) => {
+      let top = 0;
+      for (let i = Math.round(from * 48000); i < to * 48000; i++) top = Math.max(top, Math.abs(L[i]), Math.abs(R[i]));
+      return top;
+    };
+    const wheel = (e, t, inside = 1) => {
+      const speed = Math.min(8.5, (t - GO) * 2), rpm = t < GO ? 850 : 850 + speed * 250;
+      e.loop('car', 'car', { pos }).set({ rpm, load: t > GO ? 0.5 : 0, speed: Math.max(0, speed), slip: t > 30 && t < 31 ? 0.7 : 0, surface: t < 34 ? 'terrazzo' : 'carpet', inside, gain: 1 });
+      e.loop('radio', 'radio', { pos }).set({ inside, crystal: t > 20 && t < 36 ? { id: 3, strength: 0.8 } : null });
+    };
+    const play = solo => bench.render({
+      seconds: SELL + 26, solo, seed: 11, options: { autoStage: false }, state: { machine: { pos: machine, dist: 3, inserted: 0 }, stage: 2, carried: 0, sold: 0 },
+      frame(e, s, t, i) {
+        const is = at => i === Math.round(at * 60), at = t > OUT + 1 ? { x: 1.3, y: 1.62, z: 0 } : { x: 0, y: 1.1, z: 0 };
+        e.setListener(at, { x: 0, y: 0, z: -1 }, { x: 0, y: 1, z: 0 });
+        e.loop('m', 'machine', { pos: machine });
+        e.loop('c', 'carousel', { pos: { x: 3, y: 0, z: 2 } });
+        e.pa.wait = 99;
+        if (i === 0) e.atEar.disconnect(); // she belongs to neither
+        if (is(OUT)) s.carried = 2;
+        s.driving = t > IN && t < OUT;
+        if (is(IN - 1)) nodes.before = e.live;
+        if (is(IN)) e.play('carDoor', { open: true, pos });
+        if (is(IN + 1)) e.play('carDoor', { open: false, pos });
+        if (is(IN + 1.4)) out.marks = e.play('carStart', { pos });
+        if (t > IN + 1 && t < OUT) wheel(e, t, Math.min(1, t - IN - 1));
+        if (is(24)) out.horn = e.play('carHorn', { pos });
+        if (is(25)) out.horn.stop();
+        if (is(26)) e.play('carBump', { pos, strength: 1 });
+        if (is(30) || is(31)) e.play('carHandbrake', { pos, on: is(30) });
+        if (t > 27 && t < 27.9 && i % 15 === 0) { // one's own feet, which are on the pedals
+          const was = e.shots;
+          e.footstep();
+          out.steps = (out.steps ?? 0) + e.shots - was;
+        }
+        if (is(40)) { // pause menu: everything of the car is taken away, and comes back
+          nodes.driving = e.live;
+          e.loop('car', 'car').stop(0.1);
+          e.loop('radio', 'radio').stop(0.1);
+        }
+        if (is(49)) nodes.still = e.live;
+        if (is(OUT)) {
+          e.play('carStop', { pos });
+          e.play('carDoor', { open: true, pos });
+          e.loop('car', 'car').stop(0.4);
+          e.loop('radio', 'radio').stop(0.3);
+        }
+        if (is(SELL - 1)) nodes.after = e.live;
+        for (const n of [0, 1]) if (is(SELL + n)) {
+          e.play('sell', { id: n, n, of: 2, pos: machine });
+          s.carried--;
+          s.sold++;
+        }
+        if (is(SELL + 4)) e.play('forbidden', { from: 'dark' });
+        if (is(SELL + 20)) out.cabin = e.cabin;
+      },
+    });
+    const car = await play(['car']), building = await play(['air', 'set', 'voice']);
+    Object.assign(out, {
+      crank: loudest(car, IN + 1.5, IN + 2.2), drive: loudest(car, 35, 39), again: loudest(car, 41, 49), parked: loudest(car, OUT + 6, SELL + 25),
+      open: loudest(building, 2, IN), glass: loudest(building, 14, 22), back: loudest(building, OUT + 4, SELL - 1), hushed: loudest(building, SELL + 9, SELL + 13),
+      captions: car.captions.filter(c => c.id?.startsWith('car_')).map(c => [c.id, c.at]),
+    });
+    // a new run, a hush and the field in the middle of it, and nobody who takes the loops away
+    for (const end of ['reset', 'hush', 'field']) {
+      const left = {}, r = await bench.render({
+        seconds: 24, solo: ['car'],
+        frame(e, s, t, i) {
+          s.driving = t < 14;
+          if (t > 1 && t < 14) wheel(e, t + 10);
+          if (i === 780) out.stuck = e.play('carHorn', { pos });
+          if (i === 840) {
+            if (end === 'field') s.space = 'field';
+            else e[end]();
+            s.driving = false;
+          }
+          if (i === 1380) Object.assign(left, { cabin: e.cabin, running: ['car', 'radio'].filter(id => e.loops.get(id)?.spot).length });
+        },
+      });
+      out[end] = { ...left, before: loudest(r, 10, 13), after: loudest(r, 18, 24) };
+    }
+    return out;
+  });
+  const { nodes } = got;
+  check('the car starts, is heard, and is silent once it is parked', got.marks.catch > 0.5 && got.crank > 0.02 && got.drive > 0.05 && got.drive < 0.9 && got.parked < 2e-4, `peak ${got.crank.toFixed(3)} on the starter, ${got.drive.toFixed(3)} on the way, ${got.parked.toFixed(6)} afterwards`);
+  check('taken away and started again it sounds as before', Math.abs(Math.log2(got.again / got.drive)) < 0.8 && nodes.still <= nodes.driving + 12, `peak ${got.again.toFixed(3)}; ${nodes.driving} nodes, then ${nodes.still}`);
+  check('the building is behind glass, and comes back', got.glass < got.open * 0.6 && got.back > got.open * 0.7, `peak ${got.open.toFixed(3)} before, ${got.glass.toFixed(3)} inside, ${got.back.toFixed(3)} after`);
+  check('who drives has no steps', got.steps === 0);
+  check('getting out leaves nothing running', nodes.after <= nodes.before + 10, `${nodes.before} nodes before, ${nodes.driving} at the wheel, ${nodes.after} after`);
+  check('and after the sale it is as silent as without a car', got.hushed < 1e-4 && got.cabin === 0);
+  check('the owner is asked to continue', got.captions.length === 1 && got.captions[0][0] === 'car_owner' && got.captions[0][1] > 28 && got.captions[0][1] < 40, JSON.stringify(got.captions));
+  for (const end of ['reset', 'hush', 'field']) check(`${end} in the middle of a drive ends it`, got[end].before > 0.05 && got[end].after < 2e-4 && got[end].cabin === 0 && got[end].running === 0, `peak ${got[end].before.toFixed(3)}, then ${got[end].after.toFixed(6)}`);
+}
+
 // --- who carries two of them is reminded, once, and not before everything else has been said --------------------------------------------
 async function reminder() {
   const got = await page.evaluate(() => {
@@ -426,12 +525,13 @@ async function reminder() {
       }
       return said;
     };
-    const keeps = (t, s) => { s.stage = s.carried = t < 60 ? 0 : t < 120 ? 1 : t < 400 ? 2 : 3; }, out = { keeps: [], pays: [], sells: [], silent: [] };
+    const keeps = (t, s) => { s.stage = s.carried = t < 60 ? 0 : t < 120 ? 1 : t < 400 ? 2 : 3; }, out = { keeps: [], pays: [], sells: [], silent: [], drives: [] };
     for (let seed = 1; seed <= 6; seed++) {
       out.keeps.push(run(seed, keeps));
       out.pays.push(run(seed, (t, s) => { keeps(t, s); s.carried = Math.min(1, s.stage); s.machine.inserted = s.stage - s.carried; }));
       out.sells.push(run(seed, (t, s) => { keeps(t, s); s.sold = s.stage ? 1 : 0; }));
       out.silent.push(run(seed, (t, s) => { keeps(t, s); delete s.carried; delete s.sold; }));
+      out.drives.push(run(seed, (t, s) => { s.driving = t > 40 && t % 120 > 20; }));
     }
     const e = new bench.AudioEngine({ getAsset: () => Promise.reject(new Error('offline')) });
     out.asked = [e.announce({ id: 'forbidden_sale' })?.id, e.announce({ id: 'forbidden_sale' })];
@@ -440,6 +540,8 @@ async function reminder() {
   });
   const count = list => list.filter(id => id === 'forbidden_sale').length;
   check('who keeps two of them is reminded once, after the announcement that counts them', got.keeps.every(l => count(l) === 1 && l.indexOf('forbidden_sale') > l.indexOf('two_collected') && l.includes('two_collected')), got.keeps[0].join(' '));
+  const last = list => [list.indexOf('car_owner'), list.indexOf('car_won')];
+  check('the car is noticed once, and won once, much later', got.drives.every(l => l.filter(id => id.startsWith('car_')).length === 2 && last(l)[0] >= 0 && last(l)[1] > last(l)[0] + 1) && !got.keeps.flat().some(id => id.startsWith('car_')), got.drives[0].slice(0, 9).join(' '));
   check('who pays, or has sold, is not', [...got.pays, ...got.sells, ...got.silent].every(l => count(l) === 0));
   check('it can be asked for, but not twice', got.asked[0] === 'forbidden_sale' && got.asked[1] === null);
 }
@@ -524,6 +626,7 @@ try {
   await inTime();
   oneWind();
   await reminder();
+  await driven();
   await sold();
   await longPlay();
   check('no errors in the console', complaints.length === 0, complaints.slice(0, 3).join('\n'));

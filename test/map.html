@@ -7,6 +7,7 @@
   Test page for src/ui/map.js, src/world/plan.js and src/ui/pen.js. Serve the repository (npm run serve) and open /test/map.html.
   #state        jump to a state, e.g. #five (names are the buttons in the panel, listed in STATES below)
   ?seed=7       another building          ?box=390x664   a window of that size inside the page (390x664 portrait, 740x342 a telephone on its side)
+  ?car=-48,0    where the car stands, in metres of the sheet (?car=none: nowhere; ?car=me: one sits in it)       #board, #board-all   the same on a directory board
   ?bare         no panel, nobody walks    ?still         for people who asked for less motion       ?bright   the hall with its lamps on
   Without ?bare: W or ArrowUp walks, A and D or the arrows turn, M raises and lowers the map, and a click on "learn" or "find" gives the pen
   something to do. The building is the real one (World), without its rooms.
@@ -23,7 +24,7 @@
 import { loadFonts } from '/src/core/fonts.js';
 import { LANDMARKS, World } from '/src/world/world.js';
 import { onSheet, planOf } from '/src/world/plan.js';
-import { TerminalMap } from '/src/ui/map.js';
+import { TerminalMap } from '/src/ui/map.js'; import { board } from '/src/world/kioskart.js';
 
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id), bare = q.has('bare'), heard = window.heard = []; $('panel').hidden = bare; $('view').classList.toggle('bright', q.has('bright'));
 if (q.has('box')) { const [w, h] = q.get('box').split('x'); $('box').style.width = w + 'px'; $('box').style.height = h + 'px'; }
@@ -35,10 +36,10 @@ const world = window.world = new World({ library: { modules: new Map(), shared: 
 const map = window.map = new TerminalMap($('ui'), { sound: n => { heard.push(n); $('log').textContent = heard.slice(-4).join('\n'); }, reduced: () => q.has('still') }), fit = () => map.resize($('box').clientWidth, $('box').clientHeight, devicePixelRatio); fit(); addEventListener('resize', fit);
 
 /** The game in a few lines: where somebody is, what they know, and what the map is told about it in every frame. */
-const game = window.game = { x: 24, z: 2, yaw: -1.4, known: [...none], taken: [...none], trail: [], way: N.map(() => ({ dist: 0, bearing: 0 })) }, r = [0, 0], at = id => { const c = world.locate(LANDMARKS[id], game.x, game.z); return [c[0] * 24, c[1] * 24]; }, far = id => world.walkDistance(game.x, game.z, ...at(id));
+const game = window.game = { x: 24, z: 2, yaw: -1.4, known: [...none], taken: [...none], trail: [], way: N.map(() => ({ dist: 0, bearing: 0 })), car: q.get('car') === 'none' ? null : q.get('car') === 'me' ? 'me' : Object.fromEntries((q.get('car') || '-48,0').split(',').map((v, i) => ['xz'[i], +v])) }, r = [0, 0], at = id => { const c = world.locate(LANDMARKS[id], game.x, game.z); return [c[0] * 24, c[1] * 24]; }, far = id => world.walkDistance(game.x, game.z, ...at(id));
 function tell() {
   const { x, z, yaw, known, taken, trail } = game, plan = planOf(world, x, z), me = onSheet(plan, x, z), T = trail.at(-1); if (!T || Math.hypot(me[0] - T[0], me[1] - T[1]) > 6) trail.push([...me]);
-  map.set({ plan, me: { x: me[0], z: me[1], yaw }, known, taken, trail, way: N.map(i => { if (!known[i] || taken[i]) return null; const [tx, tz] = at(i); world.route(x, z, tx, tz, r); const e = game.way[i]; e.dist = far(i); e.bearing = Math.atan2(r[0] * Math.cos(yaw) - r[1] * Math.sin(yaw), -r[0] * Math.sin(yaw) - r[1] * Math.cos(yaw)); return e; }) });
+  map.set({ plan, me: { x: me[0], z: me[1], yaw }, car: game.car === 'me' ? { x: me[0], z: me[1] } : game.car, known, taken, trail, way: N.map(i => { if (!known[i] || taken[i]) return null; const [tx, tz] = at(i); world.route(x, z, tx, tz, r); const e = game.way[i]; e.dist = far(i); e.bearing = Math.atan2(r[0] * Math.cos(yaw) - r[1] * Math.sin(yaw), -r[0] * Math.sin(yaw) - r[1] * Math.cos(yaw)); return e; }) });
 }
 const be = (x, z, yaw, known = [], taken = []) => { Object.assign(game, { x, z, yaw, known: N.map(i => known.includes(i)), taken: N.map(i => taken.includes(i)), trail: [] }); }, two = () => [...N].sort((a, b) => far(a) - far(b)).slice(0, 2);
 /** Walk there first, leaving a trail: points of the world, in straight lines. */
@@ -52,10 +53,16 @@ const STATES = {
   bridge: () => be(1, 47, 3.0, N, two()),
   'last-gate': () => { be(0, 0, 0, N); const [x, z] = at(4); be(x, z - 27, .1, N); },
   'edge-left': () => be(-191.5, 1, 1.5, [1, 3]), 'edge-right': () => be(190, 97, -1.5, [1, 3]), 'edge-top': () => be(1, -47.4, 0, [0, 2]), 'edge-bottom': () => be(-1, -49, 0, [0, 2]),
+  'car-far': () => { be(24, 2, -1.4, two()); game.car = { x: 132, z: 97 }; }, 'car-near': () => { be(24, 2, -1.4, two()); game.car = { x: 27, z: 3 }; }, 'car-room': () => { be(24, 2, -1.4, N); const r = planOf(world, 24, 2).rooms[1]; game.car = { x: r.x + 3, z: r.z - 2 }; },
+  board: () => show('first'), 'board-all': () => show('all'),
   learn: () => { const i = N.find(k => !game.known[k] && !game.taken[k]); if (i !== undefined) game.known[i] = true; },
   find: () => { const i = [...N].sort((a, b) => far(a) - far(b)).find(k => !game.taken[k]); if (i !== undefined) { game.taken[i] = true; world.mood++; } },
 };
-window.show = name => { if (name === 'learn' || name === 'find') { STATES[name](); tell(); return; } map.raise(false, true); map.reset(); map.setLight(1, 1, 1); world.mood = 0; STATES[name](); tell(); map.raise(true, true); };
+const show = window.show = name => { if (name === 'learn' || name === 'find') { STATES[name](); tell(); return; } map.raise(false, true); map.reset(); map.setLight(1, 1, 1); world.mood = 0; STATES[name](); tell(); map.raise(!/^board/.test(name), true); signboard(name); };
+function signboard(name) {
+  let c = $('board'); if (!/^board/.test(name)) { c?.remove(); return; } if (!c) $('box').append(c = Object.assign(document.createElement('canvas'), { id: 'board' })); const H = innerHeight, k = H * devicePixelRatio / 1254.5; c.width = 720 * k; c.height = 1254.5 * k; c.style.cssText = `position:absolute;left:50%;top:0;height:${H}px;transform:translateX(-50%)`;
+  const g = c.getContext('2d'), { known, x, z, car } = game, plan = planOf(world, x, z), state = { W: 720, H: 1254.5, plan, known, here: onSheet(plan, x, z), car: car === 'me' ? null : car }; g.scale(k, k); for (const paint of board) { g.save(); paint(g, state); g.restore(); }
+}
 for (const name of Object.keys(STATES)) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { if (name === 'learn' || name === 'find') show(name); else location.hash = name; }; $('panel').insertBefore(b, $('log')); }
 addEventListener('hashchange', () => show(location.hash.slice(1))); show(STATES[location.hash.slice(1)] ? location.hash.slice(1) : 'first');
 

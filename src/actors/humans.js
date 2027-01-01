@@ -45,7 +45,7 @@ class Library {
     this.bones = new Float32Array(this.capacity * ROW); this.free = Array.from({ length: this.capacity }, (_, i) => this.capacity - 1 - i);
     const t = this.boneTex = new THREE.DataTexture(this.bones, ROW / 4, this.capacity, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
     const V4 = () => new THREE.Vector4(), V3 = () => new THREE.Vector3(), own = k => this.uniforms[k];
-    this.shared = { uBones: { value: t }, uFrame: own('uFrame') || { value: 0 }, uDither: { value: this.dither ? 1 : 0 } }; this.uPt = own('uPt') || null; this.uPtCol = own('uPtCol') || null; this.makePts = () => Array.from({ length: NUM_POINT_LIGHTS }, V4); this.makeCols = () => Array.from({ length: NUM_POINT_LIGHTS }, V3);
+    this.shared = { uBones: { value: t }, uFrame: own('uFrame') || { value: 0 }, uDither: { value: this.dither ? 1 : 0 } }; for (const k of ['uBeam', 'uBeamDir', 'uBeamCol']) if (own(k)) this.shared[k] = own(k); this.uPt = own('uPt') || null; this.uPtCol = own('uPtCol') || null; this.makePts = () => Array.from({ length: NUM_POINT_LIGHTS }, V4); this.makeCols = () => Array.from({ length: NUM_POINT_LIGHTS }, V3);
     this.aniso = this.renderer ? Math.min(4, this.renderer.capabilities.getMaxAnisotropy()) : 4; this.cast = []; this.accessories = [];
     this.clipList = Object.entries(this.clips.clips).map(([name, c]) => ({ name, kind: c.kind, m: { dur: c.m.dur, stride: c.m.stride }, f: { dur: c.f.dur, stride: c.f.stride } }));
     this._frustum = new THREE.Frustum(); this._pv = new THREE.Matrix4(); this._eye = new THREE.Vector3(); this._focal = 1;

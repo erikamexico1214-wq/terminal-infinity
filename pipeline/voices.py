@@ -54,7 +54,7 @@ PAUSE = {'.': .30, '…': .55, ',': .04, '?': .30}
 RISE = 6                                  # semitones by which a question goes up at its end. The model asks as if it knew the answer
 
 # id, voice, tags, text, phonemes. Tags: ambient | impossible | hint<crystal> | stage<collected> | deposit<n> | surge | machine,
-# plus moods the scheduler can lean towards: window, tired, dark, crowd. maps and call are never picked by it: somebody has to ask.
+# plus moods the scheduler can lean towards: window, tired, dark, crowd. car: once each, to somebody who drives. maps and call are never picked by it: somebody has to ask.
 LINES = [
     # --- any time. Bureaucratic, polite, and somehow about you.
     ('three_fourteen', 'f', 'ambient', "It is now *three* *fourteen*… It is now *three* fourteen.",
@@ -165,6 +165,11 @@ LINES = [
     # --- for somebody who carries two of them or more, and has walked past the exchange
     ('forbidden_sale', 'f', 'keep', "Passengers are reminded that it is *forbidden* to *sell* the *crystals*. The *exchange* is *open*.",
      "pˈasɪndʒəz ɑː ɹɪmˈaɪndɪd ðat ɪt ɪz fəbˈɪdən tə sˈɛl ðə kɹˈɪstəlz. ðɪ ɛkstʃˈeɪndʒ ɪz ˈəʊpən."),
+    # --- for somebody at the wheel of the car that is the first prize
+    ('car_owner', 'f', 'car', "Would the owner of the small *red* *car* please *continue*. You are doing very well.",
+     "wʊd ðɪ ˈəʊnəɹ ɒv ðə smˈɔːl ɹˈɛd kˈɑː plˈiːz kəntˈɪnjuː. juː ɑː dˌuːɪŋ vˈɛɹi wˈɛl."),
+    ('car_won', 'f', 'car', "The *car* has now been *won*. Nobody else had *entered*. Please keep to the *right*.",
+     "ðə kˈɑː hɐz nˈaʊ bɪn wˈʌn. nˈəʊbɒdi ˈɛls hɐd ˈɛntəd. plˈiːz kˈiːp tə ðə ɹˈaɪt."),
     # --- and for somebody who has sold them. Not on the loudspeakers, and she does not get to the end of it: see confide()
     ('forbidden', 'her', 'forbidden', "*You* *did* *the* *forbidden*…",
      "juː dˈɪd ðə fəbˈɪdən…| θˈɪŋ."),

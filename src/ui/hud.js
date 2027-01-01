@@ -2,7 +2,7 @@
 // Every setter may be called every frame: it compares first and only then touches the document.
 import { el, figures } from './dom.js';
 import { CRYSTALS, icon } from './theme.js';
-import { BINDINGS, capOf } from './bindings.js';
+import { BINDINGS, LESSON, capOf } from './bindings.js';
 import { metres, roundly } from './pass.js';
 
 const GEM = 'M9.5 1.4 17.6 13.5 9.5 25.6 1.4 13.5Z';
@@ -17,7 +17,7 @@ export function capsFor(action, device, padId = '') {
   return names.map(n => {
     if (device !== 'pad') return el('kbd.ti-cap', null, capOf(n));
     if (SONY.test(padId) && PS_FACE[n]) return el('kbd.ti-cap.round', { html: `<svg viewBox="0 0 24 24">${PS_FACE[n]}</svg>`, 'aria-label': { A: 'Cross', B: 'Circle', X: 'Square', Y: 'Triangle' }[n] });
-    const text = { LS: 'L stick', RS: 'R stick', LB: SONY.test(padId) ? 'L1' : 'LB', Start: SONY.test(padId) ? 'Options' : 'Menu', View: SONY.test(padId) ? 'Create' : 'View' }[n] || n;
+    const text = { LS: 'L stick', RS: 'R stick', LB: SONY.test(padId) ? 'L1' : 'LB', LT: SONY.test(padId) ? 'L2' : 'LT', RT: SONY.test(padId) ? 'R2' : 'RT', Start: SONY.test(padId) ? 'Options' : 'Menu', View: SONY.test(padId) ? 'Create' : 'View' }[n] || n;
     return el(n.length === 1 ? 'kbd.ti-cap.round' : 'kbd.ti-cap', null, text);
   });
 }
@@ -30,7 +30,7 @@ export class Hud {
     this.tally = el('span.ti-tally'); this.gemRow = el('div.ti-gems', { 'aria-hidden': 'true' }, this.gems, this.tally); this.count = [0, 0, 0, 0, 0]; this.hold = false;
     this.breath = el('div.ti-breath', { 'aria-hidden': 'true' }); this.stamina = 1; this.tired = false;
     this.guideText = el('span'); this.guideBox = el('div.ti-guide', { 'aria-hidden': 'true', html: '<i></i><svg viewBox="0 0 12 12"><path d="M4 .8 9.6 6 4 11.2"/></svg>' }); this.guideBox.append(this.guideText); this.guideOn = false; this.guideX = NaN; this.guideLabel = ''; this.guideFar = NaN; this.guideSide = 0;
-    this.tipCaps = el('span.ti-caps'); this.tipText = el('span', { role: 'status' }); this.tipBox = el('div.ti-tip', null, this.tipCaps, this.tipText); this.tipAction = null; this.tipTimer = 0;
+    this.tipCaps = el('span.ti-caps'); this.tipText = el('span', { role: 'status' }); this.tipBox = el('div.ti-tip', null, this.tipCaps, this.tipText); this.tipAction = null; this.tipTimer = 0; this.lesson = false;
     this.root = el('div.ti-hud', null, this.ret, this.promptBox, this.gemRow, this.breath, this.guideBox, this.tipBox); host.append(this.root);
     this.device = 'keys'; this.padId = ''; this.timer = 0; this.width = 1280;
   }
@@ -39,9 +39,20 @@ export class Hud {
 
   /** One line in the corner that goes away by itself: something has changed, and this is the key for it. */
   tip(text, action = null, seconds = 5.5) {
-    clearTimeout(this.tipTimer); this.tipBox.classList.toggle('on', !!text); if (!text) return; this.tipAction = action; this.tipText.textContent = text; this.tipKeys(); this.tipTimer = setTimeout(() => this.tipBox.classList.remove('on'), seconds * 1000);
+    clearTimeout(this.tipTimer); this.tipBox.classList.toggle('on', !!text); if (!text) return; this.lesson = false; this.tipBox.classList.remove('lesson'); this.tipAction = action; this.tipText.textContent = text; this.tipKeys(); this.tipTimer = setTimeout(() => this.tipBox.classList.remove('on'), seconds * 1000);
   }
-  tipKeys() { const a = this.tipAction; this.tipCaps.replaceChildren(...(!a ? [] : this.device === 'touch' ? [el('span', { html: icon(a === 'pass' ? 'ticket' : a), style: 'display:contents' })] : capsFor(a, this.device, this.padId))); }
+  /** The same corner, for somebody who sits in a car for the first time: what every key does now, all of them at once. null: enough of that. */
+  drive(seconds = 8) {
+    if (!seconds) { if (this.lesson) this.tip(null); return; } clearTimeout(this.tipTimer); this.lesson = true; this.tipBox.classList.add('lesson', 'on'); this.tipKeys(); this.tipTimer = setTimeout(() => this.tipBox.classList.remove('on'), seconds * 1000);
+  }
+  tipKeys() {
+    if (this.lesson) {
+      const thumb = [['drive, steer', 'drive'], ['hand brake', 'handbrake'], ['horn', 'horn'], ['get out', 'getout']], touch = this.device === 'touch'; this.tipCaps.replaceChildren();
+      this.tipText.replaceChildren(...(touch ? thumb : LESSON).flatMap(([verb, ...does]) => [el('span.ti-do', null, el('span.ti-caps', null, touch ? el('span', { html: icon(does[0]), style: 'display:contents' }) : does.flatMap(a => capsFor(a, this.device, this.padId))), verb), ' ']));
+      return;
+    }
+    const a = this.tipAction; this.tipCaps.replaceChildren(...(!a ? [] : this.device === 'touch' ? [el('span', { html: icon(a === 'pass' ? 'ticket' : a), style: 'display:contents' })] : capsFor(a, this.device, this.padId)));
+  }
 
   /** bright: what lies behind it shines. */
   setPrompt(verb, action = 'interact', bright = false) {

@@ -3,9 +3,12 @@
 import { Spot } from './mixer.js';
 import { HomePlayer, MachinePlayer, PianoPlayer } from './players.js';
 import { FieldPlayer } from './field.js';
+import { CarPlayer } from './car.js';
+import { RadioPlayer } from './radio.js';
 
 /** Everything loop() can start. range: metres beyond which it has no nodes at all. outdoors: it does not belong to the terminal, and does not
- *  fall silent with it. */
+ *  fall silent with it. run: it is over when the run is. asks: what its player wants to be told besides, and what it believes until then; such a
+ *  player also aims its own spot, because one may sit inside it. */
 export const LOOPS = {
   machine: { group: 'tone', player: MachinePlayer, ref: 1.8, wet: 0.45, range: e => (e.carrying ? 260 : 60), hrtf: true }, // carrying: it calls you
   piano: { group: 'tone', player: PianoPlayer, ref: 2.3, wet: 0.6, range: 60, hrtf: true },
@@ -16,13 +19,17 @@ export const LOOPS = {
   travelator: { group: 'set', buffer: 'travelator', ref: 3, wet: 0.5, range: 55 },
   rollerbag: { group: 'set', buffer: 'rollerbag', ref: 2.6, wet: 0.5, range: 46 },
   boardIdle: { group: 'set', buffer: 'board', ref: 2.4, wet: 0.35, range: 26 },
-  field: { group: 'tone', player: FieldPlayer, wet: 0, outdoors: true }, // set({ gain, tree }): tree 0..1, how near one is to it
+  field: { group: 'tone', player: FieldPlayer, wet: 0, outdoors: true, run: true }, // set({ gain, tree }): tree 0..1, how near one is to it
+  // set({ pos, rpm, load 0..1, speed m/s, slip 0..1, surface, inside 0..1, gain }), and if they are known: yaw of the car (0 = +z), gear (-1 reverse)
+  car: { group: 'car', player: CarPlayer, ref: 3.4, wet: 0.7, range: 80, run: true, asks: { rpm: 0, load: 0, speed: 0, slip: 0, surface: 'terrazzo', inside: 0, yaw: null, gear: null } },
+  radio: { group: 'car', player: RadioPlayer, ref: 0.7, wet: 0.3, range: 25, run: true, asks: { inside: 0, crystal: null } }, // crystal: { id, strength } | null
 };
 const STILL = 0.02; // a rate below this is standing still
 
 /** What engine.loop() returns. Far away, at rest, or before the first click it exists without any audio nodes. */
 export class Loop {
-  constructor(engine, id, name, { pos = null, gain = 1, rate = 1, tree = 0 } = {}) {
+  constructor(engine, id, name, options = {}) {
+    const { pos = null, gain = 1, rate = 1, tree = 0 } = options;
     this.engine = engine;
     this.id = id;
     this.name = name;
@@ -34,11 +41,18 @@ export class Loop {
     this.spot = this.player = this.source = null;
     this.idle = 0;
     this.ended = false;
+    Object.assign(this, this.spec.asks);
+    this.#told(options);
+  }
+  #told(options) {
+    for (const what in this.spec.asks) if (options[what] !== undefined) this[what] = options[what];
   }
 
-  /** Any of { pos, gain, rate, tree }. rate 0 stops it dead, the way a suitcase stops when its owner does. */
-  set({ pos, gain, rate, tree } = {}) {
+  /** Any of { pos, gain, rate, tree }, and what it asks for. rate 0 stops it dead, the way a suitcase stops when its owner does. */
+  set(options = {}) {
     if (this.ended) return this;
+    const { pos, gain, rate, tree } = options;
+    this.#told(options);
     if (pos) {
       this.pos ??= { x: 0, y: 0, z: 0 };
       this.pos.x = pos.x;
@@ -87,7 +101,7 @@ export class Loop {
     } else if (this.spot && (this.idle += dt) > 1.5) this.#sleep(0.1);
     if (!this.spot) return;
     if (this.rate > STILL) this.spot.level.to(this.gain, now, 0.06);
-    this.spot.aim(now);
+    if (!this.spec.asks) this.spot.aim(now);
     this.player?.tick(now, dt);
   }
 
@@ -102,7 +116,7 @@ export class Loop {
     const { engine, spec } = this, spot = (this.spot = new Spot(engine, engine.groups[spec.group], { ...spec, pos: this.pos }));
     spot.level.jump(0, now, 0.001);
     spot.level.jump(this.gain, now + 0.005, 0.25);
-    spot.aim(now, 0.001);
+    if (!spec.asks) spot.aim(now, 0.001);
     if (spec.player) {
       this.player = new spec.player(engine, spot.into, this);
       return;

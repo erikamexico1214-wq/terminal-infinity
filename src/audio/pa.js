@@ -12,6 +12,7 @@ const CHIME = 0.32, SPEECH_AFTER_CHIME = 2.55, SPEECH = 0.42; // seconds after t
 const PITCH = 24; // metres between horns: one per cell of the pier
 const SOUND = 343;
 const PATIENCE = 6; // seconds to wait for the audio of a line before showing it as text only
+const CAR = [['car_owner', 20], ['car_won', 170]]; // what is said to somebody who drives, and after how many seconds of it
 const LEAD = 1105 / 24000; // seconds of nothing at the start of every MP3: the delay of its encoder and decoder
 
 // --- damage ----------------------------------------------------------------------------------------------------------
@@ -187,6 +188,8 @@ export class Announcer {
     this.quiet = 0;
     this.near = 0;
     this.tempted = 0; // seconds for which somebody has carried two of them and could have been reminded
+    this.driven = 0; // seconds at the wheel
+    this.since = 99; // seconds since anybody said anything
   }
   get speaking() {
     return !!this.current?.nodes;
@@ -211,7 +214,7 @@ export class Announcer {
     if ((this.current && !force) || this.engine.gone) return null;
     const wanted = typeof stage === 'number' ? `stage${clamp(Math.round(stage), 0, 5)}` : stage ?? 'ambient';
     const line = id === undefined ? this.#choose(tags ?? [wanted]) : LINE.get(id);
-    if (!line || line.voice === 'her' || (!force && line.tags.includes('keep') && this.heard.has(line.id))) return null; // a reminder is not a nagging
+    if (!line || line.voice === 'her' || (!force && line.tags.some(t => t === 'keep' || t === 'car') && this.heard.has(line.id))) return null; // a reminder is not a nagging
     this.stop(0.12);
     this.heard.set(line.id, (this.heard.get(line.id) ?? 0) + 1);
     if (typeof stage === 'number') this.told.add(stage);
@@ -339,10 +342,12 @@ export class Announcer {
     }
     if (spoken < job.line.duration + (job.own ? 0.4 : 1.6)) return;
     this.current = null;
+    this.since = 0;
     this.wait = this.r.range(45, 120);
   }
   #consider(dt, s) {
     const { r, engine } = this, stage = s.stage | 0, machine = s.machine, calm = this.quiet === 0 && !((s.crystal?.strength ?? 0) > 0.72);
+    this.since += dt;
     if (stage !== this.stage) {
       this.stage = stage;
       if (engine.autoStage && !this.told.has(stage)) this.pending = { stage, delay: 5.5 };
@@ -361,6 +366,10 @@ export class Announcer {
     const tempted = (s.carried ?? 0) >= 2 && !((s.sold ?? 0) > 0) && !this.pending && (this.told.has(stage) || !engine.autoStage) && !this.heard.has('forbidden_sale');
     this.tempted = tempted ? this.tempted + dt : 0;
     if (this.tempted > 14 && calm) return void this.say({ id: 'forbidden_sale' });
+    // Somebody is driving the car that nobody was ever meant to win. That has been noticed; a good while later it has been looked up.
+    if (s.driving) this.driven += dt;
+    const due = s.driving && calm && !this.pending && this.since > 9 && CAR.find(([id, after]) => this.driven > after && !this.heard.has(id));
+    if (due) return void this.say({ id: due[0] });
     if ((this.wait -= dt) > 0 || !calm) return;
     if (stage === 0 && !this.told.has(0)) return void this.say({ stage: 0 });
     const left = s.remaining ?? (s.crystal ? [s.crystal.id] : []);

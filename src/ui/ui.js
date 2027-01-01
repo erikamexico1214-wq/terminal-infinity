@@ -57,9 +57,9 @@ export class UI extends EventTarget {
     this.abort = new AbortController();
     this.state = 'title'; this.openedAt = 0;
     this.ready = false; this.leaving = false; this.sheetOpen = false;
-    this.pointer = 'locked'; this.device = ''; this.padId = '';
+    this.pointer = 'locked'; this.device = ''; this.padId = ''; this.driving = this.taught = false;
     /** Live input from thumbs (and from drags, with options.grab). The game reads it every frame and zeroes the look. */
-    this.touch = { active: false, move: { x: 0, y: 0 }, look: { dx: 0, dy: 0 }, sprint: false, crouch: false, interact: false };
+    this.touch = { active: false, move: { x: 0, y: 0 }, look: { dx: 0, dy: 0 }, sprint: false, crouch: false, interact: false, brake: false, horn: false };
     this.settings = new Settings(this.options.storageKey, this.calmQuery.matches, options.defaults);
 
     // back to front: the hand, the display, the veil, the words, the screens
@@ -195,7 +195,7 @@ export class UI extends EventTarget {
   setError(title = 'Gate closed', message = 'This browser cannot draw the terminal. It needs WebGL 2.', retry = null) { this.ready = false; this.title.fail(title, message, retry); }
 
   showTitle() {
-    this.go('title'); this.title.tear(false); this.partTwo(false, { instant: true }); this.eyelids(1); this.lower(); this.hud.reset(); this.caption(null);
+    this.go('title'); this.setDriving(false, true); this.title.tear(false); this.partTwo(false, { instant: true }); this.eyelids(1); this.lower(); this.hud.reset(); this.caption(null);
     if (this.title.ready && this.device !== 'touch') this.focus(this.title.ticket);
   }
   showHUD() { if (this.state !== 'hud') this.go('hud'); }
@@ -207,13 +207,13 @@ export class UI extends EventTarget {
    * The other ending: also { kind: 'sold', sold: [ids in the order they were sold], paid: how many the Machine had been given }. Its heading is partTwo().
    */
   showEnding(stats) {
-    this.partTwo(stats?.kind === 'sold');
+    this.setDriving(false, true); this.partTwo(stats?.kind === 'sold');
     this.ending.set(stats, Math.min(2, window.devicePixelRatio || 1));
     this.lower(); this.hud.reset(); this.caption(null); this.go('ending');
     this.focus(this.ending.go, this.calm ? 50 : 1500);                      // after the words have been read
   }
   /** Forget the run: empty pass, no map, empty lozenges, no captions. Settings stay. */
-  reset() { this.partTwo(false, { instant: true }); this.eyelids(1); this.lower(); this.pass.set({ stamps: [0, 0, 0, 0, 0], machine: null }); this.giveMap(false); this.map.reset(); this.hud.reset(); this.caption(null); this.thumbs.release(true); }
+  reset() { this.setDriving(false, true); this.taught = false; this.partTwo(false, { instant: true }); this.eyelids(1); this.lower(); this.pass.set({ stamps: [0, 0, 0, 0, 0], machine: null }); this.giveMap(false); this.map.reset(); this.hud.reset(); this.caption(null); this.thumbs.release(true); }
 
   leave() {
     if (!this.ready || this.leaving || this.state !== 'title') return;
@@ -292,12 +292,21 @@ export class UI extends EventTarget {
     if (!this.passPressed) return; this.passPressed = false;
     if (this.passWas || at - this.passAt > 260) this.togglePass(false);
   }
+  /**
+   * At the wheel, or on foot again. Other things under the thumbs, other keys in the pause menu, no dot, no breath; the first time in a run the keys are told in
+   * the corner. Call it once the player has sat down, and when they are out. silent: nobody got out, the run is over.
+   */
+  setDriving(on, silent = false) {
+    on = !!on; if (on === this.driving) return; this.driving = on; this.box.classList.toggle('driving', on); this.thumbs.setDriving(on); this.pause.setDriving(on);
+    if (!silent) this.captions.live.textContent = on ? 'You are driving.' : 'You have got out.';
+    if (!on) this.hud.drive(0); else if (!this.taught && this.state === 'hud') { this.taught = true; this.hud.drive(); }
+  }
   // ---- the map, and things that belong to somebody else
   /** From now on there is a map to look at, or there is none any more. */
   giveMap(on) { this.hasMap = !!on; this.box.classList.toggle('hasmap', this.hasMap); if (!on) this.toggleMap(false, true); }
   /** Print the sheet before anybody asks for it, so that the first one comes as quickly as the next. Call setMap() first. */
   prepareMap() { this.map.prepare(); }
-  /** See TerminalMap.set(): where everything is, every frame while mapUp. */
+  /** See TerminalMap.set(): where everything is, and the car ({ x, z } or null) with it, every frame while mapUp. */
   setMap(state) { this.map.set(state); }
   /** Raise or lower the map. Returns whether it is up. */
   toggleMap(on = !this.map.up, instant = false) {

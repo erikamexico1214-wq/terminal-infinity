@@ -12,7 +12,7 @@ import { CRYSTALS, drawInfinity, drawLogo } from '../ui/theme.js';
 import { TIME } from './lore.js';
 import * as messages from './messages.js';
 import { arrow, pictogram } from './pictograms.js';
-import { paintHere, paintPlan, pointOn } from './plan.js';
+import { paintCar, paintHere, paintPlan, parkCar, pointOn } from './plan.js';
 import { text, wrap, measure, YELLOW, INK, CREAM, COCOA } from './signart.js';
 
 const WHITE = '#f4f8fb', PALE = '#a9bccb', GLASS = ['#07142c', '#030913'];
@@ -111,22 +111,27 @@ const DARK = '#10141a', LINE = '#e6ebee', RED = '#ff4a36';
 const PLAN = { x: 30, y: 118, w: 660, h: 1030 }, HALF = 12;   // where the plan lies on a board of 720 x 1254; metres from the middle of a pier to its windows
 /** Names stand beside their rooms, out on the apron, where there is space for letters that can be read from the other side of the junction. */
 function beside(g, x, z, left, words, color) {
-  const [X, Y] = pointOn(PLAN, x, z + (left ? HALF : -HALF), true), size = 27.5, rows = words.split(' '); rows.forEach((t, k) => text(g, t, X + (left ? -9 : 9), Y + size * CAP / 2 + (k - (rows.length - 1) / 2) * size * 1.04, size, { align: left ? 'right' : 'left', color }));
+  const [X, Y] = pointOn(PLAN, x, z + (left ? HALF : -HALF), true), size = 27.5, rows = words.split(' '), wide = Math.max(...rows.map(t => measure(g, t, size))); rows.forEach((t, k) => text(g, t, X + (left ? -9 : 9), Y + size * CAP / 2 + (k - (rows.length - 1) / 2) * size * 1.04, size, { align: left ? 'right' : 'left', color })); const tall = rows.length * size * .55;
+  return [left ? X - 9 - wide : X + 9, Y - tall, left ? X - 9 : X + 9 + wide, Y + tall];
 }
 /**
  * A directory board: the plan of the terminal as it is tonight, and what has been learned about it so far. Three painters, one after the
  * other on the same sheet: the plan in the middle takes as long as a whole sign, and nobody should have to wait for more than one.
+ * state: { plan, known, here: [x, z], car: { x, z } | null }, all of it on the sheet.
  */
+const printed = new WeakMap();                             // where the second painter has put lettering, for the third
 export const board = [
   (g, { W, H }) => {
     fill(g, DARK, 0, 0, W, H); fill(g, YELLOW, 0, 0, W, 92); text(g, 'Terminal map', 30, 65, 54, { color: INK }); text(g, TIME, W - 30, 62, 42, { family: MONO, align: 'right', color: INK });
     const small = { weight: 500, color: LINE }; text(g, 'The edges of this map meet.', 30, H - 42, 23, small); text(g, 'Please do not fold.', W - 30, H - 42, 23, { ...small, align: 'right' });
   },
-  (g, { plan, known }) => { if (plan) paintPlan(g, plan, PLAN, { known, upright: true, ink: LINE, paper: DARK, type: 1.25, names: false }); },
-  (g, { W, plan, known, here }) => {
-    if (!plan) return; for (const { id, x, z } of plan.rooms) if (known?.[id]) beside(g, x, z, id === 4 || z > 48, messages.PLACES[id], LINE);       // the jet bridge of Gate \u221e leaves on the other side
+  (g, { plan, known }) => { if (plan) printed.set(g, paintPlan(g, plan, PLAN, { known, upright: true, ink: LINE, paper: DARK, type: 1.25, names: false })); },
+  (g, { W, plan, known, here, car }) => {
+    if (!plan) return; const names = [...printed.get(g) || []]; for (const { id, x, z } of plan.rooms) if (known?.[id]) names.push(beside(g, x, z, id === 4 || z > 48, messages.PLACES[id], LINE));       // the jet bridge of Gate \u221e leaves on the other side
     const [X, Y] = pointOn(PLAN, 0, 0, true), [e, f] = pointOn(PLAN, -4, HALF, true), name = [e - 9, f - 9], o = { align: 'right', color: YELLOW }; g.fillStyle = YELLOW; g.beginPath(); g.arc(X, Y, 20, 0, 7); g.fill(); pictogram(g, 'machine', X - 16, Y - 16, 32, INK, YELLOW);
     g.font = `700 27.5px ${SANS}`; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = DARK; g.strokeText('The machine', ...name); text(g, 'The machine', ...name, 27.5, o);                  // the same words as on the plan, over them, for people further away
-    if (here) { const [x, y] = pointOn(PLAN, here[0], here[1], true), side = x > W / 2 ? -1 : 1; paintHere(g, x, y, 40, { paper: DARK, color: RED, label: 'You are here', type: 34, dx: side * 50, align: side > 0 ? 'left' : 'right' }); }
+    const red = here && pointOn(PLAN, here[0], here[1], true), side = red?.[0] > W / 2 ? -1 : 1, wide = red ? 64 + measure(g, 'You are here', 34) : 0;
+    if (car) { const [x, y] = pointOn(PLAN, car.x, car.z, true), s = 50, mine = red ? [[red[0] - 26, red[1] - 26, red[0] + 26, red[1] + 26], [Math.min(red[0], red[0] + side * wide), red[1] - 22, Math.max(red[0], red[0] + side * wide), red[1] + 22]] : []; paintCar(g, x, y, s, parkCar(x, y, s, PLAN, [[names, 9], [mine, 40], [[[name[0] - 176, name[1] - 24, name[0] + 4, name[1] + 8], [X - 28, Y - 28, X + 28, Y + 28]], 22]], { upright: true }), { ink: LINE, paper: DARK }); }
+    if (red) { const [x, y] = red; paintHere(g, x, y, 40, { paper: DARK, color: RED, label: 'You are here', type: 34, dx: side * 50, align: side > 0 ? 'left' : 'right' }); }
   },
 ];

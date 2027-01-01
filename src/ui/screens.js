@@ -1,7 +1,7 @@
 // The three full screens: the sign and ticket at the start, the directory board in the middle, the stub at the end.
 import { el, figures, time } from './dom.js';
 import { CRYSTALS, icon, infinitySVG, logoSVG } from './theme.js';
-import { BINDINGS } from './bindings.js';
+import { SUMMARY } from './bindings.js';
 import { BARCODE_TEXT, barcode } from './paper.js';
 import { STAMP_TILT, soldCanvas, stampCanvas } from './stamps.js';
 import { capsFor } from './hud.js';
@@ -13,10 +13,11 @@ function clockSVG() {
   return `<svg viewBox="0 0 100 100" fill="currentColor">${ticks}${hand(97, 7.6, 9, 27)}${hand(84, 4.8, 11, 44)}<g class="ti-second"><rect x="49.2" y="8" width="1.6" height="54"/><circle cx="50" cy="50" r="2.6"/></g></svg>`;
 }
 
-/** The controls summary for whatever is in the player's hands. */
-function controls(device, padId) {
+/** The controls summary for whatever is in the player's hands, and a steering wheel may be. */
+function controls(device, padId, driving = false) {
   const row = (name, right) => el('li', null, el('span', null, name), el('span.ti-caps', null, right));
-  return device === 'touch' ? [row('Walk', 'Left thumb'), row('Look', 'Right thumb'), row('Use, run, crouch', 'Buttons, lower right'), row('Map, boarding pass', 'Buttons, upper right')] : Object.keys(BINDINGS).map(k => row(BINDINGS[k].label, capsFor(k, device, padId)));
+  if (device === 'touch' && driving) return [row('Drive, steer', 'Left thumb'), row('Look', 'Right thumb'), row('Get out, hand brake, horn', 'Buttons, lower right'), row('Map, boarding pass', 'Buttons, upper right')];
+  return device === 'touch' ? [row('Walk', 'Left thumb'), row('Look', 'Right thumb'), row('Use, run, crouch', 'Buttons, lower right'), row('Map, boarding pass', 'Buttons, upper right')] : SUMMARY[driving ? 'car' : 'foot'].map(([label, ...does]) => row(label, does.flatMap(a => capsFor(a, device, padId))));
 }
 
 export class Title {
@@ -76,7 +77,9 @@ export class Pause {
     this.rows = el('div.ti-rows', null, this.resume, this.settings, this.restart, this.quit);
     this.root = el('section.ti-screen.ti-pause', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Paused' }, el('div.ti-menu', null, el('h2.ti-h', null, 'Paused'), el('p.ti-sub', null, 'It is still 3:14.'), this.rows), this.keys = el('ul.ti-keys', { 'aria-label': 'Controls' }));
   }
-  setDevice(device, padId) { this.keys.replaceChildren(...controls(device, padId)); }
+  setDevice(device, padId) { this.device = device; this.padId = padId; this.keys.replaceChildren(...controls(device, padId, this.driving)); this.keys.classList.toggle('car', !!this.driving); }
+  /** At the wheel other keys count. */
+  setDriving(on) { this.driving = on; this.setDevice(this.device, this.padId); }
   /** Swap a row for its own confirmation, in place and at the same height. No is where the focus lands. */
   ask(row, question, yes) {
     this.settleAsk(); this.hooks.sound('press'); const no = el('button', { type: 'button', onclick: () => this.settleAsk(true) }, 'No'), ok = el('button', { type: 'button', onclick: () => { this.settleAsk(); yes(); } }, 'Yes');

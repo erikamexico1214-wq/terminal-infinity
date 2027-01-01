@@ -1,5 +1,6 @@
 // Full-screen shaders of the frame pipeline. All colour is linear HDR until FINAL.
 import { CELL_GLSL, CELL, CELL_TEX } from './surface.js';
+import { BEAM_GLSL } from './lighting.glsl.js';
 
 export const FS_VERT = /* glsl */`out vec2 vUv; void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }`;
 
@@ -22,7 +23,7 @@ precision highp float; precision highp int;
 in vec2 vUv; layout(location = 0) out vec4 outColor;
 uniform sampler2D tColor; uniform float uFrame; uniform float uFogDensity; uniform float uTime; uniform int uSteps;
 uniform vec4 uPt[3]; uniform vec3 uPtCol[3]; uniform float uGlow;
-${DEPTH_GLSL}${CELL_GLSL}${NOISE_GLSL}
+${DEPTH_GLSL}${CELL_GLSL}${NOISE_GLSL}${BEAM_GLSL}
 vec3 airLight(vec3 p, out float inside) {
   float iz = floor(p.z / ${CELL.toFixed(1)} + .5), row = floor(iz / 4. + .25) * 4., dz = p.z - row * ${CELL.toFixed(1)}, fx, k;
   inside = step(abs(dz), 12.);
@@ -42,7 +43,7 @@ void main() {
   for (int i = 0; i < uSteps; i++) {
     float s = (float(i) + j) / float(uSteps), t = tmax * s * s * .35 + tmax * s * .65; vec3 p = uCam + rd * t; float inside; vec3 L = airLight(p, inside);
     float drift = .82 + .18 * sin(p.x * .21 + uTime * .07 + sin(p.z * .33 - uTime * .05) * 1.7), dens = uFogDensity * inside * max(1.25 - .16 * p.y, 0.) * drift, seg = t - prev; prev = t;
-    dens *= 1. + 9. * smoothstep(95., 175., t); float a = exp(-dens * seg); scat += trans * (1. - a) * L; trans *= a;
+    dens *= 1. + 9. * smoothstep(95., 175., t); float a = exp(-dens * seg); scat += trans * (1. - a) * (L + beamAir(p) * .42); trans *= a;
   }
   // light scattered around crystals, the machine and the portal: closed-form integral of 1/r^2 along the ray
   vec3 glow = vec3(0.);

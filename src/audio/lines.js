@@ -100,6 +100,10 @@ export const LINES = [
     "words": [0.07, 0.19, 0.24, 0.44, 0.54, 1.29, 2.12, 2.52, 3.19, 3.34, 3.37, 3.44, 3.49, 3.57, 3.59, 3.64, 3.69, 4.32, 4.41, 4.48, 4.56, 4.76, 4.83, 5.29], "duration": 5.41, "file": "voice/call_done.mp3"},
   { "id": "forbidden_sale", "voice": "f", "tags": ["keep"], "text": "Passengers are reminded that it is forbidden to sell the crystals. The exchange is open.", "keep": [6, 8, 10, 12, 14],
     "words": [0.05, 0.7, 0.77, 0.82, 0.87, 1.54, 1.77, 1.9, 1.92, 2.0, 2.05, 2.15, 2.2, 2.67, 2.72, 2.8, 2.87, 3.05, 3.07, 3.12, 3.17, 3.79, 4.82, 4.92, 4.97, 5.6, 5.65, 5.75, 5.8, 6.28], "duration": 6.4, "file": "voice/forbidden_sale.mp3"},
+  { "id": "car_owner", "voice": "f", "tags": ["car"], "text": "Would the owner of the small red car please continue. You are doing very well.", "keep": [6, 7, 9],
+    "words": [0.06, 0.16, 0.21, 0.31, 0.39, 0.69, 0.74, 0.81, 0.86, 0.94, 1.04, 1.41, 1.46, 1.66, 1.74, 1.96, 2.01, 2.31, 2.36, 2.94, 3.99, 4.14, 4.19, 4.24, 4.29, 4.59, 4.64, 4.89, 4.94, 5.3], "duration": 5.42, "file": "voice/car_owner.mp3"},
+  { "id": "car_won", "voice": "f", "tags": ["car"], "text": "The car has now been won. Nobody else had entered. Please keep to the right.", "keep": [1, 5, 9, 14],
+    "words": [0.04, 0.09, 0.17, 0.49, 0.54, 0.69, 0.74, 0.97, 1.02, 1.17, 1.22, 1.57, 2.27, 2.64, 2.69, 2.92, 2.94, 3.02, 3.07, 3.54, 4.32, 4.64, 4.72, 4.92, 4.97, 5.02, 5.07, 5.12, 5.17, 5.62], "duration": 5.74, "file": "voice/car_won.mp3"},
   { "id": "forbidden", "voice": "her", "tags": ["forbidden"], "text": "You did the forbidden…", "keep": [0, 1, 2, 3],
     "words": [0.69, 0.9, 0.98, 1.16, 1.23, 1.31, 1.39, 2.65], "duration": 3.52, "file": "voice/forbidden.mp3"},
 ];

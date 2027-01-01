@@ -11,6 +11,7 @@ import { cascade, SURGE } from './things.js';
 import { KNOCK, PRINT } from './gadgets.js';
 import { FORBIDDEN } from './forbidden.js';
 import { WAKE } from './field.js';
+import { START, horn, inCar } from './car.js';
 
 export { DARK, FORBIDDEN, lampAt } from './forbidden.js';
 
@@ -163,6 +164,28 @@ export const ONE_SHOTS = {
   headphones: { duration: 9, hold: 11, stops: true, play: (e, options) => e.headphones.play(options) },
   /** An aircraft over the roof. There is nothing to see. At `over` it is overhead. */
   flyover: { duration: 6, hold: 7, marks: { over: 2.9 }, play: (e, { gain }) => e.shot('jet', { group: 'tone', wet: 0.22, gain }) },
+
+  // --- the car (docs/CAR.md): { pos }. Who sits in it has them all round, and the hall behind glass.
+  /** { open: true | false } At `shut` it is shut. */
+  carDoor: {
+    duration: 0.9, marks: { shut: 0.06 }, note: e => { e.bank.want(/^(car|radio)/); e.hurry = true; }, // in case it has all been very quick
+    play: (e, { open = true, ...o }) => inCar(e, open ? 'car.door.open' : 'car.door.shut', { ...o, cabin: 5000, rate: e.r.range(0.98, 1.02) }),
+  },
+  /** Three turns, and at `catch` it runs: not before then does the loop let its engine be heard. startRpm(t) in car.js is what the needle does. */
+  carStart: {
+    duration: START.over, marks: START, note: e => { e.cranking = (e.ctx?.currentTime ?? 0) + START.catch - 0.03; },
+    play: (e, o) => inCar(e, 'car.start', { ...o, gain: 0.8 * o.gain, cabin: 2600 }),
+  },
+  carStop: { duration: 0.6, play: (e, o) => inCar(e, 'car.stop', { ...o, cabin: 4200 }) },
+  /** { seconds } Held until stop(), or for that long. */
+  carHorn: { duration: ({ seconds = 12 }) => seconds, stops: true, play: horn },
+  /** { strength: 0..1 } */
+  carBump: {
+    duration: 0.6,
+    play: (e, { strength = 0.5, gain, ...o }) => inCar(e, `car.bump.${e.r.int(0, 2)}`, { ...o, gain: gain * (0.2 + 0.8 * strength), rate: e.r.range(0.94, 1.08) - 0.08 * strength, lp: 700 + 3600 * strength, cabin: 3200 }),
+  },
+  /** { on: true | false } */
+  carHandbrake: { duration: 0.35, play: (e, { on = true, gain, ...o }) => inCar(e, on ? 'car.brake.on' : 'car.brake.off', { ...o, gain: 0.8 * gain, ref: 1.4, cabin: 5000, rate: e.r.range(0.97, 1.04) }) },
 
   // --- the other ending (docs/PART2.md)
   /** { id: 0..4, n: 0.., of, pos } The nth stone goes into the hatch, and at `shut` its note is put out. Each of them is a little lower than

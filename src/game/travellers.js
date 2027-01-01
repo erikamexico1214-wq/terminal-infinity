@@ -28,7 +28,7 @@ export class Travellers {
    */
   constructor({ people, world, audio = null, shared, max = 28 }) {
     Object.assign(this, { people, world, audio, shared, max }); this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.list = []; this.cells = new Map(); this.pool = []; this.has = new Set(people.accessories); this.cast = WARDROBE.filter(id => people.models?.has(id) ?? true); this.seatCache = new Map();
-    this.noticed = 0; this.met = new Set(); this.frozenCrowd = 0; this.stage = 0; this.target = null; this.focus = null; this.time = 0; this.frame = 0; this.companion = null; this.trail = []; this.flowAt = null; this.gathered = []; this.jolt = null; this._f = [0, 0]; this._r = [0, 0]; this._v = new THREE.Vector3(); this.fwd = new THREE.Vector3(); this.cosSeen = .5; this.quiet = 0; this.enabled = true;
+    this.noticed = 0; this.met = new Set(); this.frozenCrowd = 0; this.car = this.keep = null; this.stage = 0; this.target = null; this.focus = null; this.time = 0; this.frame = 0; this.companion = null; this.trail = []; this.flowAt = null; this.gathered = []; this.jolt = null; this._f = [0, 0]; this._r = [0, 0]; this._v = new THREE.Vector3(); this.fwd = new THREE.Vector3(); this.cosSeen = .5; this.quiet = 0; this.enabled = true;
     this.act = { sitter() {}, companion() {}, stander: t => this.stander(t), queuer: (t, dt) => this.queuer(t, dt), rider: (t, dt) => this.rider(t, dt), walker: (t, dt) => this.walker(t, dt) };
   }
 
@@ -74,7 +74,8 @@ export class Travellers {
     if (!this.enabled) return; const here = [], w = this.world, o = [0, 0]; this.cells.set(c.key, here); if (this.stage >= 5 && PLAIN.has(c.name)) { this.guard(c, here); return; }
     for (const p of this.plan(c)) {
       if (this.list.length >= this.max && !['hub', 'baggage', 'gate_inf', 'security', 'lounge'].includes(c.name)) break;
-      w.toWorld(c, p.x, p.z, o); const t = this.enter(p.role, p.h, c, p, o[0], o[1]); if (!t) continue; t.yaw = t.home = p.yaw === undefined ? 0 : p.yaw + c.rot; t.o.position.y = 0; here.push(t);
+      w.toWorld(c, p.x, p.z, o); if ((this.keep && Math.hypot(o[0] - this.keep.x, o[1] - this.keep.z) < 3) || (w.solid && w.solid(o[0], o[1]) < .45)) continue;                       // the car is there, or belongs there
+      const t = this.enter(p.role, p.h, c, p, o[0], o[1]); if (!t) continue; t.yaw = t.home = p.yaw === undefined ? 0 : p.yaw + c.rot; t.o.position.y = 0; here.push(t);
       if (p.role === 'walker') { t.dir = p.dir; t.lane = o[1]; t.row = Math.round(o[1] / 96) * 96; t.yaw = t.dir > 0 ? Math.PI / 2 : -Math.PI / 2; t.freezer = p.freezer; t.pace = .5 + .42 * hash01(p.h, 3); }
       if (p.role === 'rider') { t.dir = p.dir; t.row = Math.round(o[1] / 96) * 96; t.pace = .62; t.freezer = false; }
       if (p.role === 'queuer') { t.i = p.i; t.spots = p.spots.map(a => { w.toWorld(c, a[0], a[1], o); return [o[0], o[1], a[2] + c.rot]; }); t.cellKey = c.key; }
@@ -111,7 +112,7 @@ export class Travellers {
     this.remember(P); this.people.begin(cam);
     for (let i = this.list.length - 1; i >= 0; i--) {
       const t = this.list[i]; let dx = t.x - this.cx, dy = (t.role === 'sitter' ? .85 : 1.2) - this.cy, dz = t.z - this.cz; const d3 = Math.hypot(dx, dy, dz) || 1; t.dist = Math.hypot(t.x - P.x, t.z - P.z); t.cos = (dx * this.fwd.x + dy * this.fwd.y + dz * this.fwd.z) / d3; const flat = Math.hypot(dx, dz) || 1, fl = Math.hypot(this.fwd.x, this.fwd.z) || 1; t.flat = (dx * this.fwd.x + dz * this.fwd.z) / (flat * fl); t.seen = t.flat > this.cosSeen && t.dist < 150; t.unseen = t.seen ? 0 : t.unseen + dt; t.o.visible = true;
-      if (t.dist < 24) near++; this.act[t.role](t, dt, s); if (t.gone) continue; if (!t.awake && t.dist < 24) frozen++;
+      if (t.dist < 24) near++; if (!(this.car && this.aside(t, dt))) this.act[t.role](t, dt, s); if (this.world.solid && t.role !== 'sitter' && t.role !== 'rider') this.clear_(t); if (t.gone) continue; if (!t.awake && t.dist < 24) frozen++;
       this.attend(t, dt, s); this.light(t); this.put(t); t.h.update(dt, cam, true);
     }
     if (s.stage >= 2 && s.stage < 5 && !this.focus) this.follow(dt, s); this.frozenCrowd += ((near ? Math.min(1, frozen / 1.5) : 0) - this.frozenCrowd) * Math.min(1, dt * 2.5);
@@ -161,6 +162,24 @@ export class Travellers {
     t.h.walk(Math.max(.25, sp), t.moving ? undefined : { fade: .35 }); t.moving = true; t.yaw += wrap(Math.atan2(vx, vz) - t.yaw) * Math.min(1, dt * 2.6);
     if (t.kit.rolls && this.audio && t.dist < 22) { t.roll ||= this.audio.loop('bag' + t.h0, 'rollerbag', { pos: this._v.set(t.x, .1, t.z), gain: .5, rate: 0 }); t.roll?.set({ pos: this._v.set(t.x, .1, t.z), rate: sp }); } else if (t.roll) { t.roll.stop(.2); t.roll = null; }
   }
+  /**
+   * A car is coming. Nobody runs, nobody is surprised: they have left the way before it is there, and go on standing where they are then.
+   * car: { x, z, yaw, v, push: which way somebody would like to go } as in game/car.js. Returns true while somebody is busy with that.
+   */
+  aside(t, dt) {
+    const c = this.car; if (t.role === 'sitter' || t.role === 'rider' || this.focus) return false; const dx = t.x - c.x, dz = t.z - c.z, d2 = dx * dx + dz * dz; if (d2 > 900) { t.goal = null; return false; }
+    const way = c.v < -.1 || (c.v < .1 && c.push < 0) ? -1 : 1, s = Math.sin(c.yaw) * way, k = Math.cos(c.yaw) * way, f = dx * s + dz * k, l = dx * k - dz * s, v = Math.max(Math.abs(c.v), c.push ? 1 : 0), danger = v > .3 && f > -2.3 && f < 3.6 + v * 2.1 && Math.abs(l) < 1.5;
+    if (danger && !(t.goal && t.sure > 0)) {                       // the nearest place beside the way, or further along it, that one can get to
+      let best = null, least = 1e9; for (const r of [1.1, 1.7, 2.4, 3.3, 4.6]) for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, gf = Math.cos(a) * r, gl = Math.sin(a) * r, L = Math.abs(l + gl), x = t.x + s * gf + k * gl, z = t.z + k * gf - s * gl; if (L < 1.62 || (Math.abs(l + gl / 2) < 1.05 && f + gf < 2.2 && Math.sign(l + gl) !== Math.sign(l))) continue; const w = this.world; if (w.open(x, z) < .36 || w.open((x + t.x) / 2, (z + t.z) / 2) < .24 || w.open(t.x + (x - t.x) * .25, t.z + (z - t.z) * .25) < .2) continue; const q = r + (gf < 0 ? 1.2 : 0); if (q < least) { least = q; best = [x, z]; } }
+      if (best) { t.goal = best; t.sure = 1.4; } else if (!t.seen || d2 < 2) { this.leave(t); return true; }                                    // somebody who was in the way, and is not any more
+      else { t.goal = null; }
+    }
+    if (!t.goal) return false; t.sure -= dt; const gx = t.goal[0] - t.x, gz = t.goal[1] - t.z, left = Math.hypot(gx, gz); if (left < .12 || (!danger && left < .5) || t.sure < -3) { t.goal = null; this.halt(t); t.lane = t.z; if (t.role === 'stander') t.home = t.yaw; return danger; }
+    const sp = t.v += (clamp(left / Math.max(.4, (f - 2.2) / Math.max(v, 1)) * 1.3, .9, 2.8) - t.v) * Math.min(1, dt * 7), q = Math.min(left, sp * dt), nx = t.x + gx / left * q, nz = t.z + gz / left * q; if (this.world.open(nx, nz) > .16) { t.x = nx; t.z = nz; } else { t.goal = null; return true; }
+    if (!t.awake) { t.awake = true; t.h.setFrozen(false); } t.h.walk(Math.max(.5, sp), t.moving ? undefined : { fade: .2 }); t.moving = true; t.yaw += wrap(Math.atan2(gx, gz) - t.yaw) * Math.min(1, dt * 8); return true;
+  }
+  /** Nobody leans on the car, or is brushed by it while they pass. */
+  clear_(t) { const S = this.world.solid, d = S(t.x, t.z); if (d > .30) return; const e = .05, gx = S(t.x + e, t.z) - S(t.x - e, t.z), gz = S(t.x, t.z + e) - S(t.x, t.z - e), l = Math.hypot(gx, gz) || 1, q = .30 - d, x = t.x + gx / l * q, z = t.z + gz / l * q; if (this.world.open(x, z) > .1) { t.x = x; t.z = z; } }
   halt(t) { t.v = 0; if (t.moving) { t.moving = false; this.pose(t, .4); } t.roll?.set({ rate: 0 }); }
 
   // ------------------------------------------------------------------ the one behind you

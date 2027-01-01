@@ -171,7 +171,7 @@ let pace = 0; // m/s
 // name: [value, highest, whole steps?]
 const sliders = {
   nearWindow: [0.3], stamina: [1], darkness: [0], crystal: [0], 'crystal id': [0, 4, true], 'turn (deg)': [0, 360, true],
-  'tube level': [1], failing: [0], tree: [0],
+  'tube level': [1], failing: [0], tree: [0], rpm: [850, 5300, true], load: [0], 'speed (m/s)': [0, 13], slip: [0], inside: [1],
   master: [0.9], ambience: [1], voice: [1],
 };
 const set = Object.fromEntries(Object.entries(sliders).map(([name, [value]]) => [name, value]));
@@ -218,6 +218,9 @@ for (const name in ONE_SHOTS) {
     button('shots', `${name} ${id}`, () => engine.play(name, { id, n: id, of: 5, pos: here }));
   }
   else if (name === 'headphones') for (let i = 0; i < 8; i++) button('shots', `headphones ${i < 5 ? i : `nothing ${i - 5}`}`, () => engine.play(name, i < 5 ? { id: i } : { nothing: i - 5 }));
+  else if (name === 'carDoor') for (const open of [true, false]) button('shots', `carDoor ${open ? 'open' : 'shut'}`, () => engine.play(name, { open, pos: here }));
+  else if (name === 'carHandbrake') for (const on of [true, false]) button('shots', `carHandbrake ${on ? 'on' : 'off'}`, () => engine.play(name, { on, pos: here }));
+  else if (name === 'carHorn') button('shots', name, () => engine.play(name, { pos: here, seconds: 0.8 }));
   else if (['ticket', 'map', 'paper', 'handset'].includes(name)) for (const up of [true, false]) button('shots', `${name} ${up ? 'up' : 'down'}`, () => engine.play(name, { up, pos: here }));
   else button('shots', name, () => engine.play(name, { pos: here, count: 40 }));
 }
@@ -264,6 +267,9 @@ requestAnimationFrame(function loop(now) {
   const flicker = Math.sin(now * 0.021) * Math.sin(now * 0.0053) > -0.2 ? 1 : 0;
   state.time = now / 1000;
   engine.loops.get('field')?.set({ tree: set.tree });
+  engine.loops.get('car')?.set({ pos: here, rpm: set.rpm, load: set.load, speed: set['speed (m/s)'], slip: set.slip, inside: set.inside, surface: $('surface').value });
+  engine.loops.get('radio')?.set({ inside: set.inside, crystal: state.crystal });
+  state.driving = engine.loops.has('car') && set.inside > 0.5;
   state.tubes = [{ pos: { x: 1, y: 5, z: 2.2 }, level: failing ? flicker : set['tube level'], failing }];
   engine.setListener({ x: 0, y: 1.62, z: 0 }, { x: Math.sin(turn), y: 0, z: -Math.cos(turn) }, { x: 0, y: 1, z: 0 });
   if (pace && !state.paused && (stride += dt * (pace > 3 ? 2.9 : 1.85)) >= 1) {

@@ -9,13 +9,13 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from kit import core as K, registry as R, materials as MT, preview as PV
 import tpak
-MODS=['props_small','props_equipment','props_info','props_exchange','hero','outside_models','props_home']
+MODS=['props_small','props_equipment','props_info','props_exchange','hero','outside_models','props_home','props_car']
 def hemi(n=40):
     g=(1+5**.5)/2; i=np.arange(n)+.5; r=np.sqrt(i/n); a=2*math.pi*i/g; return np.stack([r*np.cos(a),r*np.sin(a),np.sqrt(1-r*r)],1)
 _H=hemi()
-def ao(P,N,I,dist,ground,floor_z=0.0):
-    """Cosine-weighted ambient occlusion with distance falloff. 1 = open."""
-    bvh=BVHTree.FromPolygons([tuple(p) for p in P],[tuple(int(k) for k in t) for t in I.reshape(-1,3)]); out=np.empty(len(P),np.float32); memo={}
+def ao(P,N,I,dist,ground,floor_z=0.0,others=None):
+    """Cosine-weighted ambient occlusion with distance falloff. 1 = open. others: (P, I) of something else that keeps light away."""
+    solid,faces=(P,I) if others is None else (np.concatenate([P,others[0]]),np.concatenate([I,others[1]+len(P)])); bvh=BVHTree.FromPolygons([tuple(p) for p in solid],[tuple(int(k) for k in t) for t in faces.reshape(-1,3)]); out=np.empty(len(P),np.float32); memo={}
     for k in range(len(P)):
         key=(*np.round(P[k]*500).astype(int),*np.round(N[k]*20).astype(int)); v=memo.get(key)
         if v is None:
@@ -28,7 +28,9 @@ def ao(P,N,I,dist,ground,floor_z=0.0):
         out[k]=v
     return np.clip(out,0,1)
 def pack(o,spec,with_ao=True):
-    P,N,T,M,I=K.extract(o); a=ao(P,N,I,spec['ao'],spec['ground']) if with_ao else np.ones(len(P)); Q=K.to_three(P); S=float(np.abs(Q).max())+1e-6; U=float(np.abs(T).max())+1e-6
+    shade=getattr(spec['fn'],'shade',None) if with_ao else None                  # a part of something larger, such as a door, says what stands around it
+    if shade: q=shade(); E=K.extract(q); K.delete(q); shade=(E[0],E[4].astype(np.int64))
+    P,N,T,M,I=K.extract(o); a=ao(P,N,I,spec['ao'],spec['ground'],others=shade) if with_ao else np.ones(len(P)); Q=K.to_three(P); S=float(np.abs(Q).max())+1e-6; U=float(np.abs(T).max())+1e-6
     return dict(p=np.round(Q/S*32767).astype(np.int16),n=np.round(K.to_three(N)*127).astype(np.int8),t=np.round(T/U*32767).astype(np.int16),m=M.astype(np.uint8),a=np.round(a*255).astype(np.uint8),i=I.astype(np.uint16 if len(P)<65536 else np.uint32)),dict(s=S,u=U,tri=len(I)//3,lo=[round(float(x),4) for x in Q.min(0)],hi=[round(float(x),4) for x in Q.max(0)])
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument('--lib',default=None); ap.add_argument('--only',default=''); ap.add_argument('--preview',default=''); ap.add_argument('--list',action='store_true'); ap.add_argument('--merge',action='store_true'); ap.add_argument('--out',default=os.path.join(ROOT,'assets')); ap.add_argument('--az',type=float,default=-35); ap.add_argument('--el',type=float,default=18); ap.add_argument('--env',default='terminal'); a=ap.parse_args()

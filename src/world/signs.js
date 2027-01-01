@@ -313,6 +313,7 @@ export class SignSystem {
       uniforms: {
         uAtlas: { value: this.atlas.texture }, uGrain: { value: this.grain }, uTime: { value: 0 }, uPower: { value: 1 }, uFlicker: { value: 1 }, uSharp: { value: 1 }, uBias: { value: -.5 },
         uCeil: { value: new THREE.Vector4(5.0, 2.2, .05, 13) },
+        ...(shared?.uBeam ? { uBeam: shared.uBeam, uBeamDir: shared.uBeamDir, uBeamCol: shared.uBeamCol } : {}),
         uPt: shared?.uPt || { value: Array.from({ length: NUM_POINT_LIGHTS }, () => new THREE.Vector4()) }, uPtCol: shared?.uPtCol || { value: Array.from({ length: NUM_POINT_LIGHTS }, () => new THREE.Vector3()) },
       },
     });

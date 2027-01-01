@@ -10,7 +10,7 @@
 import { SANS, MONO } from '../core/fonts.js';
 import { hash, rng } from '../core/rng.js';
 import { PEN, PLACES } from '../world/messages.js';
-import { headingOn, paintHere, paintPlan, pointOn } from '../world/plan.js';
+import { carBox, headingOn, paintCar, paintHere, paintPlan, parkCar, pointOn } from '../world/plan.js';
 import { pictogram } from '../world/pictograms.js';
 import { Held } from './held.js';
 import { canvas, paperTile, wearTile } from './paper.js';
@@ -23,13 +23,13 @@ const SOFT = 'rgba(28,27,25,.70)', FAINT = 'rgba(28,27,25,.34)', BLACK = '#15130
 // everything that is read a size larger and everything that is not left out; `tall` has the plan turned by a quarter.
 //   folds   across, down                                  legend  row, head: heights; name: size of its type
 //   print   the small print: a headline above the fold, `next` points down the rest, and how many of its sentences there is room for
-//   pen     height of a written capital                   mark, type  the red mark and its words
+//   pen     height of a written capital                   mark, type  the red mark and its words; car  the plate with the car
 //   label, spur, foot   how far from the building gate numbers and jet bridges reach, and how much of the lower edge is in the hand
 //   flat    how far it is unfolded when it is held up, 0..1: it has been folded for too long to lie quite flat
 const LAYOUT = {
-  wide: { w: 1160, h: 640, band: 58, plan: { x: 0, y: 58, w: 1160, h: 582 }, folds: [[290, 580, 870], [320]], legend: { x: 884, y: 269, w: 262, row: 27, head: 24, name: 14 }, print: { y: 303, w: 262, h: 118, size: 10.6, next: 36, lines: 3 }, pen: 21, mark: 25, type: 15, label: 16, spur: 28, foot: 22, flat: .94, small: false, upright: false },
-  low: { w: 860, h: 474, band: 40, plan: { x: 0, y: 40, w: 860, h: 434 }, folds: [[215, 430, 645], [237]], legend: { x: 614, y: 186, w: 236, row: 27.5, head: 2, name: 15.4 }, print: { y: 220, w: 186, h: 96, size: 10.6, next: 33, lines: 2 }, pen: 20, mark: 24, type: 15.5, label: 6, spur: 15, foot: 10, flat: .94, small: true, upright: false },
-  tall: { w: 480, h: 760, band: 44, plan: { x: 0, y: 44, w: 480, h: 716 }, folds: [[240], [190, 380, 570]], legend: { x: 145, y: 584, w: 190, row: 27, head: 24, name: 12 }, print: { y: 78, w: 168, h: 96, size: 9.8, next: 18, lines: 3 }, pen: 18, mark: 24, type: 12.8, label: 6, spur: 13, foot: 12, flat: .967, small: true, upright: true },
+  wide: { w: 1160, h: 640, band: 58, plan: { x: 0, y: 58, w: 1160, h: 582 }, folds: [[290, 580, 870], [320]], legend: { x: 884, y: 269, w: 262, row: 27, head: 24, name: 14 }, print: { y: 303, w: 262, h: 118, size: 10.6, next: 36, lines: 3 }, pen: 21, mark: 25, car: 31, type: 15, label: 16, spur: 28, foot: 22, flat: .94, small: false, upright: false },
+  low: { w: 860, h: 474, band: 40, plan: { x: 0, y: 40, w: 860, h: 434 }, folds: [[215, 430, 645], [237]], legend: { x: 614, y: 186, w: 236, row: 27.5, head: 2, name: 15.4 }, print: { y: 220, w: 186, h: 96, size: 10.6, next: 33, lines: 2 }, pen: 20, mark: 24, car: 29, type: 15.5, label: 6, spur: 15, foot: 10, flat: .94, small: true, upright: false },
+  tall: { w: 480, h: 760, band: 44, plan: { x: 0, y: 44, w: 480, h: 716 }, folds: [[240], [190, 380, 570]], legend: { x: 145, y: 584, w: 190, row: 27, head: 24, name: 12 }, print: { y: 78, w: 168, h: 96, size: 9.8, next: 18, lines: 3 }, pen: 18, mark: 24, car: 27, type: 12.8, label: 6, spur: 13, foot: 12, flat: .967, small: true, upright: true },
 };
 const EDGES = 'The edges of this map meet.', SMALL = ['What is not shown is still there.', 'If you are not at the red mark, please wait where you are.', 'Surveyed on foot, in both directions. The results agreed.'];
 const RING = .45, FOUND = [[0, .36], [.52, 1]];          // seconds for a ring; the two strokes that tick something off, as parts of the .6 s they take
@@ -57,17 +57,18 @@ export class TerminalMap extends Held {
     super(host, hooks, 'map'); this.S = LAYOUT.wide; this.kind = 'wide'; this.u = 72; this.plan = null; this.me = { x: 0, z: 0, yaw: 0 }; this.known = FIVE.map(() => false); this.taken = FIVE.map(() => false);
     this.way = FIVE.map(() => ({ on: false, bearing: 0, far: -1, figures: '', unit: '', range: '' })); this.lettered = []; this.walls = []; this.open = { x: 0, v: 0 };
     // written over in every frame instead of made anew
-    this.pt = [0, 0]; this.area = [0, 0, 0, 0]; this.here = { turn: 0, label: 'You are here', type: 15, dx: 0, dy: 0, gap0: 0, gap1: 0, align: 'left' }; this.reset();
+    this.pt = [0, 0]; this.area = [0, 0, 0, 0]; this.here = { turn: 0, label: 'You are here', type: 15, dx: 0, dy: 0, gap0: 0, gap1: 0, align: 'left' };
+    this.car = { on: false, x: 0, z: 0, spot: -1, box: [0, 0, 0, 0] }; this.mine = [0, 0, 0, 0]; this.written = []; this.circled = []; this.reset();
   }
   /** A new run: a clean sheet, which somebody else has had before. */
   reset() {
     for (const i of FIVE) { this.known[i] = this.taken[i] = false; this.way[i].on = false; } this.ringed = [0, 0, 0, 0, 0]; this.ticked = [0, 0, 0, 0, 0];      // how much of each ring and tick is on the paper, 0..1
-    this.fresh = this.stale = this.moved = true; this.job = null; this.wait = 0; this.fades = []; this.trail = []; this.dot = null; this.dots = 0; this.notes = null; this.spot = -1; this.was = 0; this.cling = 0;
+    this.fresh = this.stale = this.moved = true; this.job = null; this.wait = 0; this.fades = []; this.trail = []; this.dot = null; this.dots = 0; this.notes = null; this.spot = -1; this.was = 0; this.cling = 0; this.car.on = false; this.car.spot = -1;
   }
 
   // ------------------------------------------------------------------ what it shows
-  /** Any of these, every frame if you like: { plan, me: { x, z, yaw }, known: [bool x5], taken: [bool x5], way: [{ dist, bearing } | null x5], trail: [[x, z], …] } */
-  set({ plan, me, known, taken, way, trail }) {
+  /** Any of these, every frame if you like: { plan, me: { x, z, yaw }, known: [bool x5], taken: [bool x5], way: [{ dist, bearing } | null x5], trail: [[x, z], …], car: { x, z } | null } */
+  set({ plan, me, known, taken, way, trail, car }) {
     let news = false;
     for (let i = 0; i < 5; i++) {
       if (known && !known[i] === this.known[i]) { this.known[i] = !!known[i]; news = true; } if (taken && !taken[i] === this.taken[i]) { this.taken[i] = !!taken[i]; news = true; } if (!way) continue;
@@ -78,6 +79,9 @@ export class TerminalMap extends Held {
     if (me) { if (Math.abs(me.x) < 185) this.cling = 0; else if (Math.abs(me.x - this.was) > 300) this.cling = this.cling ? 0 : Math.sign(this.was); this.was = me.x; }
     if (plan && plan.key !== this.plan?.key) { const P = this.plan; if (!this.cling || plan.seed !== P?.seed || plan.stage !== P.stage || plan.hub[1] !== P.hub[1]) { if (plan.seed !== P?.seed) this.notes = null; this.plan = plan; this.cling = 0; this.stale = news = true; } }
     if (me) { const m = this.me, x = this.cling ? 192 * this.cling : me.x; if (Math.abs(x - m.x) + Math.abs(me.z - m.z) > .07 || Math.abs(me.yaw - m.yaw) > .006) { m.x = x; m.z = me.z; m.yaw = me.yaw; this.moved = true; } }
+    if (car !== undefined) {                                                 // whoever drives along the bridge at the edge has the car on the same edge as themselves
+      const c = this.car, x = car && (this.cling && Math.abs(car.x) > 185 ? 192 * this.cling : car.x); if (!car !== !c.on) { c.on = !!car; c.spot = -1; this.moved = news = true; } if (car && Math.abs(x - c.x) + Math.abs(car.z - c.z) > .07) { c.x = x; c.z = car.z; this.moved = true; }
+    }
     if (trail) this.trail = trail; if (this.view.hidden) return; if (news) this.describe(); if (news || this.moved) this.wake();
   }
   /** What is known by now is on the map, as if it had always been. */
@@ -91,7 +95,14 @@ export class TerminalMap extends Held {
   get restless() { return this.moved || this.job !== null || this.fades.length > 0 || (this.up && this.next() >= 0); }
   words() {
     const name = i => PLACES[i].replace('\u221e', 'infinity'), say = i => `${name(i)}${this.way[i].on ? `, ${this.way[i].range}, ${heading(this.way[i].bearing)}` : ''}: ${PEN[i]}`, open = FIVE.filter(i => this.known[i] && !this.taken[i]), got = FIVE.filter(i => this.taken[i]);
-    return `Terminal map. The red mark is where you are. The machine is in the middle. ${EDGES}${open.length ? ` Ringed by hand: ${open.map(say).join('; ')}.` : ''}${got.length ? ` Ticked off: ${got.map(name).join(', ')}.` : ''}`;
+    return `Terminal map. The red mark is where you are. The machine is in the middle. ${EDGES}${this.carWords()}${open.length ? ` Ringed by hand: ${open.map(say).join('; ')}.` : ''}${got.length ? ` Ticked off: ${got.map(name).join(', ')}.` : ''}`;
+  }
+  /** Where the car is, for somebody who has to be told: how far to walk, along this pier or over one of the bridges to the other. */
+  carWords() {
+    const c = this.car, m = this.me; if (!c.on) return ''; const over = (a, b) => { const d = Math.abs(a - b) % 384; return Math.min(d, 384 - d); }, on = z => (Math.abs(z) <= 12.5 ? 0 : Math.abs(z - 96) <= 12.5 ? 96 : -1), here = on(m.z), there = on(c.z), dx = (c.x - m.x + 576) % 384 - 192, dz = (c.z - m.z + 288) % 192 - 96;
+    if (Math.hypot(dx, dz) < 2.5) return ' The car is where you are.'; if (here < 0 || there < 0) return ` A car stands ${metres(Math.abs(dx) + Math.abs(dz))} from here${there < 0 ? ', on a bridge' : ''}.`;
+    if (here === there) return ` A car stands on this pier, ${metres(Math.hypot(dx, dz))}, ${heading(Math.atan2(dx * Math.cos(m.yaw) - dz * Math.sin(m.yaw), -dx * Math.sin(m.yaw) - dz * Math.cos(m.yaw)))}.`;
+    return ` A car stands on the other pier, ${metres(96 + Math.min(...[0, 192].map(x => over(m.x, x) + over(x, c.x))))} over the bridge.`;
   }
   layout(w, h) {
     const tall = w / h < 1.05, W = LAYOUT.wide; this.kind = tall ? 'tall' : Math.min(w * .80, h * .86 * W.w / W.h) < 740 ? 'low' : 'wide'; const S = this.S = LAYOUT[this.kind], r = S.plan; this.u = 24 * (S.upright ? r.h : r.w) / 384; this.notes = null; this.spot = -1;
@@ -255,7 +266,13 @@ export class TerminalMap extends Held {
   live(g, at) {
     this.moved = false; if (!this.plan) return; this.arrange(); const S = this.S, l = S.legend, c = l.row * .80, m = this.me; g.globalCompositeOperation = 'source-atop';                        // ink ends where the paper does
     for (let i = 0; i < 5; i++) { const w = this.way[i]; if (!w.on || this.ringed[i] < .6 || this.ticked[i] > 0) continue; const y = this.line(i); at(l.x + 11 + c / 2, y); g.strokeStyle = COLOR.paper; drawArrow(g, 0, 0, c * .78, w.bearing); at(l.x + l.w - 11, y); this.distance(g, w, l.name * .38, l.name * 1.08); }
-    const p = pointOn(S.plan, m.x, m.z, S.upright, this.pt), r = S.plan, e = S.mark * .62, x = clamp(p[0], r.x + e, r.x + r.w - e), y = clamp(p[1], r.y + e, r.y + r.h - e - S.h * .015), o = this.here; this.flag(x, y); o.turn = headingOn(m.yaw, S.upright); o.type = S.type; at(x, y); paintHere(g, 0, 0, S.mark, o);
+    const p = pointOn(S.plan, m.x, m.z, S.upright, this.pt), r = S.plan, e = S.mark * .62, x = clamp(p[0], r.x + e, r.x + r.w - e), y = clamp(p[1], r.y + e, r.y + r.h - e - S.h * .015), o = this.here; this.park(g, at, x, y); this.flag(x, y); o.turn = headingOn(m.yaw, S.upright); o.type = S.type; at(x, y); paintHere(g, 0, 0, S.mark, o);
+  }
+  /** The car is printed on top of everything that is printed, off the red mark and whatever has been written. Its plate does not move about more than it has to. */
+  park(g, at, mx, my) {
+    const c = this.car, S = this.S, r = S.plan, s = S.car, b = this.mine; if (!c.on) return; const p = pointOn(r, c.x, c.z, S.upright, this.pt), x = clamp(p[0], r.x + 3, r.x + r.w - 3), y = clamp(p[1], r.y + 3, r.y + r.h - 3), R = S.mark; b[0] = mx - R; b[1] = my - R; b[2] = mx + R; b[3] = my + R;
+    if (this.marked !== this.notes) { this.marked = this.notes; this.boxes = this.notes.map(n => n.box); this.rounds = this.notes.map(({ ring: [X, Y, A, B] }) => [X - A, Y - B, X + A, Y + B]); this.places = [{ x: 0, z: 0 }, ...this.plan.rooms].map(q => { const [X, Y] = pointOn(r, q.x, q.z, S.upright), e = this.u * .40; return [X - e, Y - e, X + e, Y + e]; }); } this.written.length = this.circled.length = 0; for (const i of FIVE) if (this.ringed[i] > 0) { this.written.push(this.boxes[i]); this.circled.push(this.rounds[i]); }
+    c.spot = parkCar(x, y, s, r, [[this.lettered, 9], [this.places, 12], [this.walls, 30], [this.written, 22], [this.circled, 8], [[b], 40]], { was: c.spot, upright: S.upright }); carBox(x, y, s, c.spot, c.box); at(x, y); g.globalAlpha = .96; paintCar(g, 0, 0, s, c.spot); g.globalAlpha = 1;
   }
   /** "140 m" as a sign sets it, its right edge at 0. */
   distance(g, w, y, size) {
@@ -268,6 +285,7 @@ export class TerminalMap extends Held {
     const was = this.spot; for (let i = 0; i < (level ? 2 : 4); i++) {
       const s = i & 1 ? -inner : inner, e = mid + s * (half + (level ? S.type * .5 : S.spur + S.type * 1.1)), right = i > 1; if (level) { b[0] = s > 0 ? x + e : x + e - W; b[1] = y - H / 2; } else { b[0] = right ? x - W : x; b[1] = y + e - (s > 0 ? H * .9 : 0); } b[2] = b[0] + W; b[3] = b[1] + H;
       let cost = (i & 1 ? 5 : 0) + (right ? 1.5 : 0) - (was === i ? 4 : 0); for (const w of this.walls) if (overlap(b, w) > 0) cost += 30; for (const w of this.lettered) if (overlap(b, w) > 0) cost += 8;
+      if (this.car.on) { const w = this.car.box; if (overlap(b, w) > 0) cost += 26; if (!level && x > w[0] && x < w[2] && (w[1] + w[3] - 2 * y) * s > 0) cost += 7; }
       for (let n = 0; n < 5; n++) if (this.ringed[n] > 0) { const N = this.notes[n], q = N.ring; if (overlap(b, N.box) > 0) cost += 22; if (b[2] > q[0] - q[2] && b[0] < q[0] + q[2] && b[3] > q[1] - q[3] && b[1] < q[1] + q[3]) cost += 9; }
       if (cost < low) { low = cost; this.spot = i; O.dx = level ? e : 0; O.dy = level ? 0 : e; O.align = (level ? s < 0 : right) ? 'right' : 'left'; }
     }

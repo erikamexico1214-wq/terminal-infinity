@@ -26,6 +26,19 @@ Maps are at the yellow stands, and check-in machines print them. The first one h
 about can be used: telephones, newspapers, luggage, gate computers, headphones. Some of it tells you where the others are, and what you have been
 told is marked on your map. Nobody tells you everything at once: when you have been to one of the marked rooms there is news again.
 
+There is a car. It stands on a round platform two halls beyond the rotunda, as the first prize of a raffle, and it is on your map. Walk up to the driver's door and get in:
+
+|                    | Keyboard and mouse   | Touch                    | Gamepad              |
+| ------------------ | -------------------- | ------------------------ | -------------------- |
+| Drive, reverse     | W, S                 | left thumb up, down      | RT, LT               |
+| Steer              | A, D                 | left thumb               | left stick           |
+| Foot on the floor  | Shift                | thumb beyond the ring    | LB                   |
+| Hand brake, horn   | Space, H or click    | buttons                  | B, X                 |
+| Get in, get out    | E, F                 | button                   | A                    |
+
+It is about three times as fast as walking, it has lights, and it gets to every room with a crystal. It does not fit through a security lane; go round over a bridge.
+Nobody can be run over: people step aside, and for those who do not, it stops.
+
 Nobody forces you to pay. The crystals can be kept, and the exchange in the rotunda buys them. It is forbidden to sell them. If you do it all the same, you
 will see what comes of it, and where you wake up.
 
@@ -53,7 +66,7 @@ Then open the address it prints. `?debug` puts the running game on `window`, `?s
 | `src/game`    | Rules, player, pacing, crystals, what things know, the Machine, the portal                                      |
 | `src/ui`      | Title, menus, boarding pass, the map, everything one can read, prompts, captions, touch controls                |
 | `pipeline`    | Blender scripts that model every room, bake its light and pack it into `assets/`                                |
-| `docs`        | The creative and technical spec, how a room is built, the prop library, maps and things, the other ending      |
+| `docs`        | The creative and technical spec, how a room is built, the prop library, maps and things, the car, the other ending |
 | `test`        | Bots that play whole runs without a graphics card, and one that plays the finished page in a real browser       |
 
 Tests:
@@ -65,6 +78,7 @@ npm test
 ```bash
 npx playwright install chromium
 node test/e2e/run.mjs --shots .cache/shots
+node test/e2e/car.mjs --shots .cache/car
 ```
 
 Build `dist/`:

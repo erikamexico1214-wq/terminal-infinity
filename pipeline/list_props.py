@@ -3,9 +3,9 @@
 import importlib, inspect, os, re, sys
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,os.path.join(ROOT,'pipeline'))
 from kit import proplib as PL, registry as R
-for m in ('props_small','props_equipment','props_info','props_exchange','props_home','hero','outside_models'): importlib.import_module('kit.'+m)
+for m in ('props_small','props_equipment','props_info','props_exchange','props_home','hero','outside_models','props_car'): importlib.import_module('kit.'+m)
 
-PACKS={'props.tpk':'Terminal','hero.tpk':'The Machine and the crystals','home.tpk':'Home','outside.tpk':'Outside'}
+PACKS={'props.tpk':'Terminal','hero.tpk':'The Machine and the crystals','home.tpk':'Home','outside.tpk':'Outside','car.tpk':'The car'}
 # parts that come in numbered sets, or are made by a helper without words of their own
 SAY={'machine_plate':'Casing plate; they all share the Machine\'s origin and fly apart at the end.','machine_ring':'Tinted ring of one socket, in its crystal\'s colour.',
      'machine_item':'One sold thing: mug, key, milk, night-light, slipper. The engine drops it.','machine_coil':'One spiral coil, so the engine can turn it.',

@@ -3,10 +3,11 @@
 // recipes in this folder, except the announcer's voice.
 //
 //   group ─ dry ───────────────────────────────────┐
-//         └ send ─ room (a convolver per space) ─ mix ─ hood ─ gate ─ loudness ─ limiter ─ soft clip ─ volume ─ out
+//         └ send ─ room (a convolver per space) ─ glass ─ mix ─ hood ─ gate ─ loudness ─ limiter ─ soft clip ─ volume ─ out
 //
 // Groups: air (the room tone), set (things standing about, other people), body (the player), tone (the crystals, the
-// Machine, whatever carries the story), voice (the loudspeakers). Interface sounds join after the hood, and what is held against
+// Machine, whatever carries the story), voice (the loudspeakers), car (the one that can be driven, and what is in it). The glass is its windows:
+// who sits behind them has the whole building outside, except for their own body and the car. Interface sounds join after the hood, and what is held against
 // the ear (telephone.js) right before it.
 // Without an AudioContext every call still works: nothing is heard, but announcements keep producing captions.
 import { Bank, atRate } from './bank.js';
@@ -27,6 +28,7 @@ export { SURGE, ONE_SHOTS, LOOPS };
 export { LINES } from './lines.js';
 export { BREATH, HEART } from './crystals.js';
 export { DARK, FORBIDDEN, lampAt } from './forbidden.js';
+export { GEARS, IDLE, START, startRpm } from './car.js';
 
 const OFF = -90;
 /** Room tone per space, dB per layer. Rain on glass is what it is right at the window; nearWindow scales it. */
@@ -65,6 +67,7 @@ export class AudioEngine {
     this.space = 'concourse';
     this.machineAt = null;
     this.time = 0; // the clock of the picture, for what is seen and heard to move: see field.js
+    this.cabin = 0; // how much one sits in the car, 0..1
     this.ear = { x: 0, y: 1.62, z: 0 };
     this.ahead = { x: 0, y: 0, z: -1 };
     this.above = { x: 0, y: 1, z: 0 };
@@ -109,13 +112,16 @@ export class AudioEngine {
     this.breathAt = 0;
     this.froze = 0;
     this.stoppedAt = -99;
+    this.driving = false;
+    this.cranking = 0; // until then only the starter turns the engine
     this.farIn = 11;
     this.lastFar = '';
     this.lastTake = new Map();
     this.foot = 1;
   }
   /** A new run: whatever is still ringing from the last one fades out, and everything is forgotten. Called by itself when
-   *  state.stage or state.machine.inserted goes down. Loops started by the game are left alone, except for those of the field. */
+   *  state.stage or state.machine.inserted goes down. Loops started by the game are left alone, except for
+   *  the field, the car and its radio: those end, and have to be asked for again. */
   reset() {
     const { gone } = this;
     this.#forget();
@@ -127,7 +133,7 @@ export class AudioEngine {
     const now = this.ctx.currentTime;
     this.jobs = this.jobs.filter(j => !j.story);
     for (const sound of this.ringing) sound.stop(0.25);
-    for (const l of this.loops.values()) if (l.spec.outdoors) l.stop(0.3);
+    for (const l of this.loops.values()) if (l.spec.run) l.stop(0.3);
     this.openGate();
     if (gone && !SPACES[this.space].open) this.setReverb(this.space, true);
     if (gone) this.bank.drop(/^(dark|field|wake|sell\.\d)/);
@@ -276,9 +282,16 @@ export class AudioEngine {
     this.roomIn.channelCountMode = 'explicit';
 
     this.groups = {};
-    for (const name of ['air', 'set', 'body', 'tone', 'voice']) {
+    // Behind glass there is less of everything, and hardly any of it is treble. Without a car the building does not pass through any of this.
+    this.hall = gain(1);
+    const open = gain(1), glass = filter('lowpass', 950), pane = gain(0);
+    this.hall.connect(open).connect(this.mix);
+    this.hall.connect(glass).connect(pane).connect(this.mix);
+    this.openAir = new Knob(open.gain, 1);
+    this.pane = new Knob(pane.gain, 0);
+    for (const name of ['air', 'set', 'body', 'tone', 'voice', 'car']) {
       const dry = gain(1), send = gain(1), bus = gain(1), sendBus = gain(1);
-      dry.connect(bus).connect(this.mix);
+      dry.connect(bus).connect(name === 'body' || name === 'car' ? this.mix : this.hall);
       send.connect(sendBus).connect(this.roomIn);
       this.groups[name] = { dry, send, bus, sendBus, duck: new Knob(dry.gain, 1) };
     }
@@ -323,6 +336,13 @@ export class AudioEngine {
   /** Do something at a time on the audio clock, give or take a frame. story: forgotten when a new run begins. */
   later(at, fn, story = false) {
     this.jobs.push({ at, fn, story });
+  }
+  /** A room, from its impulse response. */
+  convolver(name) {
+    const c = this.make('Convolver');
+    c.normalize = false;
+    c.buffer = atRate(this.bank.get(name), this.ctx.sampleRate);
+    return c;
   }
   panner(pos, hrtf = false) {
     const p = this.make('Panner');
@@ -465,7 +485,7 @@ export class AudioEngine {
   }
 
   // --- settings --------------------------------------------------------------------------------------------------------
-  /** Linear 0..1 each; pass only what changes. ambience: room tone, tubes, belts, other people. voice: the loudspeakers. */
+  /** Linear 0..1 each; pass only what changes. ambience: room tone, tubes, belts, other people, the car. voice: the loudspeakers. */
   setVolumes(changes) {
     Object.assign(this.volumes, changes);
     if (!this.ctx) return;
@@ -473,7 +493,7 @@ export class AudioEngine {
     if (!this.resting && !this.hidden) this.fader.to(master, now);
     this.low.gain.setTargetAtTime(Math.min(8, quieter * 0.28), now, 0.1);
     this.high.gain.setTargetAtTime(Math.min(3, quieter * 0.09), now, 0.1);
-    for (const [name, level] of [['air', ambience], ['set', ambience], ['voice', voice]]) {
+    for (const [name, level] of [['air', ambience], ['set', ambience], ['car', ambience], ['voice', voice]]) {
       this.groups[name].bus.gain.setTargetAtTime(level, now, 0.05);
       this.groups[name].sendBus.gain.setTargetAtTime(level, now, 0.05);
     }
@@ -486,11 +506,9 @@ export class AudioEngine {
     const now = this.ctx.currentTime;
     let room = this.rooms.find(q => q.name === space);
     if (!room && !SPACES[space].open) {
-      const hall = this.make('Convolver'), level = this.make('Gain');
-      hall.normalize = false;
-      hall.buffer = atRate(this.bank.get(`ir.${space}`), this.ctx.sampleRate);
+      const hall = this.convolver(`ir.${space}`), level = this.make('Gain');
       level.gain.value = 0;
-      this.roomIn.connect(hall).connect(level).connect(this.mix);
+      this.roomIn.connect(hall).connect(level).connect(this.hall);
       this.rooms.push((room = { name: space, nodes: [hall, level], gain: level.gain, until: 0 }));
     }
     for (const q of this.rooms) {
@@ -534,7 +552,7 @@ export class AudioEngine {
   }
   /** One of the player's steps, at the moment the heel lands. speed in m/s. foot: 'L' | 'R' (alternates if left out). */
   footstep({ surface = 'terrazzo', speed = 1.8, foot, crouch = false } = {}) {
-    if (!this.ctx || (this.gone && this.space !== 'field')) return;
+    if (!this.ctx || this.driving || (this.gone && this.space !== 'field')) return;
     const { r } = this, now = this.ctx.currentTime + 0.004, run = smooth(2.6, 5.2, speed);
     const name = SURFACES[surface] ? surface : 'terrazzo', { takes } = SURFACES[name];
     this.foot = foot === undefined ? -this.foot : foot === 'L' || foot === 0 || foot < 0 ? -1 : 1;
@@ -645,7 +663,7 @@ export class AudioEngine {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     this.jobs = this.jobs.filter(j => !j.story);
-    for (const sound of this.ringing) if (sound.group === 'set') sound.stop(fade);
+    for (const sound of this.ringing) if (sound.group === 'set' || sound.group === 'car') sound.stop(fade);
     for (const l of this.loops.values()) if (!l.spec.outdoors) l.rest(fade);
     this.airCut.jump(150, now, 0.12); // somebody has closed a door on it …
     this.groups.air.duck.jump(0, now + 0.05, 0.4);
@@ -725,8 +743,8 @@ export class AudioEngine {
 
   // --- every frame -----------------------------------------------------------------------------------------------------
   /** state: { speed, crouching, stamina, space, nearWindow, crystal: { id, pos, strength } | null, machine: { pos, dist,
-   *  inserted }, tubes: [{ pos, level, failing }], darkness, stage, frozenCrowd, paused, remaining?, carried?, sold?, time? }. Everything is
-   *  optional. time: the clock the field is drawn by, so that the wind one hears is the wind one sees. */
+   *  inserted }, tubes: [{ pos, level, failing }], darkness, stage, frozenCrowd, paused, remaining?, carried?, sold?, driving?, time? }. Everything is
+   *  optional. driving: one sits in the car, and has no steps. time: the clock the field is drawn by, so that the wind one hears is the wind one sees. */
   update(dt, state = {}) {
     if (this.disposed) return;
     dt = Math.min(dt, 0.25);
@@ -740,6 +758,7 @@ export class AudioEngine {
     const now = this.ctx.currentTime, { gone } = this, crystal = gone ? null : state.crystal, strength = clamp(crystal?.strength ?? 0);
     const frozen = clamp(state.frozenCrowd ?? 0), dark = clamp(state.darkness ?? 0);
     this.#errands(now, dt, state);
+    this.#windows(now);
     this.#roomTone(now, state, frozen, dark, strength);
     this.#fixtures(now, dt, gone ? null : state.tubes, frozen);
     this.#crystal(now, dt, crystal, strength);
@@ -756,6 +775,7 @@ export class AudioEngine {
     if (stage < this.stage || inserted < this.inserted) this.reset();
     this.stage = stage;
     this.inserted = inserted;
+    this.driving = !!s.driving;
     this.carrying = (s.carried ?? stage - inserted) > 0 && !this.surged && !this.gone;
     if (s.machine?.pos) this.machineAt = s.machine.pos;
     if (s.space === 'field' && this.space !== 'field') this.#outside();
@@ -787,6 +807,17 @@ export class AudioEngine {
       this.want = s.space;
       this.doorway = 0;
     } else if ((this.doorway += dt) > 0.2) this.setReverb(s.space);
+  }
+
+  /** Who sits in the car hears the terminal through its windows. A loudspeaker that wants something of them comes through better than the rest. */
+  #windows(now) {
+    let inside = 0;
+    if (!this.gone) for (const l of this.loops.values()) if (l.inside > inside) inside = l.inside;
+    this.cabin = inside = clamp(inside);
+    this.openAir.to((1 - inside) ** 1.5, now, 0.07);
+    this.pane.to(0.46 * Math.sqrt(inside), now, 0.07);
+    this.groups.voice.duck.to(1 + 1.6 * inside, now, 0.1);
+    this.groups.car.duck.to(inside && this.pa.speaking ? 0.5 : 1, now, 0.3);
   }
 
   /** The building breathes, a little more deeply for every crystal. When everybody in sight has stopped moving, it stops with
@@ -970,7 +1001,7 @@ export class AudioEngine {
     }
     if (this.breathAt < now - 0.3) this.breathAt = now + 0.15; // the first one, or the picture was stuck
     if (now + 0.12 < this.breathAt) return;
-    const period = 60 / lerp(17, 43, e) * r.range(0.94, 1.06), level = gainOf(lerp(-22, 1, smooth(0.12, 0.95, e))) * (s.crouching ? 0.7 : 1);
+    const period = 60 / lerp(17, 43, e) * r.range(0.94, 1.06), level = gainOf(lerp(-22, 1, smooth(0.12, 0.95, e))) * (s.crouching ? 0.7 : 1) * (s.driving ? 0.3 : 1);
     const how = when => ({ when, gain: level * r.range(0.8, 1.1), rate: lerp(0.88, 1.16, e) * r.range(0.95, 1.05), lp: lerp(2600, 7500, e) });
     this.fire(this.#take('breath.in', 4), this.groups.body.dry, how(this.breathAt));
     this.fire(this.#take('breath.out', 4), this.groups.body.dry, how(this.breathAt + period * lerp(0.4, 0.46, e)));

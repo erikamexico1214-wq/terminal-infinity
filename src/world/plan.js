@@ -184,3 +184,29 @@ export function paintHere(g, x, y, s, { turn = null, label = '', type = s, dx = 
   g.save(); if (turn !== null) g.rotate(turn); g.beginPath(); if (turn === null) g.arc(0, 0, R, 0, 7); else { g.arc(0, 0, R, -Math.PI / 2 + .78, -Math.PI / 2 - .78 + Math.PI * 2); g.lineTo(0, -R * 2.05); g.closePath(); } g.lineWidth = s * .24; g.strokeStyle = paper; g.stroke(); g.fillStyle = color; g.fill(); g.restore();
   g.fillStyle = paper; g.beginPath(); g.arc(0, 0, R * .36, 0, 7); g.fill(); g.restore();
 }
+
+/** Where the plate of the car may lie, in its own widths: on the spot, then around it; the last are for a car at the edge of the sheet. */
+const AROUND = [[0, 0]]; for (const d of [1.42, 2.15, 3.1]) for (let i = 0; i < 8; i++) AROUND.push([Math.cos(i * Math.PI / 4) * d, Math.sin(i * Math.PI / 4) * d]); for (const a of [-.8, .8]) for (const b of [-1.42, 1.42, -2.15, 2.15, -3.1, 3.1]) AROUND.push([a, b], [b, a]);
+const TALL = .80;                                          // the plate: its height to its width
+/**
+ * A place for the car that stands at (x, y): there, or as near to it as nothing is written. s is the width of the plate, r what it has to stay in; every list is
+ * [boxes, what it costs to lie on one of them], 40 for the red mark. `was`, the last answer, is kept as long as it will do. Say where the piers run (upright), for beside the car there is
+ * room along the pier, and the names stand across it. Returns a number for paintCar().
+ */
+export function parkCar(x, y, s, r, lists, { was = -1, upright = false } = {}) {
+  const w = s * .56, h = s * .56 * TALL; let best = 0, low = Infinity;
+  for (let i = 0; i < AROUND.length; i++) {
+    const [dx, dy] = AROUND[i], X = x + dx * s, Y = y + dy * s; let cost = Math.hypot(dx, dy) * 3 + Math.abs(upright ? dx : dy) * 2 - (i === was ? 3 : 0), mx = (x + X) / 2, my = (y + Y) / 2; if (X - w < r.x || X + w > r.x + r.w || Y - h < r.y || Y + h > r.y + r.h) cost += 90;
+    for (const [boxes, k] of lists) for (const b of boxes) if (X + w > b[0] && X - w < b[2] && Y + h > b[1] && Y - h < b[3]) cost += k; else if (i && k < 40 && mx > b[0] && mx < b[2] && my > b[1] && my < b[3]) cost += k * .4;      // nor should the line cross it, unless it is the one thing it has to come out of
+    if (cost < low) { low = cost; best = i; }
+  } return best;
+}
+/** The box of that plate, for whoever wants to write something else. */
+export function carBox(x, y, s, spot = 0, out = [0, 0, 0, 0]) { const [dx, dy] = AROUND[spot], X = x + dx * s, Y = y + dy * s, w = s * .56, h = w * TALL; out[0] = X - w; out[1] = Y - h; out[2] = X + w; out[3] = Y + h; return out; }
+/** The car, black on a yellow plate. Where it cannot lie on the spot a line leads there. */
+export function paintCar(g, x, y, s, spot = 0, { ink = COLOR.ink, paper = COLOR.paper } = {}) {
+  const [dx, dy] = AROUND[spot], X = x + dx * s, Y = y + dy * s, w = s, h = s * TALL, t = s * .045; g.save(); g.lineJoin = 'round'; g.lineCap = 'butt';
+  if (spot) for (const over of [0, 1]) { g.strokeStyle = g.fillStyle = over ? ink : paper; g.lineWidth = t * (over ? 1.3 : 3.6); g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); g.beginPath(); g.arc(x, y, t * (over ? 2.1 : 3.3), 0, 7); g.fill(); }
+  const plate = (o, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(X - w / 2 - o, Y - h / 2 - o, w + o * 2, h + o * 2, s * .09 + o); g.fill(); };
+  plate(t * 1.7, paper); plate(0, '#161514'); plate(-t, COLOR.yellow); pictogram(g, 'car', X - s * .41, Y - s * .41 + s * .025, s * .82, '#161514', COLOR.yellow); g.restore();
+}

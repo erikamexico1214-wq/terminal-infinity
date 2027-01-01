@@ -206,3 +206,20 @@ Place them with `m.put(name, (x, y, z), degrees)`, see `docs/ROOMS.md`. The mode
 |---|---|---:|---|
 | `airliner` | 34.46 × 34.05 × 11.76 | 13548 | Twin-engined airliner on the apron. |
 | `airliner_far` | 34.45 × 34.05 × 11.76 | 3145 | The same aircraft for the far stands, a quarter of the triangles. |
+
+## The car
+
+`assets/car.tpk`, 10 props, 46,537 triangles
+
+| name | size | triangles | |
+|---|---|---:|---|
+| `car_body` | 1.68 × 3.55 × 1.27 | 27891 | The car without what moves |
+| `car_far` | 1.75 × 3.55 × 1.27 | 7635 | The same car for the far side of the hall, the floor mirror and the contact shadow |
+| `car_glass` | 1.41 × 2.39 × 0.42 | 472 | Panes of the car without the driver's. UVs tell them apart |
+| `car_door` | 0.30 × 0.98 × 1.06 | 2740 | Driver's door, on the right |
+| `car_door_glass` | 0.09 × 0.85 × 0.36 | 69 | Pane of the driver's door, in the same frame as the door. |
+| `car_wheel` | 0.15 × 0.54 × 0.54 | 2988 | Steel wheel with a small cap and a tyre that has hardly been used |
+| `car_steer` | 0.37 × 0.12 × 0.37 | 1206 | Steering wheel, .37 across, two spokes |
+| `car_needle` | 0.01 × 0.01 × 0.05 | 82 | Needle for a dial of 47 mm, pointing up |
+| `raffle_stand` | 4.60 × 4.60 × 1.04 | 2848 | Round platform for the car, 4.6 m across and 7 cm high, with a steel edge one can drive over |
+| `raffle_board` | 1.03 × 0.56 × 2.10 | 606 | Free-standing board, 1 m wide and 2.1 m high, lit by nothing but the hall |

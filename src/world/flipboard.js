@@ -157,7 +157,7 @@ export class FlipBoard {
     const v = value => ({ value }), zero = make => Array.from({ length: NUM_POINT_LIGHTS }, make);
     this.material = new THREE.ShaderMaterial({ name: 'flipboard', vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, toneMapped: false, fog: false, uniforms: {
       tState: v(t), tPrint: v(blank), uGrain: v(this.grain), uNow: v(0), uLeaf: v(new THREE.Vector4()), uStrip: v(new THREE.Vector4()), uStripCol: v(new THREE.Vector3()), uAccent: v(new THREE.Vector2(accentFrom, cols)),
-      uAmb: v(Array.from({ length: 6 }, () => new THREE.Vector3(.42, .45, .43))), uPt: shared?.uPt || v(zero(() => new THREE.Vector4())), uPtCol: shared?.uPtCol || v(zero(() => new THREE.Vector3())),
+      uAmb: v(Array.from({ length: 6 }, () => new THREE.Vector3(.42, .45, .43))), ...(shared?.uBeam ? { uBeam: shared.uBeam, uBeamDir: shared.uBeamDir, uBeamCol: shared.uBeamCol } : {}), uPt: shared?.uPt || v(zero(() => new THREE.Vector4())), uPtCol: shared?.uPtCol || v(zero(() => new THREE.Vector3())),
     } });
     this.uniforms = this.material.uniforms; this.headings = headings ? headings.filter(h => h.col < cols) : []; this.words = [];
     this.mesh = new THREE.Mesh(this.#build(), this.material); this.mesh.name = 'flipboard'; this.mesh.layers.enable(LAYER.MIRROR); this.setAmbient([.42, .45, .43]);
