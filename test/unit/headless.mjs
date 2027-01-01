@@ -1,6 +1,6 @@
 // A terminal without pictures or sound: real module data, real rules, stand-ins for everything that needs a graphics card.
 import { readFile } from 'node:fs/promises'; import { existsSync } from 'node:fs';
-import { readTpak } from '../../src/core/tpak.js'; import { ProbeGrid, footprints } from '../../src/world/library.js';
+import { readTpak } from '../../src/core/tpak.js'; import { ProbeGrid, footprints } from '../../src/world/library.js'; import { withExtras } from '../../src/world/extras.js';
 const root = new URL('../../', import.meta.url).pathname;
 export const NAMES = ['hub', 'gate_a', 'gate_b', 'transit', 'junction', 'bridge', 'baggage', 'dutyfree', 'lounge', 'security', 'gate_inf', 'jetway', 'home'];
 export * from './stubs.mjs'; import { node } from './stubs.mjs';
@@ -19,7 +19,7 @@ export async function headlessLibrary() {
   const modules = new Map(), missing = [], props = {}, pack = async f => { const b = await readFile(f); return readTpak(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
   for (const lib of ['props', 'hero', 'home']) { const f = `${root}assets/${lib}.tpk`; if (existsSync(f)) for (const [n, meta] of Object.entries((await pack(f)).meta.props)) props[n] = { meta }; }
   for (const name of NAMES) {
-    const f = `${root}assets/mod/${name}.tpk`; let def; if (existsSync(f)) { const { meta, arrays } = await pack(f); def = { name, meta, anchors: meta.anchors, litter: footprints(meta, props), extra: meta.extra || {}, walk: { ...meta.walk, data: arrays.walk.data }, probes: new ProbeGrid(meta.probes, arrays.probes.data) }; } else { def = blank(name); missing.push(name); }
+    const f = `${root}assets/mod/${name}.tpk`; let def; if (existsSync(f)) { const { meta: baked, arrays } = await pack(f), meta = withExtras(name, baked); def = { name, meta, anchors: meta.anchors, litter: footprints(meta, props), extra: meta.extra || {}, walk: { ...meta.walk, data: arrays.walk.data }, probes: new ProbeGrid(meta.probes, arrays.probes.data) }; } else { def = blank(name); missing.push(name); }
     def.createInstance = () => ({ def, root: node(), near: [], far: [], mirror: [], contact: [] }); modules.set(name, def);
   }
   for (const d of modules.values()) d.probes ??= modules.get('gate_a').probes; return { modules, missing, shared: {}, props };

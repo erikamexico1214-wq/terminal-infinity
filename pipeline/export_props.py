@@ -8,7 +8,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from kit import core as K, registry as R, materials as MT, preview as PV
 import tpak
-MODS=['props_small','props_equipment','hero','outside_models','props_home']
+MODS=['props_small','props_equipment','props_info','hero','outside_models','props_home']
 def hemi(n=40):
     g=(1+5**.5)/2; i=np.arange(n)+.5; r=np.sqrt(i/n); a=2*math.pi*i/g; return np.stack([r*np.cos(a),r*np.sin(a),np.sqrt(1-r*r)],1)
 _H=hemi()

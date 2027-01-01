@@ -57,16 +57,18 @@ async function boot() {
   let mode = 'title', last = performance.now(), veiled = false; const playing = () => mode === 'play';
   const enter = () => { mode = 'play'; input.enabled = true; ui.showHUD(); };
   const begin = async () => { if (veiled) return; veiled = true; input.release(); input.crouch = false; input.enabled = false; mode = 'cut'; await ui.fade('#000', 1, .55); game.quietDown(); audio.reset(); game.start(newSeed()); ui.reset(); game.syncMachine(); enter(); game.pipe.look.fade.set(0, 0, 0, 1); ui.fade('#000', 0, .25); veiled = false; };
-  const pause = () => { if (mode !== 'play' || game.state === 'end') return; mode = 'pause'; input.enabled = false; input.release(); input.unlock(); ui.showPause(); if (!game.murmur(0)) audio.suspend(); };
+  const pause = () => { if (mode !== 'play' || game.state === 'end') return; mode = 'pause'; input.enabled = false; input.release(); input.unlock(); game.things.interrupt(); ui.showPause(); if (!game.murmur(0)) audio.suspend(); };
   const resume = () => { if (mode !== 'pause') return; audio.resume(); input.lock(); enter(); };
   canvas.addEventListener('webglcontextlost', () => { mode = 'lost'; input.enabled = false; input.release(); input.unlock(); audio.suspend(); });
   ui.addEventListener('start', () => { audio.unlock(); input.lock(); begin(); }); ui.addEventListener('resume', e => { e.preventDefault(); resume(); }); ui.addEventListener('pause', e => { e.preventDefault(); pause(); });
   ui.addEventListener('restart', e => { e.preventDefault(); audio.unlock(); audio.resume(); input.lock(); begin(); });
   ui.addEventListener('title', async e => { e.preventDefault(); if (veiled) return; veiled = true; input.enabled = false; input.unlock(); await ui.fade('#000', 1, .5); game.quietDown(); audio.reset(); audio.resume(); game.title(newSeed()); mode = 'title'; ui.showTitle(); await ui.fade('#000', 0, .9); veiled = false; });
   ui.addEventListener('setting', e => settings(e.detail.key, e.detail.value)); ui.addEventListener('lock', () => input.lock()); ui.addEventListener('action', e => { if (e.detail.name === 'interact' && e.detail.pressed && playing()) game.interact(); });
-  ui.addEventListener('sound', e => audio.play(...(SOUND[e.detail.name] || SOUND.press)));
+  ui.addEventListener('sound', e => { if (e.detail.name === 'buzz' && input.lastDevice === 'touch') try { navigator.vibrate?.(140); } catch { /* not in this frame */ } });
+  ui.addEventListener('sound', e => audio.play(...(SOUND[e.detail.name] || (THINGS.has(e.detail.name) ? [e.detail.name, e.detail.options || {}] : SOUND.press))));
   audio.on('caption', c => ui.caption(c.text, { seconds: c.seconds }));
-  input.addEventListener('interact', () => { if (playing()) game.interact(); }); input.addEventListener('pause', pause); input.addEventListener('pass', () => { if (input.lastDevice === 'gamepad' && playing()) ui.togglePass(); });
+  input.addEventListener('interact', () => { if (playing()) game.interact(); }); input.addEventListener('pause', pause); input.addEventListener('pass', () => { if (input.lastDevice === 'gamepad' && playing()) ui.togglePass(); }); input.addEventListener('map', () => { if (input.lastDevice === 'gamepad' && playing()) { ui.mapKey(true, 0); ui.mapKey(false, 0); } });
+  ui.addEventListener('map', e => { if (e.detail.up) game.things.show(); else game.things.stay = 0; });
   input.addEventListener('lockrefused', () => ui.setPointerState('refused')); input.addEventListener('mouseback', () => ui.setPointerState('lost')); input.addEventListener('lock', e => { if (e.detail.locked) ui.setPointerState('locked'); else if (input.lockWanted && mode === 'play') { if (game.state === 'end') return; pause(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });                    // the sound engine falls silent in hidden tabs by itself
   game.onEnd = stats => { input.enabled = false; input.unlock(); ui.showEnding(stats); }; input.touch = ui.touch;
@@ -77,13 +79,15 @@ async function boot() {
     input.poll(dt); gov.sample(raw);        // before drawing: a new size empties the canvas, and nobody should see that
     try { game.update(dt, playing() && input.enabled ? input : null); } catch (e) { if (faults++ < 5) console.error(e); } game.render(dt); dirty = false; if ((frame.n = (frame.n | 0) + 1) % 30 === 0) ui.setPerformance({ fps: gov.fps, quality: gov.tier });
   };
-  ui.setLoading(1, 'Now boarding'); game.update(1 / 60, null); game.render(1 / 60); ui.setReady(); ui.fade('#000', 0, 0); last = performance.now(); requestAnimationFrame(frame);
+  ui.setLoading(1, 'Now boarding'); game.update(1 / 60, null); game.render(1 / 60); game.things.show(); ui.prepareMap(); ui.setReady(); ui.fade('#000', 0, 0); last = performance.now(); requestAnimationFrame(frame);
   // a new version of the hosted page reloads it under the player's feet: carry the run across and wait for them in the pause menu
-  const hot = globalThis.claude?.hot, carryOn = d => { if (!d?.run || mode !== 'title' || !game.restore(d.run)) return; ui.reset(); game.syncMachine(); enter(); game.update(1 / 60, null); game.render(1 / 60); pause(); };
+  const hot = globalThis.claude?.hot, carryOn = d => { if (!d?.run || mode !== 'title' || !game.restore(d.run)) return; ui.reset(); game.syncMachine(); game.things.sync(); enter(); game.update(1 / 60, null); game.render(1 / 60); pause(); };
   try { hot?.snapshot?.(() => ({ run: mode === 'play' || mode === 'pause' ? game.snapshot() : null })); if (hot?.ready) hot.ready(carryOn); else carryOn(hot?.data); } catch { /* only on claude.ai */ }
   if (params.has('debug')) Object.assign(globalThis, { game, ui, audio, input, gov, pipe, lib, renderer, shared, THREE, begin, pauseGame: pause, resumeGame: resume, mode: () => mode });
   globalThis.__ready = true;
 }
+/** Sounds that go by the same name in the interface and in the sound engine: things in the hand. */
+const THINGS = new Set(['map', 'paper', 'pen', 'buzz', 'typing', 'touch']);
 const SOUND = { press: ['uiClick'], switch: ['uiClick'], tick: ['uiHover'], hover: ['uiHover'], focus: ['uiHover'], back: ['uiClick'], tear: ['ticket', { up: true }], print: ['ticket', { up: false, gain: .5 }], 'paper-up': ['ticket', { up: true }], 'paper-down': ['ticket', { up: false }], stamp: ['uiClick'], punch: ['uiClick'] };
 
 boot().catch(e => {

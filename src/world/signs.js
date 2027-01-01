@@ -1,4 +1,5 @@
-// Every lit sign in the terminal: overhead wayfinding, gate numbers, departure screens, exits, notices and adverts.
+// Every lit sign in the terminal: overhead wayfinding, gate numbers, departure screens, exits, notices and adverts, and the two kinds
+// that answer: check-in machines and directory boards.
 //
 // The world streams in cells, so signs do too. A cell hands over its anchors and a description of where it is; it gets back one
 // small geometry (one draw call per cell) that samples a shared texture array. Artwork is painted on a 2D canvas a little at a
@@ -13,7 +14,7 @@
 //                                    box or bezel, the face floats 1.5 mm in front of it. r is the yaw in radians: 0 faces +z,
 //                                    PI/2 faces +x. w x h is the visible face. The housing itself is part of the room's model.
 //   two: true, d: .16                lit on both sides; d is the depth of the box, the rear face sits at p - d * normal
-//   tilt: radians                    leans the face forward, towards the reader's feet
+//   tilt: radians                    leans the face forward, towards the reader's feet; negative: back, like a desk
 //   n: number                        which one of its kind in this cell; default: counted per type in the order given
 //   glow: factor                     brighter or dimmer than usual; .05 or less is a box whose tubes have died: the picture is still
 //                                    there, in whatever light the room has to offer. Notices are print and ignore it once ambientAt is given.
@@ -26,6 +27,11 @@
 //   notice    printed notice, upright or across.            notice: { title, body, ... } replaces the generated one
 //   lane      security lane, n = lane number (from 1).      carousel   baggage belt display, n = belt number (from 1)
 //   ad_v      poster, 2:3, e.g. 1.2 x 1.8 m.                ad_h       poster, 2:1, e.g. 3.0 x 1.5 m.   id: a campaign of adverts.js
+//   kiosk     check-in machine, upright, .330 x .528 m.     plan       directory board, .720 x 1.2545 m
+//
+// Kiosks and plans can be told what to show, by number like everything else that is counted: set.tell(type, n, state).
+//   kiosk   what messages.kiosk() returns; to: [dx, dz] adds the arrow, for a clue and for the way home. null: waiting for somebody
+//   plan    { plan, here: [x, z], known: [bool x5] }, all of it as plan.js understands it. null: an empty board
 //
 // Directions are either dir, as the reader of the front face sees it ('left' | 'right' | 'ahead' | 'back' and the four corners
 // such as 'ahead-left'; mirrored for the rear face), or to: [dx, dz], a vector in the module's coordinates that is worked out
@@ -37,6 +43,7 @@ import { LIGHTING_GLSL, NUM_POINT_LIGHTS } from '../render/lighting.glsl.js';
 import { LAYER } from '../render/pipeline.js';
 import * as lore from './lore.js';
 import { paintSign } from './signart.js';
+import { board, idle, kiosk } from './kioskart.js';
 import { ADVERTS, advertFor, advertSteps } from './adverts.js';
 import { grainTexture } from './grain.js';
 
@@ -183,7 +190,7 @@ void main() {
   vec3 n = normalize(vNrm), v = normalize(vEye - vPos); float nv = max(dot(n, v), 1e-3);
   vec4 c = blank ? vec4(kind == ${KIND.box} ? vec3(1., .552, .007) : kind == ${KIND.screen} || kind == ${KIND.panel} ? vec3(.003, .006, .01) : kind == ${KIND.exit} ? vec3(0., .323, .076) : vec3(.6), 1.)
                  : art(vUv, lo, hi, vInfo.x, kind != ${KIND.advert});
-  float blink = clamp((1. - c.a) * 2., 0., 1.); c.rgb *= mix(1., step(fract(uTime * .93), .55), blink);
+  float blink = clamp((1. - c.a) * 2., 0., 1.), late = max(0., .43 - c.a) / .31; c.rgb *= mix(1., step(fract(uTime * .93 - late), .55), blink);
 
   float edge = min(min(p.x, vSize.x - p.x), min(p.y, vSize.y - p.y)), aa = fwidth(edge); vec2 g = p + vec2(seed * .37, seed * .73);
   vec3 grain = texture2D(uGrain, g * .9).rgb, fine = texture2D(uGrain, g * 5.3).rgb;
@@ -225,11 +232,15 @@ void main() {
 /* ============================================================= anchors → artwork ========================================== */
 
 // type → look: shader kind, radiance of white (print: of white paper under ordinary tubes), finest print worth having (px per metre), light text on dark?
+// lap: metres by which the face is larger than its anchor all round, to cover a picture that is part of the model. px: the finest print in
+// pixels, where the powers of two next to w x h times ppm would not do.
 const TYPE = {
   way: { kind: KIND.box, glow: 1.5, ppm: 360 }, gate: { kind: KIND.box, glow: 1.5, ppm: 400 }, exit: { kind: KIND.exit, glow: 1.9, ppm: 500, bright: true }, notice: { kind: KIND.print, glow: .8, ppm: 900 },
   fids: { kind: KIND.screen, glow: 1.25, ppm: 800, bright: true }, carousel: { kind: KIND.screen, glow: 1.3, ppm: 500, bright: true }, lane: { kind: KIND.panel, glow: 1.35, ppm: 560, bright: true },
-  ad_v: { kind: KIND.advert, glow: 1.55, ppm: 0 }, ad_h: { kind: KIND.advert, glow: 1.55, ppm: 0 },
+  ad_v: { kind: KIND.advert, glow: 1.55, ppm: 0 }, ad_h: { kind: KIND.advert, glow: 1.55, ppm: 0 }, kiosk: { kind: KIND.screen, glow: 1.05, ppm: 1550, bright: true, lap: .010 }, plan: { kind: KIND.panel, glow: 1.1, ppm: 816, px: [1024, 1024], bright: true, lap: .008 },
 };
+/** Painters that are not in signart.js; several of them paint one after the other, with a frame in between if need be. */
+const PAINTERS = { kiosk: [kiosk], plan: board };
 const HALL = [.40, .44, .41];  // light on an upright face under ordinary tubes, for when nobody can tell us more
 const NEAR = 22;               // cells whose middle is closer than this follow every flicker of the room
 const COARSEST = 3;            // artwork comes in full size and in 1/2, 1/4 and 1/8 of it
@@ -261,7 +272,7 @@ export function describe(a, k, nth, ctx, rear, all) {
     }
     case 'gate': return { type: 'gate', W, H, label: a.text !== undefined ? { text: a.text, sub: a.sub || '', art: a.art } : pick(lore.gateLabel(ctx, n), ['text', 'sub', 'art']), tag, seed: seed & 7 };
     case 'exit': return { type: 'exit', W, H, pose: lore.exitPose(ctx, n), dir: facing(a.dir || a.to ? a : { dir: seed & 1 ? 'right' : 'left' }, yaw, rear), word: !!a.word };
-    case 'notice': return { type: 'notice', W, H, ...(a.notice || lore.noticeFor(ctx, n)), tag };
+    case 'notice': return { type: 'notice', W, H, ...(a.notice || lore.noticeFor(ctx, n)), tag, ...(a.notice?.look === 'map' && { ppm: 1400, tag: undefined }) };
     case 'lane': return { type: 'lane', W, H, ...lore.laneText(ctx, a.n ?? nth + 1) };
     case 'carousel': return { type: 'belt', W, H, ...lore.beltText(ctx, a.n ?? nth + 1) };
     case 'fids': {                                         // a wide strip hangs over a gate desk and speaks of that gate only
@@ -269,6 +280,8 @@ export function describe(a, k, nth, ctx, rear, all) {
       const named = all.find(g => g.t === 'gate' && g.text !== undefined && (g.n ?? 0) === n), flight = a.flight || named?.text === '\u221e' && lore.LAST_FLIGHT, desk = { desk: named ? pick(named, ['text', 'art']) : pick(lore.gateLabel(ctx, n), ['text', 'art']), ppm: 440 };
       return flight ? { type: 'screen', W, H, mode: 'board', still: true, flights: [{ ...s.flights[0], ...flight }], ...desk } : { type: 'screen', W, H, ...s, flights: s.flights.slice(0, 1), ...desk };
     }
+    case 'kiosk': { const s = ctx.told?.get(a.t + n) || idle(ctx, n); return { type: 'kiosk', W, H, ...s, to: undefined, dir: s.to && facing(s, yaw, rear) }; }
+    case 'plan': return { type: 'plan', W, H, ...ctx.told?.get(a.t + n) };
     default: return null;
   }
 }
@@ -323,7 +336,7 @@ export class SignSystem {
   #artFor(spec, level = 0, first = false) {
     const ad = spec.type === 'advert'; let key = ad ? `ad:${spec.id}` : level + JSON.stringify(spec), art = this.art.get(key), small = false;
     if (art) { art.used = this.time; return art; }
-    const t = TYPE[spec.as], ppm = spec.ppm || t.ppm; let w = ad ? spec.pw : side(side(spec.W / 1000 * ppm, WIDE) >> level, WIDE), h = ad ? spec.ph : side(side(spec.H / 1000 * ppm, TALL) >> level, TALL), node;
+    const t = TYPE[spec.as], ppm = spec.ppm || t.ppm; let w = ad ? spec.pw : side((t.px?.[0] || side(spec.W / 1000 * ppm, WIDE)) >> level, WIDE), h = ad ? spec.ph : side((t.px?.[1] || side(spec.H / 1000 * ppm, TALL)) >> level, TALL), node;
     while (!(node = this.atlas.slots.alloc(w, h)) && this.#evict());
     if (!node) {                                           // full house: say it smaller rather than not at all. Whoever shows it keeps asking for the real thing.
       small = true; key = '~' + key; art = this.art.get(key); if (art) { art.used = this.time; return art; }
@@ -355,7 +368,7 @@ export class SignSystem {
   *#print(art) {
     const { spec, node, over } = art, { atlas } = this;
     if (spec.type === 'advert') yield* atlas.write(node, yield* advertSteps(spec, node.w, node.h), false);
-    else { paintSign(atlas.g, spec, node.w * over, node.h * over); yield; yield* atlas.write(node, atlas.g, art.bright, over); }
+    else { for (const [k, p] of (PAINTERS[spec.type] || [undefined]).entries()) { paintSign(atlas.g, spec, node.w * over, node.h * over, p, k > 0); yield; } yield* atlas.write(node, atlas.g, art.bright, over); }
   }
   #finish(art) { this.running = null; art.done = true; this.painted++; for (const f of art.faces) f.set.show(f, art); }
   #repaintAll() { this.running = null; this.renderer.initTexture(this.atlas.texture); for (const a of [...this.art.values()]) if (a.refs) a.done = false; else this.#drop(a); this.queue = [...this.art.values()]; }
@@ -432,14 +445,14 @@ class SignSet {
   #build() {
     const n = this.faces.length, mk = c => new Float32Array(n * 4 * c), pos = mk(3), nrm = mk(3), size = mk(2), info = mk(4), idx = new Uint16Array(n * 6);
     this.faces.forEach((f, j) => {
-      const { a } = f, y = (a.r || 0) + (f.rear ? Math.PI : 0), t = a.tilt || 0, off = f.rear ? (a.d ?? .16) : 0, sy = Math.sin(y), cy = Math.cos(y), st = Math.sin(t), ct = Math.cos(t);
+      const { a } = f, lap = 2 * (TYPE[a.t].lap || 0), w = a.w + lap, h = a.h + lap, y = (a.r || 0) + (f.rear ? Math.PI : 0), t = a.tilt || 0, off = f.rear ? (a.d ?? .16) : 0, sy = Math.sin(y), cy = Math.cos(y), st = Math.sin(t), ct = Math.cos(t);
       const N = [sy * ct, -st, cy * ct], U = [sy * st, ct, cy * st], R = [cy, 0, -sy];
       const O = [a.p[0] + N[0] * (off + .0015), a.p[1] + N[1] * (off + .0015), a.p[2] + N[2] * (off + .0015)];           // a hair proud of the housing
       f.O = O; f.N = N;
       for (let v = 0; v < 4; v++) {
-        const s = (v & 1 ? .5 : -.5) * a.w, q = (v & 2 ? -.5 : .5) * a.h, o = (j * 4 + v) * 3;
+        const s = (v & 1 ? .5 : -.5) * w, q = (v & 2 ? -.5 : .5) * h, o = (j * 4 + v) * 3;
         for (let c = 0; c < 3; c++) { pos[o + c] = O[c] + R[c] * s + U[c] * q; nrm[o + c] = N[c]; }
-        size.set([a.w, a.h], (j * 4 + v) * 2); info.set([-1, TYPE[a.t].kind, 1 + (hash(this.ctx.seed || 1, this.ctx.i | 0, this.ctx.row | 0, f.k, f.rear ? 1 : 0) & 0xfff), 1], (j * 4 + v) * 4);
+        size.set([w, h], (j * 4 + v) * 2); info.set([-1, TYPE[a.t].kind, 1 + (hash(this.ctx.seed || 1, this.ctx.i | 0, this.ctx.row | 0, f.k, f.rear ? 1 : 0) & 0xfff), 1], (j * 4 + v) * 4);
       }
       idx.set([0, 2, 1, 1, 2, 3].map(v => j * 4 + v), j * 6);
     });
@@ -525,6 +538,14 @@ class SignSet {
     const r = this.rnd || (this.rnd = rng(hash(c.seed || 1, c.i | 0, c.row | 0, 0x9a7))); this.nextChange = now + r.range(5, 13);
     const boards = this.faces.filter(f => f.a.t === 'fids' && f.spec?.mode === 'board' && !f.spec.still); if (!boards.length) return;
     const f = r.pick(boards), flights = f.spec.flights.map(o => ({ ...o })); lore.mutateFlights(flights, r, lore.strangeness(c)); f.spec = { ...f.spec, flights }; if (f.level >= 0) f.due = !this.system._want(f);
+  }
+  /**
+   * The n-th anchor of a type shows this from now on (see the head of this file), painted before anything else that is waiting; the old
+   * page stays until the new one is ready, a few frames later. null: back to what it says by itself.
+   */
+  tell(type, n, state) {
+    const told = this.ctx.told ??= new Map(); if (state) told.set(type + n, state); else told.delete(type + n);
+    this.#specify(f => f.a.t === type && (f.a.n ?? f.nth) === n, true);
   }
   /** Follow the building: sign scales what the signs emit, room the ceiling light they reflect. 0 = dead, 1 = normal, more in the surge. */
   setPower(sign, room = sign) { if (Math.abs(sign - this.sign) < .004 && Math.abs(room - this.room) < .004) return; this.sign = sign; this.room = room; this.#glow(); }

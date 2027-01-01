@@ -212,13 +212,16 @@ for (const name in ONE_SHOTS) {
   if (name === 'pickup' || name === 'insert') for (let id = 0; id < 5; id++) {
     button('shots', `${name} ${id}`, () => engine.play(name, { id, pos: here }));
   }
+  else if (name === 'headphones') for (let i = 0; i < 8; i++) button('shots', `headphones ${i < 5 ? i : `nothing ${i - 5}`}`, () => engine.play(name, i < 5 ? { id: i } : { nothing: i - 5 }));
+  else if (['ticket', 'map', 'paper', 'handset'].includes(name)) for (const up of [true, false]) button('shots', `${name} ${up ? 'up' : 'down'}`, () => engine.play(name, { up, pos: here }));
   else button('shots', name, () => engine.play(name, { pos: here, count: 40 }));
 }
 for (const name in LOOPS) {
   const pos = name === 'home' ? null : here;
   toggle(button('loops', name), on => (on ? engine.loop(name, name, { pos }) : engine.loop(name, name).stop(0.5)));
 }
-for (const { id } of LINES) button('lines', id, () => engine.announce({ id, force: true }));
+for (const { id, tags } of LINES) button('lines', id, () => (tags.includes('call') ? engine.call(id, { pos: here }) : engine.announce({ id, force: true })));
+button('lines', 'hang up', () => engine.hangUp());
 
 let forget = 0;
 engine.on('caption', ({ text, seconds }) => {

@@ -28,8 +28,12 @@ Call `A.neighbours(m)` always and `A.outside_glow(m)` when there are windows.
 
 **Dressing groups.** `group=0` is always there. Groups 1, 2, 3 are optional sets of abandoned things that the engine switches on per cell, so the same room never looks identical twice. Every set must make sense on its own and must not block the path.
 
-**Anchors the engine understands.** Signs: `gate`, `way`, `fids`, `ad_v` (1.2 × 1.8), `ad_h` (3.0 × 1.5), `exit`, `notice`, `lane`, `carousel` with `w`, `h`, optional `n`, `two=True` (see the header of `src/world/signs.js`);
+**Anchors the engine understands.** Signs: `gate`, `way`, `fids`, `ad_v` (1.2 × 1.8), `ad_h` (3.0 × 1.5), `exit`, `notice`, `lane`, `carousel`, `kiosk`, `plan` with `w`, `h`, optional `n`, `two=True` (see the header of `src/world/signs.js`);
 people: `stand` (r = where they face; optional `look='window'|'board'|'wall'|'shelf'`), `queue` (first position, r = direction the queue faces, `n` places). Seats are found automatically from seat props. Rooms with machinery of their own add special anchors, which their runtime part reads.
+
+**After the bake.** Map stands and check-in machines were put up when the rooms had long been baked: `src/world/extras.js` lists props and anchors per module, and they are
+added when a module loads, in dressing group 7, which a hall has or has not (`World.infoAt`). They take their light from the probe grid, and have mirror image, contact shadow
+and collision like the other groups. `node test/unit/extras.test.mjs` checks that they stand on nothing and in nobody's way.
 
 **Budgets.** shell ≤ 7k triangles, detail ≤ 28k, props ≤ 110k at full detail. `lm=1024`.
 

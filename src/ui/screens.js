@@ -97,11 +97,11 @@ export class Ending {
       el('div.ti-used', null, el('div.ti-uhead', { html: logoSVG() }, el('span', null, 'Keep this part')), el('div.ti-ubody', null, this.stats)),
       el('div.ti-acts', null, this.go, el('button.ti-act', { type: 'button', onclick: hooks.title }, 'Return to title')));
   }
-  /** stats: { time (s), distance (m), gates, noticed, order: [crystal ids] } */
-  set({ time: seconds, distance, gates, noticed, order = [] } = {}, dpr = 1) {
+  /** stats: { time (s), distance (m), gates, noticed, read, order: [crystal ids] } */
+  set({ time: seconds, distance, gates, noticed, read, order = [] } = {}, dpr = 1) {
     order = order.filter(id => CRYSTALS[id]);
     const cell = (name, value, cls = '') => el('div' + cls, null, el('dt', null, name), el('dd', null, figures(value))), n = v => Math.round(v || 0).toLocaleString('en-GB');
-    this.stats.replaceChildren(cell('Time inside, while the clock said 3:14', duration(seconds), '.all.big'), cell('Distance walked', far(distance)), cell('Gates passed', n(gates)), cell('Travellers who noticed you', n(noticed), '.all'), this.orderBox);
+    this.stats.replaceChildren(cell('Time inside, while the clock said 3:14', duration(seconds), '.all.big'), cell('Distance walked', far(distance)), cell('Gates passed', n(gates)), cell('Looks received', n(noticed)), cell('Messages read', n(read)), this.orderBox);
     this.order.replaceChildren(...order.map((id, i) => {
       const px = 76 * dpr, art = stampCanvas(id, px), c = el('canvas', { 'aria-hidden': 'true' }); c.width = c.height = Math.ceil(px * 1.12); const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate(STAMP_TILT[(i * 2 + id) % 5]); x.drawImage(art, -px / 2, -px / 2, px, px);
       return el('li', { 'aria-label': CRYSTALS[id].name }, c, String(i + 1));

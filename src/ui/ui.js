@@ -1,4 +1,4 @@
-// TERMINAL ∞, everything that is not the terminal: sign, ticket, head-up display, boarding pass, menus, ending.
+// TERMINAL ∞, everything that is not the terminal: sign, ticket, head-up display, menus, ending, and whatever is in the player's hand.
 //
 //   const ui = new UI(document.getElementById('ui'));        // after loadFonts(), over the canvas
 //   ui.addEventListener('start', () => { input.lock(); audio.resume(); });      // still inside the click
@@ -13,6 +13,8 @@ import { installStyles } from './styles.js';
 import { BINDINGS, readLayout } from './bindings.js';
 import { Captions, Hud } from './hud.js';
 import { BoardingPass, heading, metres } from './pass.js';
+import { TerminalMap } from './map.js';
+import { Reader } from './reader.js';
 import { Ending, Pause, Title } from './screens.js';
 import { Settings, SettingsSheet } from './settings.js';
 import { Touch } from './touch.js';
@@ -27,6 +29,8 @@ const FACES = ['Inter500', 'Inter700', 'B612 Mono400', 'B612 Mono700'];
 const FOCUSABLE = 'button:not([tabindex="-1"]), input:not([tabindex="-1"])';
 const DEVICE = { keyboard: 'keys', mouse: 'keys', gamepad: 'pad' };          // other people's names for the same things
 const NO_WAY = { machine: null };
+/** How a thing sounds when it is picked up and put down. */
+const RUSTLE = { phone: 'touch', passport: 'touch', tag: 'touch', screen: null, slip: null };
 const query = q => { try { return matchMedia(q); } catch { return { matches: false }; } };
 const bound = (action, code) => BINDINGS[action].keys.includes(code) || !!BINDINGS[action].alt?.includes(code);
 
@@ -37,7 +41,7 @@ export class UI extends EventTarget {
    * @param {boolean} [options.touch]       force (true) or forbid (false) the thumb controls; by default a coarse pointer decides
    * @param {string}  [options.storageKey]  localStorage key of the settings
    * @param {object}  [options.defaults]    settings for a first visit, over DEFAULT_SETTINGS
-   * @param {boolean} [options.hudKeys]     false: the game handles Esc, P, Q and Tab itself while walking
+   * @param {boolean} [options.hudKeys]     false: the game handles Esc, P, M, Q and Tab itself while walking
    * @param {boolean} [options.grab]        true: the UI takes clicks and drags on the view while the pointer is not locked
    *                                        ('lock' event, takeLook()); by default they reach the canvas and the UI only shows the hint
    */
@@ -61,11 +65,13 @@ export class UI extends EventTarget {
     this.grab = el('div.ti-grab', { onpointerdown: e => this.onGrab(e) });
     this.inner.append(this.grab);
     this.hud = new Hud(this.inner);
-    this.pass = new BoardingPass(this.inner, { sound: n => this.sound(n), reduced: () => this.calm });
+    const hooks = { sound: (n, o) => this.sound(n, o), reduced: () => this.calm };
+    this.pass = new BoardingPass(this.inner, hooks); this.map = new TerminalMap(this.inner, hooks); this.reader = new Reader(this.inner, hooks); this.hasMap = false;
+    for (const p of [this.map, this.reader]) this.inner.insertBefore(p.view, this.hud.root);                     // they are large: the verb lies on them
     this.hint = el('div.ti-hint', { role: 'status', html: icon('mouse') });
     this.hint.append(this.hintText = el('span'));
     this.inner.append(this.hint);
-    this.thumbs = new Touch(this.inner, this.touch, { action: (name, pressed) => this.onThumb(name, pressed), passKey: (down, at) => this.passKey(down, at) });
+    this.thumbs = new Touch(this.inner, this.touch, { action: (name, pressed) => this.onThumb(name, pressed), passKey: (down, at) => this.passKey(down, at), mapKey: (down, at) => this.mapKey(down, at) });
     this.veil = el('div.ti-fade'); this.inner.append(this.veil);
     this.captions = new Captions(this.inner);
 
@@ -98,25 +104,29 @@ export class UI extends EventTarget {
   get calm() { return this.calmQuery.matches; }
   get menuOpen() { return this.state !== 'hud' || this.sheetOpen; }
   get passUp() { return this.pass.up; }
+  get mapUp() { return this.map.up; }
+  get thingUp() { return this.reader.up; }
+  /** Is there anything in the player's hand? */
+  get holding() { return this.pass.up || this.map.up || this.reader.up; }
   /** The layer that has the keyboard, if any. */
   get layer() { return this.sheetOpen ? this.sheet.root : this.screens[this.state] || null; }
 
   /** @returns {boolean} false if a listener called preventDefault() */
   emit(name, detail = {}, cancelable = false) { return this.dispatchEvent(new CustomEvent(name, { detail, cancelable })); }
-  sound(name) { this.emit('sound', { name }); }
+  sound(name, options) { this.emit('sound', { name, options }); }
   /** The sign is drawn, but every other word waits for its typeface: letters that change shape under your eyes look broken. */
   awaitType(since = performance.now()) {
     const here = new Set(); document.fonts?.forEach(f => here.add(f.family.replace(/["']/g, '') + f.weight));
     const wait = !!document.fonts && !FACES.every(f => here.has(f)) && performance.now() - since < 3000;
     this.box.classList.toggle('untyped', wait);
-    if (wait) this.after(40, () => this.awaitType(since)); else this.after(50, () => this.pass.prepare());      // painted now, while nobody is walking
+    if (wait) this.after(40, () => this.awaitType(since)); else this.after(50, () => { this.pass.prepare(); this.map.changed(); });      // painted now, while nobody is walking
   }
   after(ms, fn) { const t = setTimeout(() => { this.timers.delete(t); fn(); }, ms); this.timers.add(t); return t; }
 
   listen() {
     const on = (target, type, fn, o) => target.addEventListener(type, fn, { signal: this.abort.signal, ...o });
     on(window, 'keydown', e => this.onKey(e), { capture: true });
-    on(window, 'keyup', e => { if (this.options.hudKeys && bound('pass', e.code)) this.passKey(false, e.timeStamp); }, { capture: true });
+    on(window, 'keyup', e => { if (!this.options.hudKeys) return; if (bound('pass', e.code)) this.passKey(false, e.timeStamp); else if (bound('map', e.code)) this.mapKey(false, e.timeStamp); }, { capture: true });
     on(window, 'pointerdown', e => {
       this.box.classList.remove('kbd');
       if (this.options.touch !== undefined) return;
@@ -147,7 +157,7 @@ export class UI extends EventTarget {
   measure() {
     const w = this.box.clientWidth, h = this.box.clientHeight; if (!w || !h) return;
     this.hud.width = w; this.hud.guideX = NaN;
-    this.pass.resize(w, h, window.devicePixelRatio || 1);
+    for (const p of [this.pass, this.map, this.reader]) p.resize(w, h, window.devicePixelRatio || 1);
     this.thumbs.home(w, h);
   }
 
@@ -164,10 +174,10 @@ export class UI extends EventTarget {
   // --- screens ----------------------------------------------------------------------------------------------------
   go(state) {
     this.closeSettings(true); this.pause.settleAsk();
-    this.state = state; this.box.dataset.state = state; this.openedAt = performance.now(); this.leaving = false; this.pass.hold(state === 'pause');
+    this.state = state; this.box.dataset.state = state; this.openedAt = performance.now(); this.leaving = false; for (const p of [this.pass, this.map, this.reader]) p.hold(state === 'pause');
     for (const [name, node] of Object.entries(this.screens)) { node.classList.toggle('on', name === state); node.inert = name !== state; }
     if (state === 'hud') { if (this.box.contains(document.activeElement)) document.activeElement.blur(); }
-    else { this.thumbs.release(state !== 'pause'); this.passPressed = false; }
+    else { this.thumbs.release(state !== 'pause'); this.passPressed = this.mapPressed = false; }
     this.setPointerState(this.pointer); this.padnav.run(this.menuOpen);
   }
   /** Hand the focus to a freshly opened layer, unless somebody has already moved it inside. */
@@ -182,21 +192,21 @@ export class UI extends EventTarget {
   setError(title = 'Gate closed', message = 'This browser cannot draw the terminal. It needs WebGL 2.', retry = null) { this.ready = false; this.title.fail(title, message, retry); }
 
   showTitle() {
-    this.go('title'); this.title.tear(false); this.lowerPass(); this.hud.reset(); this.caption(null);
+    this.go('title'); this.title.tear(false); this.lower(); this.hud.reset(); this.caption(null);
     if (this.title.ready && this.device !== 'touch') this.focus(this.title.ticket);
   }
   showHUD() { if (this.state !== 'hud') this.go('hud'); }
   /** Only while walking; from anywhere else it does nothing, so it is safe to call whenever the pointer lock is lost. */
   showPause() { if (this.state !== 'hud') return; this.go('pause'); this.focus(this.pause.resume); }
   hidePause() { if (this.state === 'pause') this.go('hud'); }
-  /** stats: { time (s), distance (m), gates, noticed, order: [crystal ids, first found first] } */
+  /** stats: { time (s), distance (m), gates, noticed, read, order: [crystal ids, first found first] } */
   showEnding(stats) {
     this.ending.set(stats, Math.min(2, window.devicePixelRatio || 1));
-    this.lowerPass(); this.hud.reset(); this.caption(null); this.go('ending');
+    this.lower(); this.hud.reset(); this.caption(null); this.go('ending');
     this.focus(this.ending.go, this.calm ? 50 : 1500);                      // after the words have been read
   }
-  /** Forget the run: empty pass, empty lozenges, no captions. Settings stay. */
-  reset() { this.lowerPass(); this.pass.set({ stamps: [0, 0, 0, 0, 0], machine: null }); this.hud.reset(); this.caption(null); this.thumbs.release(true); }
+  /** Forget the run: empty pass, no map, empty lozenges, no captions. Settings stay. */
+  reset() { this.lower(); this.pass.set({ stamps: [0, 0, 0, 0, 0], machine: null }); this.giveMap(false); this.map.reset(); this.hud.reset(); this.caption(null); this.thumbs.release(true); }
 
   leave() {
     if (!this.ready || this.leaving || this.state !== 'title') return;
@@ -261,10 +271,12 @@ export class UI extends EventTarget {
   /** Raise or lower the pass. Returns whether it is up. */
   togglePass(on = !this.pass.up, instant = false) {
     on = !!on && this.state === 'hud'; if (on === this.pass.up) return on;
-    if (on) this.hud.hideCrystals();                                        // the pass says the same thing, larger
+    if (on) { this.lower('pass'); this.hud.hideCrystals(); }                // the pass says the same thing, larger
     this.pass.raise(on, instant); this.box.classList.toggle('reading', on); this.sound(on ? 'paper-up' : 'paper-down');
     this.emit('pass', { up: on }); return on;
   }
+  /** Two hands, one thing at a time: put away whatever is up, except one. */
+  lower(except) { if (except !== 'pass') this.lowerPass(); if (except !== 'map') this.toggleMap(false); if (except !== 'thing') this.lowerThing(); }
   lowerPass() { if (this.pass.up) { this.pass.raise(false); this.box.classList.remove('reading'); this.emit('pass', { up: false }); } }
   /** Feed any device's boarding-pass button here: a tap toggles, a hold only peeks. `at` is when it happened (event.timeStamp). */
   passKey(down, at = performance.now()) {
@@ -273,10 +285,39 @@ export class UI extends EventTarget {
     if (!this.passPressed) return; this.passPressed = false;
     if (this.passWas || at - this.passAt > 260) this.togglePass(false);
   }
-  /** Optional, every frame: radians the view turned to the right and down, walking speed in m/s. The paper lags behind the hand. */
-  swayPass(yaw, pitch, speed) { this.pass.sway(yaw, pitch, speed, this.settings.values.headBob); }
+  // ---- the map, and things that belong to somebody else
+  /** From now on there is a map to look at, or there is none any more. */
+  giveMap(on) { this.hasMap = !!on; this.box.classList.toggle('hasmap', this.hasMap); if (!on) this.toggleMap(false, true); }
+  /** Print the sheet before anybody asks for it, so that the first one comes as quickly as the next. Call setMap() first. */
+  prepareMap() { this.map.prepare(); }
+  /** See TerminalMap.set(): where everything is, every frame while mapUp. */
+  setMap(state) { this.map.set(state); }
+  /** Raise or lower the map. Returns whether it is up. */
+  toggleMap(on = !this.map.up, instant = false) {
+    on = !!on && this.state === 'hud' && this.hasMap; if (on === this.map.up) return on;
+    if (on) { this.lower('map'); this.hud.hideCrystals(); this.hud.tip(null); this.emit('map', { up: true }); }                 // whoever listens sets the map before it is raised
+    this.map.raise(on, instant); this.box.classList.toggle('mapping', on); if (!instant) this.sound('map', { up: on }); if (on) this.captions.live.textContent = this.map.words(); else this.emit('map', { up: false }); return on;
+  }
+  /** Like passKey(): a tap toggles, a hold only peeks. */
+  mapKey(down, at = performance.now()) {
+    if (this.state !== 'hud') return; if (down && !this.hasMap) { this.tip('You have no map. The yellow stands do.'); return; }
+    if (down) { if (this.mapPressed) return; this.mapPressed = true; this.mapAt = at; this.mapWas = this.map.up; this.toggleMap(true); return; }
+    if (!this.mapPressed) return; this.mapPressed = false; if (this.mapWas || at - this.mapAt > 260) this.toggleMap(false);
+  }
+  /** Pick something up and look at it: a kind of reader.js and its data from world/messages.js. */
+  showThing(kind, data) {
+    if (this.state !== 'hud') return; this.lower('thing'); this.hud.hideCrystals(); this.reader.show(kind, data); this.box.classList.add('using'); this.held = kind; const s = kind in RUSTLE ? RUSTLE[kind] : 'paper'; if (s) this.sound(s, { up: true }); this.captions.live.textContent = this.reader.words();
+  }
+  lowerThing() { if (!this.reader.up) return; const s = this.held in RUSTLE ? RUSTLE[this.held] : 'paper'; this.reader.raise(false); this.box.classList.remove('using'); if (s) this.sound(s, { up: false, soft: true }); }
+  /** One line in the corner, with the key it is about ('map', 'pass') or none. */
+  tip(text, action, seconds) { if (this.state === 'hud') this.hud.tip(text, action, seconds); }
+
+  /** Optional, every frame: radians the view turned to the right and down, walking speed in m/s. Paper lags behind the hand. */
+  swayPass(yaw, pitch, speed) { const bob = this.settings.values.headBob; this.pass.sway(yaw, pitch, speed, bob); this.map.sway(yaw, pitch, speed, bob); this.reader.sway(yaw, pitch, speed, bob); }
   /** Optional, every frame while passUp: the 18 floats of World.ambientAt() where the player stands, or a colour (1, 1, 1 under the tubes). */
   setPassLight(r, g, b) { this.pass.setLight(r, g, b); }
+  /** The same for everything one can hold. */
+  setHeldLight(r, g, b) { this.pass.setLight(r, g, b); this.map.setLight(r, g, b); this.reader.setLight(r, g, b); }
 
   /** text may contain runs of ▒ for words nobody could make out. options: { seconds, speaker }. null clears. Not on the title. */
   caption(text, options) { if (!text || this.state !== 'title') this.captions.say(text, options); }
@@ -342,9 +383,9 @@ export class UI extends EventTarget {
     if (this.menuOpen) this.onMenuKey(e); else if (this.options.hudKeys) this.onWalkKey(e);
   }
   onWalkKey(e) {
-    const pause = bound('pause', e.code); if (!pause && !bound('pass', e.code)) return;
+    const pause = bound('pause', e.code), map = bound('map', e.code); if (!pause && !map && !bound('pass', e.code)) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    if (!pause) this.passKey(true, e.timeStamp); else if (!e.repeat) this.askPause('key');
+    if (map) this.mapKey(true, e.timeStamp); else if (!pause) this.passKey(true, e.timeStamp); else if (!e.repeat) this.askPause('key');
   }
   onMenuKey(e) {
     const k = e.code, at = document.activeElement, slider = at?.type === 'range', radio = at?.type === 'radio', enter = k === 'Enter' || k === 'NumpadEnter';
@@ -388,7 +429,7 @@ export class UI extends EventTarget {
   destroy() {
     this.abort.abort(); this.sizes.disconnect(); clearInterval(this.padWatch); this.timers.forEach(clearTimeout); this.timers.clear();
     this.veilDone?.(); this.veilRun?.cancel(); this.settings.save();
-    for (const part of [this.padnav, this.title, this.hud, this.captions, this.pass]) part.destroy();
+    for (const part of [this.padnav, this.title, this.hud, this.captions, this.pass, this.map, this.reader]) part.destroy();
     this.box.remove(); this.root.style.pointerEvents = this.rootEvents; this.removeStyles();
   }
 }

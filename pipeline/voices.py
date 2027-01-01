@@ -16,6 +16,9 @@ Two things here are less obvious than they look:
   same number of space-separated words. A comma or full stop is a phoneme too: it is where the voice breathes.
 
 *Starred* words are the ones a line cannot do without; the runtime never loses them.
+
+--only says which lines to record (again). The files and the entries of all the others stay exactly as they are; the model
+never says a line twice in quite the same way.
 """
 import argparse, json, os, re, shutil, subprocess, tempfile
 import numpy as np
@@ -27,16 +30,22 @@ LEAD = 2 * FRAME                          # the audio runs two frames ahead of t
 SPEAKERS = ['af', 'af_bella', 'af_nicole', 'af_sarah', 'af_sky', 'am_adam', 'am_michael', 'bf_emma', 'bf_isabella', 'bm_george', 'bm_lewis']
 # A Kokoro voice is a style vector, and style vectors can be averaged. The announcer is a trained English voice with a
 # little of a whispering one mixed in: correct, and slightly closer to you than she should be. At the Machine she is closer.
+# Whoever answers the telephone at home is older than any of them. No voice here is, so she is put together: four women for the
+# melody, a man for the years (they bring her down to 174 Hz; the announcer is at 169, but hardly moves), some breath, no hurry.
 VOICES = {
     'f': (dict(bf_emma=.70, af_nicole=.30), .90),
     'm': (dict(bm_george=.60, bm_lewis=.40), .88),
     'near': (dict(bf_emma=.50, af_nicole=.50), .92),
+    'home': (dict(af_sarah=.25, af_bella=.15, bf_isabella=.15, af_nicole=.15, bm_george=.30), .80),
+    'operator': (dict(am_michael=.70, bm_george=.30), .92),
 }
+TREMBLE = {'home': .008}                  # how far the pitch of a voice wavers, as a share of it: nobody over seventy holds a note quite still
 # Extra silence after punctuation, seconds. Announcers wait for the hall to finish the last sentence.
-PAUSE = {'.': .30, '…': .55, ',': .04}
+PAUSE = {'.': .30, '…': .55, ',': .04, '?': .30}
+RISE = 6                                  # semitones by which a question goes up at its end. The model asks as if it knew the answer
 
 # id, voice, tags, text, phonemes. Tags: ambient | impossible | hint<crystal> | stage<collected> | deposit<n> | surge | machine,
-# plus moods the scheduler can lean towards: window, tired, dark, crowd.
+# plus moods the scheduler can lean towards: window, tired, dark, crowd. maps and call are never picked by it: somebody has to ask.
 LINES = [
     # --- any time. Bureaucratic, polite, and somehow about you.
     ('three_fourteen', 'f', 'ambient', "It is now *three* *fourteen*… It is now *three* fourteen.",
@@ -117,6 +126,31 @@ LINES = [
     # --- the only time she says "I". Not on the loudspeakers: it comes out of the Machine.
     ('kept_warm', 'near', 'machine', "Take your time. *I* have kept it *warm* for you.",
      "tˈeɪk jɔː tˈaɪm. aɪ hav kˈɛpt ɪt wˈɔːm fɔː jˈuː."),
+    # --- for somebody who has walked past the yellow stands
+    ('maps', 'f', 'maps', "*Maps* of the terminal are available from the *yellow* *stands*. Please *take* one. It will know where you are.",
+     "mˈaps ɒv ðə tˈɜːmɪnəl ɑːɹ ɐvˈeɪləbəl fɹɒm ðə jˈɛləʊ stˈandz. plˈiːz tˈeɪk wˌɒn. ɪt wɪl nˈəʊ wˈeə juː ˈɑː."),
+    # --- on the telephone. Somebody at home, who answers before one has dialled: where the five things are (always true) …
+    ('call_0', 'home', 'call', "Hello, it's only *me*. Your *suitcase* is still going *round*. You left it *open*, love.",
+     "həlˈəʊ, ɪts ˈəʊnli mˈiː. jɔː sˈuːtkeɪs ɪz stˈɪl ɡˌəʊɪŋ ɹˈaʊnd. juː lˈɛft ɪt ˈəʊpən, lˌʌv."),
+    ('call_1', 'home', 'call', "They rang from the *perfume* *shop*. *Something* you left there is still *beating*. You have to *bend* *down* to get *in*.",
+     "ðeɪ ɹˈaŋ fɹɒm ðə pˈɜːfjuːm ʃˌɒp. sˈʌmθɪŋ juː lˈɛft ðˌeəɹ ɪz stˈɪl bˈiːtɪŋ. juː hˌav tə bˈɛnd dˈaʊn tə ɡˌɛt ˈɪn."),
+    ('call_2', 'home', 'call', "Did you look *inside* the *piano*? In the *lounge*. You always forget to look *inside* the *piano*.",
+     "dˈɪd juː lˈʊk ɪnsˈaɪd ðə piˈanəʊ? ɪn ðə lˈaʊndʒ. juː ˈɔːlweɪz fəɡˈɛt tə lˈʊk ɪnsˈaɪd ðə piˈanəʊ."),
+    ('call_3', 'home', 'call', "It's still in the *scanner*, dear. They can't send it on until *somebody* *runs* the *belt*.",
+     "ɪts stˈɪl ɪn ðə skˈanə, dˌiə. ðeɪ kˈɑːnt sˈɛnd ɪt ˈɒn ʌntˌɪl sˈʌmbɒdi ɹˈʌnz ðə bˈɛlt."),
+    ('call_4', 'home', 'call', "Go to the *last* *gate*. *Through* the *door*, and keep *walking*. Don't worry about the *aeroplane*.",
+     "ɡˌəʊ tə ðə lˈast ɡˈeɪt. θɹˌuː ðə dˈɔː, and kˈiːp wˈɔːkɪŋ. dˈəʊnt wˈʌɹi ɐbˌaʊt ðɪ ˈeəɹəplˌeɪn."),
+    # … and what else there is to say
+    ('call_light', 'home', 'call', "We've left the *light* *on* in the *hall*. It's been on for some *time* now.",
+     "wiːv lˈɛft ðə lˈaɪt ˈɒn ɪn ðə hˈɔːl. ɪts bɪn ˈɒn fɔː sˌʌm tˈaɪm nˈaʊ."),
+    ('call_dinner', 'home', 'call', "*Dinner* is at quarter *past*. I *know*. It's *nearly* quarter past.",
+     "dˈɪnəɹ ɪz ət kwˈɔːtə pˈast. aɪ nˈəʊ. ɪts nˈiəli kwˈɔːtə pˈast."),
+    ('call_you', 'home', 'call', "Hello? Hello? Oh. It's *you*. I *thought* it was you.",
+     "həlˈəʊ?… həlˈəʊ?… ˈəʊ. ɪts jˈuː. aɪ θˈɔːt ɪt wɒz jˈuː."),
+    ('call_number', 'operator', 'call', "The *number* you have *dialled* is the number you are *calling* *from*.",
+     "ðə nˈʌmbə juː hav dˈaɪəld, ɪz ðə nˈʌmbə juː ɑː kˈɔːlɪŋ fɹˈɒm."),
+    ('call_done', 'home', 'call', "You've got *everything*. *Good*. Put it in the *machine*, and come *home*.",
+     "juːv ɡɒt ˈɛvɹɪθˌɪŋ. ɡˈʊd. pˌʊt ɪt ɪn ðə məʃˈiːn, and kˈʌm hˈəʊm."),
 ]
 
 
@@ -163,7 +197,7 @@ def words_of(ipa, edges):
     for i, c in enumerate(ipa + ' '):
         if c == ' ':
             a, b = start, i
-            while b > a and ipa[b - 1] in '.,…': b -= 1
+            while b > a and ipa[b - 1] in '.,…?': b -= 1
             out.append([edges[a], edges[b]]); start = i + 1
     return np.array(out)
 
@@ -182,6 +216,35 @@ def open_pauses(x, words, ipa, edges):
     return x, words
 
 
+def lift(x, semitones):
+    """Raise the pitch towards the end of a stretch of voice and leave its vowels alone: its single periods, laid closer together."""
+    hop, w, lags = 120, 960, np.arange(SR // 340, SR // 90); period = []
+    for t in range(0, len(x), hop):                                          # autocorrelation, in favour of a period like the last one
+        s = x[max(0, t - w // 2):t + w // 2]; s = np.pad(s, (0, w - len(s))) * np.hanning(w)
+        likely = np.fft.irfft(np.abs(np.fft.rfft(s, 2 * w)) ** 2)[lags]
+        if period: likely = likely * (1 - .25 * np.abs(np.log2(lags / period[-1])))
+        period.append(int(lags[np.argmax(likely)]))
+    low = sosfiltfilt(butter(2, 700, 'lp', fs=SR, output='sos'), x); marks = [int(np.argmax(low[:int(period[0] * 1.5)]))]
+    while marks[-1] + 1.3 * period[marks[-1] // hop] < len(x):               # one mark per period, on its highest point
+        t, T = marks[-1], period[marks[-1] // hop]; a = int(t + .75 * T); marks.append(a + int(np.argmax(low[a:int(t + 1.3 * T)])))
+    marks = np.array(marks); gaps = np.diff(marks); gaps = np.append(gaps, gaps[-1])
+    first = at = float(marks[0]); y, sum_of_windows = np.zeros(2 * len(x)), np.zeros(2 * len(x))
+    while at < len(x):
+        k = int(np.argmin(np.abs(marks - at))); g = int(gaps[k]); window = np.hanning(2 * g + 1)
+        one = np.pad(x, g)[marks[k]:marks[k] + 2 * g + 1] * window; to = int(round(at)) - g; cut = max(0, -to)
+        y[to + cut:to + 2 * g + 1] += one[cut:]; sum_of_windows[to + cut:to + 2 * g + 1] += window[cut:]
+        at += g / 2 ** (semitones * max(0, 4 / 3 * at / len(x) - 1 / 3) ** 1.3 / 12)
+    y = y[:len(x)] / np.maximum(.5, sum_of_windows[:len(x)]); new = np.clip((np.arange(len(x)) - first) / 120, 0, 1)
+    return x * (1 - new) + y * new
+
+
+def tremble(x, depth, seed):
+    """Age. Pitch and breath waver about five times a second, never twice in the same way. No word moves by more than a millisecond."""
+    t = np.arange(len(x)) / SR; waves = [(2 * np.pi * hz, phase) for hz, phase in zip([3.9, 4.7, 5.6, 6.4], np.random.default_rng(seed).uniform(0, 2 * np.pi, 4))]
+    late = sum(np.sin(w * t + p) / w for w, p in waves) * depth / np.sqrt(2)  # four of them make `depth` on average
+    return np.interp(t + late, t, x) * (1 + 3 * depth * sum(np.cos(w * t + p + 1) for w, p in waves) / np.sqrt(2))
+
+
 def render(model, line):
     vid, voice, tags, text, ipa = line
     plain = text.replace('*', ''); mix, speed = VOICES[voice]
@@ -195,6 +258,12 @@ def render(model, line):
     for w in words:                                                          # a sentence-final word owns the silence after it; give it back
         voiced = live[(live >= w[0]) & (live < w[1])]
         if len(voiced): w[1] = min(w[1], voiced[-1] + int(.02 * SR))
+    for k, word in enumerate(ipa.split()):
+        if '?' not in word: continue
+        end = int(words[k][1]); start = max(int(words[k][0]), end - int(.34 * SR)); x[start:end] = lift(x[start:end], RISE)
+        rest = int(words[k + 1][0]) if k + 1 < len(words) else len(x)        # having asked, the model swallows, and one can hear it
+        x[end:end + 480] *= np.linspace(1, 0, 480); x[end + 480:rest - 1200] = 0
+    if voice in TREMBLE: x = tremble(x, TREMBLE[voice], len(ipa))
     x = x[a:b]; words = np.clip(words - a, 0, len(x))
     n = int(.012 * SR); x[:n] *= np.linspace(0, 1, n); n = int(.06 * SR); x[-n:] *= np.linspace(1, 0, n) ** 2
     x *= 10 ** ((-19 - loudness(x)) / 20)
@@ -215,25 +284,32 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--model', required=True); ap.add_argument('--only', default=''); ap.add_argument('--kbps', type=int, default=24)
     ap.add_argument('--wav', default='', help='also write clean WAVs here, for inspection'); a = ap.parse_args()
-    out = os.path.join(ROOT, 'assets', 'voice'); os.makedirs(out, exist_ok=True)
+    out, module = os.path.join(ROOT, 'assets', 'voice'), os.path.join(ROOT, 'src', 'audio', 'lines.js'); os.makedirs(out, exist_ok=True)
     shutil.copy(os.path.join(a.model, 'LICENSE'), os.path.join(out, 'LICENSE-Kokoro.txt'))
-    model = Kokoro(a.model); only = {s for s in a.only.split(',') if s}; data, total = [], 0
+    only, old = {s for s in a.only.split(',') if s}, {}
+    if only:                                                                 # what is not recorded again keeps its entry, letter for letter
+        if only - {line[0] for line in LINES}: raise SystemExit(f'no such line: {", ".join(only - {line[0] for line in LINES})}')
+        with open(module, encoding='utf-8') as f: old = {m[1]: m[0] for m in re.finditer(r'^  \{ "id": "(\w+)".*?\},$', f.read(), re.M | re.S)}
+    model = None; entries, seconds, total = [], 0, 0
     for line in LINES:
-        x, meta = render(model, line); path = os.path.join(out, line[0] + '.mp3')
-        if not only or line[0] in only:
-            encode(x, path, a.kbps)
-            if a.wav:
-                from scipy.io import wavfile
-                os.makedirs(a.wav, exist_ok=True); wavfile.write(os.path.join(a.wav, line[0] + '.wav'), SR, (x * 32767).astype(np.int16))
-        size = os.path.getsize(path); total += size; data.append(meta)
-        print(f"{meta['id']:16s} {meta['voice']:4s} {meta['duration']:5.2f} s  {size / 1024:5.1f} kB  {loudness(x):6.1f} LUFS  peak {20 * np.log10(np.abs(x).max()):5.1f} dB  {meta['text']}", flush=True)
+        vid, voice, tags, text, _ = line; path = os.path.join(out, vid + '.mp3')
+        if vid in old and vid not in only:
+            meta = json.loads(old[vid][:-1]); starred = [i for i, w in enumerate(text.split()) if '*' in w]
+            if [meta[k] for k in ('voice', 'tags', 'text', 'keep')] != [voice, tags.split(), text.replace('*', ''), starred]: raise SystemExit(f'{vid} has changed since it was recorded: add it to --only')
+            entries.append(old[vid]); seconds += meta['duration']; total += os.path.getsize(path); continue
+        model = model or Kokoro(a.model); x, meta = render(model, line); encode(x, path, a.kbps)
+        if a.wav:
+            from scipy.io import wavfile
+            os.makedirs(a.wav, exist_ok=True); wavfile.write(os.path.join(a.wav, vid + '.wav'), SR, (x * 32767).astype(np.int16))
+        size = os.path.getsize(path); total += size; seconds += meta['duration']
+        entries.append('  ' + json.dumps(meta, ensure_ascii=False).replace('{"id"', '{ "id"').replace(', "words"', ',\n    "words"').replace(']}', '] }') + ',')
+        print(f"{meta['id']:16s} {meta['voice']:8s} {meta['duration']:5.2f} s  {size / 1024:5.1f} kB  {loudness(x):6.1f} LUFS  peak {20 * np.log10(np.abs(x).max()):5.1f} dB  {meta['text']}", flush=True)
     js = ['// GENERATED by pipeline/voices.py: edit the lines there, not here.',
           '// words: start and end of every space-separated word, in seconds from the start of the file, flattened.',
           '// keep : indices of the words a line cannot do without; the loudspeakers never lose those.',
-          'export const LINES = [']
-    js += ['  ' + json.dumps(d, ensure_ascii=False).replace('{"id"', '{ "id"').replace(', "words"', ',\n    "words"').replace(']}', '] }') + ',' for d in data]
-    with open(os.path.join(ROOT, 'src', 'audio', 'lines.js'), 'w', encoding='utf-8') as f: f.write('\n'.join(js) + '\n];\n')
-    print(f'{len(data)} lines, {sum(d["duration"] for d in data):.0f} s, {total / 1024:.0f} kB')
+          'export const LINES = [', *entries]
+    with open(module, 'w', encoding='utf-8') as f: f.write('\n'.join(js) + '\n];\n')
+    print(f'{len(entries)} lines, {seconds:.0f} s, {total / 1024:.0f} kB')
 
 
 if __name__ == '__main__':

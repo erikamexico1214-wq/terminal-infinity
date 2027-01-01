@@ -1,19 +1,19 @@
-// Thumbs: walk with a stick that appears under the left one, look with the right, six flat buttons.
+// Thumbs: walk with a stick that appears under the left one, look with the right, seven flat buttons.
 // State is written into one object the game reads every frame; nothing is allocated while a finger moves.
 import { el } from './dom.js';
 import { icon } from './theme.js';
 
 const REACH = 46;                    // px of travel for full speed
 export class Touch {
-  /** @param hooks { action(name, pressed), passKey(down, timeStamp) } */
+  /** @param hooks { action(name, pressed), passKey(down, timeStamp), mapKey(down, timeStamp) } */
   constructor(host, state, hooks) {
     this.state = state; this.hooks = hooks; this.moveId = this.lookId = null; this.ox = this.oy = this.lx = this.ly = 0;
     this.stick = el('div.ti-stick', null, this.knob = el('i')); this.left = el('div.ti-zone.l'); this.right = el('div.ti-zone.r');
     const button = (name, label, iconName, down, up) => { const b = el('button.ti-tb.' + name, { type: 'button', 'aria-label': label, tabindex: '-1', html: icon(iconName) }); this.press(b, down, up); return b; };
     this.use = button('use', 'Use', 'use', () => { state.interact = true; hooks.action('interact', true); }, () => { state.interact = false; hooks.action('interact', false); });
     this.crouch = button('crouch', 'Crouch', 'crouch', () => this.toggle('crouch')); this.sprint = button('sprint', 'Run', 'run', () => this.toggle('sprint'));
-    this.pass = button('pass', 'Boarding pass', 'ticket', t => hooks.passKey(true, t), t => hooks.passKey(false, t)); this.pause = button('pause', 'Pause', 'pause', null, () => hooks.action('pause', true));
-    this.root = el('div.ti-touch', null, this.left, this.right, this.stick, this.use, this.crouch, this.sprint, this.pass, this.pause); host.append(this.root);
+    this.pass = button('pass', 'Boarding pass', 'ticket', t => hooks.passKey(true, t), t => hooks.passKey(false, t)); this.map = button('map', 'Map', 'map', t => hooks.mapKey(true, t), t => hooks.mapKey(false, t)); this.pause = button('pause', 'Pause', 'pause', null, () => hooks.action('pause', true));
+    this.root = el('div.ti-touch', null, this.left, this.right, this.stick, this.use, this.crouch, this.sprint, this.map, this.pass, this.pause); host.append(this.root);
     this.left.addEventListener('pointerdown', e => this.grab(e, 'moveId', this.left)); this.right.addEventListener('pointerdown', e => this.grab(e, 'lookId', this.right));
     for (const z of [this.left, this.right]) { z.addEventListener('pointermove', e => this.move(e)); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) z.addEventListener(t, e => this.drop(e)); }
   }

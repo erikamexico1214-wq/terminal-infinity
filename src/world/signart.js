@@ -4,7 +4,8 @@
 // millimetres on a face of W x H, origin top left. They paint what is printed on the acrylic (or shown on the screen); the tubes
 // behind it, the dust, the reflections and the brightness belong to the shader in signs.js.
 //
-// Alpha carries one extra fact: parts painted with 50 % alpha blink (the cursor on an otherwise empty screen).
+// Alpha carries one extra fact: parts painted with 50 % alpha blink (the cursor on an otherwise empty screen). Thinner still, from 43 %
+// down to 12 %, they blink later: up to a whole beat, so that several of them can run one after the other.
 import { SANS, MONO } from '../core/fonts.js';
 import { rng } from '../core/rng.js';
 import { pictogram, arrow, exitFigure, drawPi, drawRoot } from './pictograms.js';
@@ -257,13 +258,14 @@ function boardTable(g, { W, H, flights, title, page }, u) {
 
 /* ------------------------------------------------------------------ notices -------------------------------------------------- */
 
+// Besides these there is `map`, the head of a map stand, which has a layout of its own.
 const LOOK = {
   plain: { bg: '#e9ece8', ink: '#161a1c', sub: '#3b4347', tab: '#161a1c', tabInk: '#e9ece8' }, info: { bg: '#0c3f7c', ink: '#f3f8fc', sub: '#cfe0ef', tab: '#f3f8fc', tabInk: '#0c3f7c' },
   care: { bg: '#e9ece8', ink: '#161a1c', sub: '#3b4347', tab: YELLOW, tabInk: INK }, log: { bg: '#eceee6', ink: '#1a1d1e', sub: '#2c3438', tab: '#50636e', tabInk: '#f0f4f2' },
   slate: { bg: '#1b2126', ink: '#e8ecec', sub: '#aeb9be', tab: '#1b2126', tabInk: '#e8ecec' },
 };
 function notice(g, { W, H, look, icon, title, body, tag }) {
-  const c = LOOK[look] || LOOK.plain, m = Math.min(W, H) * .085, tall = H / W > 1.05, u = Math.min(W / 420, H / (tall ? 594 : 300)); fill(g, c.bg, 0, 0, W, H);
+  if (look === 'map') return mapStand(g, { W, H, title, body }); const c = LOOK[look] || LOOK.plain, m = Math.min(W, H) * .085, tall = H / W > 1.05, u = Math.min(W / 420, H / (tall ? 594 : 300)); fill(g, c.bg, 0, 0, W, H);
   const inner = W - 2 * m; let y;
   if (tall) {
     const band = 150 * u; fill(g, c.tab, 0, 0, W, band); pictogram(g, icon, m, band * .2, band * .6, c.tabInk, c.tab);
@@ -282,6 +284,11 @@ function noticeWide(g, { W, H, look, title, body, tag, c, m, u, x, y }) {
   if (look === 'log') return logTable(g, { x, y: y - 14 * u, w, u: u * .86, body, c, H, m, W, tag });
   for (const p of body) for (const l of wrap(g, p, 24 * u, w, { weight: 500 })) { text(g, l, x, y, 24 * u, { weight: 500, color: c.sub, max: w }); y += 31 * u; }
   text(g, tag, W - m, H - m * .7, 11 * u, { weight: 500, align: 'right', color: c.sub });
+}
+/** The head of a yellow map stand. The maps are right below it, and it says so. */
+function mapStand(g, { W, H, title, body }) {
+  const u = Math.min(W / 300, H / 200), m = 22 * u; fill(g, INK, 0, 0, W, H); wrap(g, title, 56 * u, W * .84).forEach((t, k) => text(g, t, m - 2 * u, 62 * u + k * 53 * u, 56 * u, { color: YELLOW, max: W - 2 * m }));
+  text(g, body[0], m, H - 24 * u, 25 * u, { weight: 500, color: '#f1efe9', max: W - 3 * m }); g.save(); g.translate(W - m - 23 * u, H - 62 * u); g.rotate(Math.PI); arrow(g, 'ahead', -27 * u, -27 * u, 54 * u, YELLOW); g.restore();
 }
 function logTable(g, { x, y, w, u, body, c, H, m, W, tag }) {
   const rh = 45 * u; body.forEach((row, k) => {
@@ -304,8 +311,8 @@ function script(g, word, x, y, s) {
 /* ------------------------------------------------------------------ entry points --------------------------------------------- */
 
 const PAINT = { way, gate, exit, lane, belt, screen, notice, blank(g, { W, H, colour }) { fill(g, colour || YELLOW, 0, 0, W, H); } };
-/** Paint `spec` over the whole of a pw x ph pixel canvas region at the origin. */
-export function paintSign(g, spec, pw, ph) {
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, pw, ph); g.setTransform(pw / spec.W, 0, 0, ph / spec.H, 0, 0); g.beginPath(); g.rect(0, 0, spec.W, spec.H); g.clip();
-  PAINT[spec.type](g, spec); g.restore();
+/** Paint `spec` over the whole of a pw x ph pixel canvas region at the origin. painter: somebody else's; over: on top of what is there already. */
+export function paintSign(g, spec, pw, ph, painter = PAINT[spec.type], over = false) {
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if (!over) g.clearRect(0, 0, pw, ph); g.setTransform(pw / spec.W, 0, 0, ph / spec.H, 0, 0); g.beginPath(); g.rect(0, 0, spec.W, spec.H); g.clip();
+  painter(g, spec); g.restore();
 }

@@ -10,6 +10,7 @@ import { EnvCapture } from '../render/env.js';
 import { Refiner } from '../render/refine.js';
 import { LAYER } from '../render/pipeline.js';
 import { contactMaterial } from './dynamic.js';
+import { INFO, withExtras } from './extras.js';
 
 // ------------------------------------------------------------------ images
 const MIME = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
@@ -136,8 +137,8 @@ export class Library {
   dispose() { for (const m of this.modules.values()) m.dispose(); }
 }
 
-/** Group 0 is always there; each cell of the building switches the others on or off for itself. */
-export const GROUPS = 7;
+/** Group 0 is always there; each cell of the building switches the others on or off for itself: 1 to 6 by chance, the last one is its information point. */
+export const GROUPS = INFO + 1;
 /** What may or may not stand in a hall is not part of its walk field. It is felt as rotated boxes instead:
  *  [group, x, z, cos, sin, x0, x1, z0, z1, bottom, top]. Things that do not reach the shins do not count. */
 export function footprints(meta, props) {
@@ -150,7 +151,7 @@ export function footprints(meta, props) {
 
 export class ModuleDef {
   constructor(lib, name, { meta, arrays }, bitmaps) {
-    this.lib = lib; this.name = name; this.meta = meta; this.anchors = meta.anchors; this.extra = meta.extra || {}; this.walk = { ...meta.walk, data: arrays.walk.data }; this.lights = meta.lights;
+    meta = withExtras(name, meta); this.lib = lib; this.name = name; this.meta = meta; this.anchors = meta.anchors; this.extra = meta.extra || {}; this.walk = { ...meta.walk, data: arrays.walk.data }; this.lights = meta.lights;
     const g = this.probes = new ProbeGrid(meta.probes, arrays.probes.data), sh = lib.shared, v = x => ({ value: x }), [own, acc, left, right, flick, special, flash] = meta.probes.range, lm = meta.lm;
     // ---- shell: light-mapped; floor triangles come first in the index and get their own draw with the mirror shader
     const s = unpackMesh(arrays, 'shell.', meta.shell), sg = new THREE.BufferGeometry(), nrm = new Int8Array(s.count * 4), uv1 = new Uint16Array(arrays['shell.l'].data); for (let i = 0; i < s.count; i++) { nrm[i * 4] = s.n[i * 3]; nrm[i * 4 + 1] = s.n[i * 3 + 1]; nrm[i * 4 + 2] = s.n[i * 3 + 2]; uv1[i * 2 + 1] = 65535 - uv1[i * 2 + 1]; }

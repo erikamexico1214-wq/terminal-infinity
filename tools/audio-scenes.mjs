@@ -59,6 +59,19 @@ const announcement = id => [({ id }) => ({
   },
 }), { id }];
 
+/** A telephone at arm's length, and whoever is on the line. Hung up when it has been dead for a second. */
+const call = ({ id, duration }) => [({ id, duration }) => ({
+  seconds: duration + 5.5,
+  solo: ['tone', 'voice'],
+  frame(e, s, t, i) {
+    if (i === 18) this.ends = 0.3 + e.call(id, { pos: { x: 0.2, y: 1.2, z: -1.1 } }).duration + 0.6;
+    if (i > 18 && t >= this.ends && !this.hungUp) {
+      this.hungUp = true;
+      e.hangUp();
+    }
+  },
+}), { id, duration }];
+
 /** Every space for eight seconds, half of it away from the window and half right at it. */
 const everySpace = [() => {
   const order = ['concourse', 'hub', 'carpeted', 'bridge', 'tunnel'];
@@ -238,7 +251,7 @@ const ending = [() => {
   };
 }];
 
-const five = [0, 1, 2, 3, 4];
+const five = [0, 1, 2, 3, 4], arm = { x: 0.2, y: 1.2, z: -1.1 }, onTheLine = LINES.filter(l => l.tags.includes('call'));
 const all = (names, fn) => Object.fromEntries(names.map(name => fn(name)));
 /** name → [function, its argument] */
 const SITUATIONS = {
@@ -263,6 +276,14 @@ const SITUATIONS = {
   phoneRing: once('phoneRing', 5, { pos: { x: 3, y: 1.1, z: -2 } }),
   doorLatch: once('doorLatch', 2.5, { pos: { x: 0, y: 1, z: -1.4 } }),
   gasp: once('gasp', 1.6),
+  ...all([['mapUp', 'map', { up: true }], ['mapDown', 'map', { up: false }], ['paperUp', 'paper', { up: true }], ['paperDown', 'paper', { up: false }], ['pen', 'pen'],
+    ['buzz', 'buzz'], ['typing', 'typing'], ['touch', 'touch'], ['touchSoft', 'touch', { soft: true }]], ([name, shot, options]) => [name, once(shot, 2, options)]),
+  ...all([['handsetUp', 'handset', 2, { up: true }], ['handsetDown', 'handset', 2.6, { up: false }], ['key', 'key', 1.6], ['scanOk', 'scan', 2, { ok: true }], ['scanNo', 'scan', 2, { ok: false }],
+    ['printer', 'printer', 4.5], ['till', 'till', 3], ['drink', 'drink', 4.5], ['knock', 'knock', 9, { back: 4 }], ['charge', 'charge', 6, { toward: { x: 100, z: 0 } }]],
+  ([name, shot, seconds, options]) => [name, once(shot, seconds, { pos: arm, ...options })]),
+  flyover: once('flyover', 9),
+  ...all(five, id => [`headphones.${id}`, once('headphones', 10.5, { id })]),
+  ...all([0, 1, 2], nothing => [`headphones.nothing.${nothing}`, once('headphones', 10.5, { nothing })]),
   ...all(['machine', 'piano'], name => [`loop.${name}`, loop(name, 40)]),
   ...all(['carousel', 'xray', 'travelator', 'rollerbag', 'portal', 'boardIdle'], name => [`loop.${name}`, loop(name, 20)]),
   'loop.home': [() => ({
@@ -285,7 +306,8 @@ const SITUATIONS = {
   'bed.frozen': everyoneStops,
   'bed.failing': failingTube,
   breath: outOfBreath,
-  ...all(LINES, ({ id }) => [`pa.${id}`, announcement(id)]),
+  ...all(LINES.filter(l => !onTheLine.includes(l)), ({ id }) => [`pa.${id}`, announcement(id)]),
+  ...all(onTheLine, line => [`phone.${line.id}`, call(line)]),
   'insert.all': allFive,
   'pan.turning': turningHead,
   scene: walkthrough,

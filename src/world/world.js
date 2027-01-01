@@ -8,12 +8,14 @@ import * as THREE from 'three';
 import { hash, hash01, rng } from '../core/rng.js';
 import { CELL, CELL_TEX } from '../render/surface.js';
 import { GROUPS } from './library.js';
+import { INFO } from './extras.js';
 
 export const PERIOD_X = 16, PERIOD_Z = 8;                       // in cells: 8 lattice steps in z = 2 piers + their bridges
 export const VIEW = 8;                                          // cells shown along a pier in each direction
 const ROW0 = ['hub', 'gate_a', 'transit', '*', 'gate_a', 'gate_b', 'gate_a', 'transit', 'junction', 'gate_b', '*', 'gate_a', 'transit', 'gate_b', 'gate_a', 'transit'];
 const ROW1 = ['junction', 'gate_b', 'gate_a', '*', 'transit', 'gate_a', 'gate_b', 'transit', 'junction', 'gate_a', 'transit', '*', 'gate_b', 'gate_a', '*', 'transit'];
 export const LANDMARKS = ['baggage', 'dutyfree', 'lounge', 'security', 'gate_inf'];        // index = crystal id
+const ORDINARY = new Set(['gate_a', 'gate_b', 'transit']);
 const mod = (a, n) => ((a % n) + n) % n;
 export const PIER = CELL * 4, BRIDGES = CELL * 8;                 // metres between piers, and between bridges along a pier
 
@@ -127,14 +129,22 @@ export class World {
     }
     this.tex.needsUpdate = true;
   }
-  /** Which of the optional things lie about in a cell: one bit per group. The last group is for the strangest and is rare.
+  /** Which of the optional things lie about in a cell: one bit per group. The last group but one is for the strangest and is rare.
    *  `mood` counts the crystals taken: a third of the halls are not quite as they were when you come back to them. */
   dressOf(cx, cz) {
-    let h = hash(this.seed, cx, cz, 11); for (let k = 1; k <= this.mood; k++) if (hash(this.seed + k, cx, cz, 12) % 3 === 0) h = hash(this.seed + k, cx, cz, 11); const n = GROUPS - 1, rare = 1 << n - 1;
-    return 1 | (h & rare - 1 | ((h >>> 8) % 7 < 2 ? rare : 0)) << 1;
+    let h = hash(this.seed, cx, cz, 11); for (let k = 1; k <= this.mood; k++) if (hash(this.seed + k, cx, cz, 12) % 3 === 0) h = hash(this.seed + k, cx, cz, 11); const n = INFO - 1, rare = 1 << n - 1;
+    return 1 | (h & rare - 1 | ((h >>> 8) % 7 < 2 ? rare : 0)) << 1 | (this.infoAt(cx, cz) ? 1 << INFO : 0);
+  }
+  /** Whether a hall has its information point (see extras.js). Where the ways meet there always is one, and in the lounge a map; of the ordinary halls one in every
+   *  stretch of four, so that they neither crowd together nor leave anybody without for long. In the first stretch it is the hall in which one wakes up. All this
+   *  does not change with the mood: a stand one has walked past is still there on the way back. */
+  infoAt(cx, cz) {
+    const m = this.moduleAt(cx, cz); if (m === 'hub' || m === 'junction' || m === 'lounge') return true; if (!ORDINARY.has(m)) return false;
+    const from = Math.floor(cx / 4) * 4; if (from === 0 && cz === 0) return cx === 1; let n = 0, k = 0; for (let i = from; i < from + 4; i++) if (ORDINARY.has(this.moduleAt(i, cz))) { if (i === cx) k = n; n++; }
+    return hash(this.seed, from, cz, 14) % n === k;
   }
   /** How a cell is turned. Ordinary halls are sometimes reversed so that no two in a row look the same. */
-  turnOf(name, cx, cz) { return name === 'bridge' ? -Math.PI / 2 : name === 'jetway' ? Math.PI / 2 : ['gate_a', 'gate_b', 'transit'].includes(name) && Math.abs(cx) + Math.abs(cz) > 1 && hash(cx, cz, 3) & 1 ? Math.PI : 0; }
+  turnOf(name, cx, cz) { return name === 'bridge' ? -Math.PI / 2 : name === 'jetway' ? Math.PI / 2 : ORDINARY.has(name) && Math.abs(cx) + Math.abs(cz) > 1 && hash(cx, cz, 3) & 1 ? Math.PI : 0; }
   spawn(cx, cz, def, name, key) {
     const list = this.pool.get(def) || this.pool.set(def, []).get(def), inst = list.pop() || def.createInstance();
     const c = { key, cx, cz, name, def, inst, rot: this.turnOf(name, cx, cz), p: this.personality(cx, cz), near: null, dress: this.dressOf(cx, cz), h: hash(this.seed, cx, cz, 1), lamp: hash(this.seed, cx, cz, 31), slot: ((cx & 31) + (cz & 31) * CELL_TEX) * 4, own: 1, fl: 1 };

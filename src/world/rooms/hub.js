@@ -1,5 +1,5 @@
 // The rotunda. Everything in it is waiting for somebody: two departure boards that still try, nine clocks that agree, a telephone
-// that rings, a bell on a desk where nobody sits, and rain on the glass above the Machine.
+// that rings, a bell on a desk where nobody sits and a computer that can be asked, and rain on the glass above the Machine.
 //
 // The building (pipeline/modules/hub.py) stands still and leaves anchors: `flipboard` (n 0 hangs over the way out at -x, 1 over the
 // other), `clock4` (a lantern with four faces), `wallclock` (five, each with its city), `screen` (the monitor on the desk), `phone`,
@@ -31,14 +31,16 @@ const GREETINGS = [
   ['', '', 'ONE ITEM REMAINS', '', 'THE GATE IS STILL OPEN'],
   ['', '', 'ALL ITEMS ARE PRESENT', '', 'PLEASE RETURN TO THE MACHINE'],
 ];
+/** In rows that fit on the white part of a board, broken after a comma if there is one. */
+function fold(s, most = 30) { if (s.length <= most) return [s]; const k = s.indexOf(', ') + 1 || s.lastIndexOf(' ', most); return k > 0 ? [s.slice(0, k).trim(), ...fold(s.slice(k).trim(), most)] : [s.slice(0, most)]; }
 /** Which line of the loudspeakers tells of which crystal, and the room it is in. */
 const HINTS = [['baggage', 'hint_arrival'], ['dutyfree', 'hint_duty'], ['lounge', 'hint_layover'], ['security', 'hint_screening'], ['gate_inf', 'hint_departure']];
 
 /* ================================================================ print ==================================================== */
 
-const SHEET = 1024;                 // one sheet of artwork; rectangles are x, y, w, h in its pixels
+const SHEET = 1024, MARGIN = 22;    // one sheet of artwork; rectangles are x, y, w, h in its pixels. Margin of what is on the monitor
 const AT = { lantern: [0, 0, 448, 448], dial: [448, 0, 256, 256], plate: [704, 0, 320, 54], screen: [0, 448, 640, 404], black: [708, 308, 8, 8], red: [724, 308, 8, 8], pale: [740, 308, 8, 8] };
-const PART = { paper: 0, opal: 1, screen: 2, cursor: 3, lamp: 4, sky: 5 };
+const PART = { paper: 0, opal: 1, screen: 2, lamp: 3, sky: 4 };
 
 const VERT = /* glsl */`
 in float aPart; in vec3 aLit; in vec4 aHand;      // aHand: across and along a second hand, seconds it is out of step, which way it twitches (0: not a hand)
@@ -57,6 +59,7 @@ const FRAG = /* glsl */`
 precision highp float; precision highp int;
 in vec2 vUv; in vec3 vLit, vNrm, vWorld, vLocal; flat in int vPart; layout(location = 0) out vec4 outColor;
 uniform sampler2D tSheet; uniform float uTime; uniform vec4 uPower; uniform vec3 uShelf, uEyeLocal;       // uPower: tubes, accent lights, lightning, the bell of the telephone
+uniform vec4 uLine[3], uCaret; uniform vec2 uTyped;       // the answer on the monitor, in pixels of the sheet: per line its top, bottom, width of a letter and the letters before it; the caret; letters typed so far, and whether somebody is typing
 ${NOISE_GLSL}${LIGHTING_GLSL}
 float soft(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3. - 2. * f); return mix(mix(hash12(i), hash12(i + vec2(1., 0.)), f.x), mix(hash12(i + vec2(0., 1.)), hash12(i + 1.), f.x), f.y); }
 
@@ -87,8 +90,11 @@ void main() {
     if (vPart == ${PART.opal}) {                  // two bulbs behind milk glass, one of them tired
       vec2 p = (vUv * ${SHEET}. - vec2(224.)) / 216.; float lit = 1.30 * exp(-dot(p - vec2(0., .38), p - vec2(0., .38)) * .75) + .62 * exp(-dot(p + vec2(0., .42), p + vec2(0., .42)) * .9);
       c = ink * light * .5 + ink * ink * uPower.y * lit * vec3(1.02, .96, .84);
-    } else if (vPart == ${PART.screen}) c = vec3(.010) * light + ink * uPower.y * (.92 + .05 * sin(uTime * 47.) * sin(uTime * 3.1)) * .85;
-    else if (vPart == ${PART.cursor}) c = vec3(.45, .68, 1.) * uPower.y * step(.5, fract(uTime * .83)) * .75;
+    } else if (vPart == ${PART.screen}) {          // the answer is on the sheet already; letters nobody has typed yet are held back
+      vec2 p = vUv * ${SHEET}., q = step(uCaret.xy, p) * step(p, uCaret.xy + uCaret.zw);
+      for (int i = 0; i < 3; i++) if (p.y > uLine[i].x && p.y < uLine[i].y && uLine[i].w + floor((p.x - ${AT.screen[0] + MARGIN}.) / uLine[i].z) >= uTyped.x) ink = vec3(.0030, .0070, .0194);
+      ink = mix(ink, vec3(.39, .59, .87), q.x * q.y * max(uTyped.y, step(.5, fract(uTime * .83)))); c = vec3(.010) * light + ink * uPower.y * (.92 + .05 * sin(uTime * 47.) * sin(uTime * 3.1)) * .85;
+    }
     else if (vPart == ${PART.lamp}) { float r = length(vUv - .5) * 2.; if (r > 1.) discard; c = vec3(.20, .020, .012) * light * (1.3 - r) + vec3(1., .13, .03) * uPower.w * (7. * exp(-r * r * 3.) + .8); }
   }
   outColor = vec4(min(c, vec3(60.)), dist);
@@ -106,11 +112,23 @@ function paint(cities) {
   // ---- the five on the wall
   { const x = 576, y = 128, R = 122; g.fillStyle = '#e9e7df'; g.beginPath(); g.arc(x, y, R + 5, 0, 7); g.fill(); marks(x, y, R - 3, [5, 13], 13, [2, 7]); for (let k = 1; k <= 12; k++) { const a = k * TURN / 12; text(g, String(k), x + Math.sin(a) * 90, y - Math.cos(a) * 90 + 10.5, 29, { weight: 700, align: 'center', color: '#17181a' }); } text(g, 'Meridian', x, y + 40, 11, { weight: 500, align: 'center', color: '#55534c' }); }
   cities.forEach((s, k) => { const [x, y, w, h] = AT.plate; g.fillStyle = '#17181a'; g.fillRect(x, y + k * 60, w, h); text(g, s, x + w / 2, y + k * 60 + 38, 32, { weight: 500, align: 'center', color: '#e8e5da' }); });
-  // ---- one question so far
-  { const [x, y, w, h] = AT.screen, line = (k, s, at, o) => text(g, s, x + at, y + 92 + k * 33, 23, { family: MONO, weight: 400, color: '#9dbbe0', ...o }); g.fillStyle = '#0a1426'; g.fillRect(x, y, w, h); g.fillStyle = '#25436f'; g.fillRect(x, y, w, 44);
-    text(g, 'INFORMATION', x + 22, y + 31, 23, { family: MONO, weight: 700, color: '#dfe9f7' }); text(g, lore.TIME, x + w - 22, y + 31, 23, { family: MONO, weight: 700, color: '#dfe9f7', align: 'right' });
-    [['Questions today', '1'], ['Answered', '0'], null, ['Last question', 'WHERE IS THIS'], ['Asked by', 'YOU'], ['At', lore.TIME], null, ['Answer', '']].forEach((e, k) => { if (e) { line(k, e[0], 22); line(k, e[1], 290, { color: '#eef4fb', weight: 700 }); } }); }
-  return c;
+  const lines = paintDesk(g, AT.screen, FIRST); return { c, lines };
+}
+
+/** One question so far. */
+const FIRST = { asked: 1, question: 'WHERE IS THIS', answer: [] };
+/**
+ * What the monitor on the desk shows, at x, y, w, h of a canvas. The answer comes first: whoever asks stands at the counter, and the
+ * counter hides the lower half. Returns where its letters are (see uLine); they stand in columns, so that the shader can count them.
+ */
+function paintDesk(g, [x, y, w, h], { asked, question, answer }) {
+  const o = { family: MONO, weight: 700, color: '#dfe9f7' }, box = (c, a, b, p, q) => { g.fillStyle = c; g.fillRect(x + a, y + b, p, q); }, row = (a, b, at) => { text(g, a, x + MARGIN, y + at, 23, { ...o, weight: 400, color: '#9dbbe0' }); text(g, String(b), x + 290, y + at, 23, { ...o, color: '#eef4fb', max: w - 290 - MARGIN }); };
+  box('#0a1426', 0, 0, w, h); box('#25436f', 0, 0, w, 40); box('#1c3357', MARGIN, 250, w - 2 * MARGIN, 2); text(g, 'INFORMATION', x + MARGIN, y + 28, 23, o); text(g, lore.TIME, x + w - MARGIN, y + 28, 23, { ...o, align: 'right' });
+  row('Last question', question, 71); row('Questions today', asked, 294); row('Answered', asked - 1, 326); row('Asked by', 'YOU', 358); const lines = []; let base = y + 128, n = 0; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  for (const s of answer.length ? answer.slice(0, 3) : ['']) {
+    const most = lines.length ? 30 : 54; g.font = `700 ${most}px ${MONO}`; const k = Math.min(1, (w - 2 * MARGIN) / (g.measureText('0').width * (s.length + 1))), size = most * k, cell = g.measureText('0').width * k; g.font = `700 ${size}px ${MONO}`; g.fillStyle = '#eef4fb';
+    [...s].forEach((c, i) => g.fillText(c, x + MARGIN + i * cell, base)); lines.push({ top: base - size * .92, bottom: base + size * .3, cell, first: n, length: s.length, base, size }); n += s.length; base += 38;
+  } return lines;
 }
 
 /** Collects the pieces of the printed mesh. Every piece is flat and faces along (nx, nz); offsets are across, up and out of its anchor. */
@@ -220,8 +238,8 @@ class Phone {
   /** The engine's own one-shot cannot be cut off, and a telephone falls silent the moment it is picked up: play its recording directly where that is possible. */
   ring() { const A = this.room.audio; if (typeof A.shot === 'function' && A.bank?.has?.('phone')) this.burst = A.shot('phone', { pos: this.pos, group: 'tone', ref: 2.5, wet: .6, gain: .9 }); else A.play('phoneRing', this.say); }
   answer() {
-    if (!this.ringing) return; const { room } = this; this.quiet(); const left = HINTS.filter(([name]) => !room.takenIn?.(name)), id = !this.calls ? 'mother' : left.length ? left[(this.calls + this.first) % left.length][1] : 'all_five';
-    this.calls++; room.tell(id, .9); this.next = this.t + 110 + 110 * room.r();
+    if (!this.ringing) return; const { room } = this; this.quiet(); this.next = this.t + 110 + 110 * room.r(); if (room.answered) { this.calls++; room.answered(); return; } const left = HINTS.filter(([name]) => !room.takenIn?.(name)), id = !this.calls ? 'mother' : left.length ? left[(this.calls + this.first) % left.length][1] : 'all_five';
+    this.calls++; room.tell(id, .9);
   }
 }
 
@@ -239,15 +257,39 @@ class Bell {
   }
 }
 
+/** The computer on the information desk. Nobody sits there, but somebody answers, with two fingers. */
+class Desk {
+  constructor(room, a) { this.room = room; this.a = a; this.pos = new THREE.Vector3(); this.say = { pos: this.pos, gain: .7 }; this.lines = []; this.typed = this.count = 0; this.next = this.heard = 0; this.src = null; this.at = new THREE.Vector2(AT.screen[0], AT.screen[1]); }
+  /** The page is on the sheet; nothing of the answer has been typed yet. */
+  show(lines) { const u = this.room.mat.uniforms, l = lines.at(-1); this.lines = lines; this.count = l.first + l.length; this.typed = 0; u.uLine.value.forEach((v, k) => { const e = lines[k]; if (e) v.set(e.top, e.bottom, e.cell, e.first); else v.set(0, 0, 1, 0); }); this.caret(); }
+  caret() {
+    const u = this.room.mat.uniforms; let l = this.lines[0]; for (const e of this.lines) if (e.first <= this.typed) l = e;
+    u.uCaret.value.set(AT.screen[0] + MARGIN + (this.typed - l.first) * l.cell + l.cell * .04, l.base - l.size * .76, l.cell * .86, l.size * .84); u.uTyped.value.set(this.typed, this.typed < this.count ? 1 : 0);
+  }
+  /** Only the part of the sheet that is on the monitor is painted again, and goes to the graphics card once; the letters appear in the shader. */
+  write(answer) {
+    const { room } = this, sheet = room.sheet, R = room.renderer; if (!sheet) return; const [x, y, w, h] = AT.screen; if (!this.src) { const c = document.createElement('canvas'); c.width = w; c.height = h; this.src = new THREE.CanvasTexture(c); }
+    const c = this.src.image, lines = paintDesk(c.getContext('2d'), [0, 0, w, h], answer); for (const l of lines) { l.top += y; l.bottom += y; l.base += y; } sheet.image.getContext('2d').drawImage(c, x, y);      // kept up to date for a graphics card that loses its memory
+    if (R?.copyTextureToTexture) R.copyTextureToTexture(this.src, sheet, null, this.at); else sheet.needsUpdate = true; this.show(lines); this.next = (room.time ?? 0) + .45; this.heard = 0;
+  }
+  update(t, P) {
+    if (this.typed >= this.count || t < this.next) return; this.typed++; this.caret(); const h = hash(this.count, this.typed, 0x7e) % 100 / 100; this.next = Math.max(this.next, t - .1) + .045 + .085 * h * h; for (const l of this.lines) if (l.first === this.typed) this.next += .34;      // never quite even, and a pause before the next line
+    if (t > this.heard) { this.heard = t + .8; this.say.gain = .55 * Math.min(1, 1.6 / Math.hypot(P.x - this.pos.x, P.z - this.pos.z)); this.room.audio?.play('typing', this.say); }                       // the engine has this sound as if in one's hands, so the distance is up to us
+  }
+  dispose() { this.src?.dispose(); }
+}
+
 /* ================================================================ the room ================================================== */
 
 export default class Hub {
-  constructor({ lib, shared, world, audio }) {
-    this.lib = lib; this.shared = shared; this.world = world; this.audio = audio; this.cell = null; this.stage = 0; this.seen = -1; this.over = false; this.calm = false; this.line = null; this.r = rng(0x314); this.group = new THREE.Group(); this.group.name = 'rotunda'; this.power = new THREE.Vector4(.55, 1, 0, 0);
+  constructor({ lib, shared, world, audio, renderer }) {
+    this.lib = lib; this.shared = shared; this.world = world; this.audio = audio; this.renderer = renderer || lib.renderer; this.cell = null; this.stage = 0; this.seen = -1; this.over = false; this.calm = false; this.line = null; this.r = rng(0x314); this.group = new THREE.Group(); this.group.name = 'rotunda'; this.power = new THREE.Vector4(.55, 1, 0, 0);
     const def = lib.modules.get('hub'), all = t => (def ? def.anchors.filter(a => a.t === t) : []); this.def = def; this.cube = new Float32Array(18); this.turnAt = 0; this.eye = new THREE.Vector3();
     this.boards = all('flipboard').map(a => new Board(this, a)); this.list = [];
     this.buildPrint(all('clock4')[0], all('wallclock'), all('screen')[0], all('phone')[0]); this.buildHands(all('clock4')[0], all('wallclock'));
     if (all('phone')[0]) { this.phone = new Phone(this, all('phone')[0]); this.list.push(this.phone.handle); } if (all('bell')[0]) { this.bell = new Bell(this, all('bell')[0]); this.list.push(this.bell.handle); }
+    /** deskAt: where one has to look to ask the computer something, in the world: the part of it that can be seen over the counter (null: there is none). answered: set by whoever knows better what is said when the receiver is lifted; without it the loudspeakers say one of the lines above. */
+    this.desk = all('screen')[0] ? new Desk(this, all('screen')[0]) : null; this.deskAt = this.desk?.pos ?? null; this.answered = null;
     /** Resolves when everything is printed. Until then the boards and faces are blank, not missing. */
     this.ready = Promise.all([...this.boards.map(b => b.flip.ready), this.print(all('wallclock').map(a => a.city || ''))]).then(() => {}, e => console.warn('rotunda:', e.message));
   }
@@ -264,16 +306,16 @@ export default class Hub {
       p.disc(a.p, a.r, .0015, a.rad + .001, AT.dial, .02, PART.paper, 28); for (const o of [needle(a.rad), weight(a.rad)]) p.hand(a.p, a.r, .0155, o, 'red', { twitch: k === dials.length - 1 ? -1 : 1, late: k * .19 });      // the last of them, the one for here, twitches backwards
       if (a.plate) p.quad(a.p, a.r, [a.plate[0], a.plate[1], -.0126], .428, .072, [AT.plate[0], AT.plate[1] + k * 60, AT.plate[2], AT.plate[3]], PART.paper);
     });
-    if (screen) { p.quad(screen.p, screen.r, [0, 0, .0015], screen.w, screen.h, AT.screen, PART.screen); p.quad(screen.p, screen.r, [screen.w * (290 / 640 - .5 + .013), screen.h * (.5 - (92 + 7 * 33 - 8) / 404), .0022], screen.w * .022, screen.h * .062, null, PART.cursor); }
+    if (screen) { p.quad(screen.p, screen.r, [0, 0, .0015], screen.w, screen.h, AT.screen, PART.screen); p.quad(screen.p, screen.r + Math.PI, [0, 0, .039], screen.w, screen.h, AT.screen, PART.screen); }                                                                     // the same page on its back, for whoever asks: nobody gets behind the desk
     if (phone?.lamp) p.quad(phone.lamp, phone.r, [0, 0, .001], .017, .017, null, PART.lamp);
     p.sky(3.52, 7.50, 7.86);
     const v = value => ({ value }), blank = this.blank = new THREE.DataTexture(new Uint8Array([20, 20, 20, 255]), 1, 1); blank.needsUpdate = true; this.shelf = new THREE.Vector3();
-    this.mat = new THREE.ShaderMaterial({ name: 'rotunda print', glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, toneMapped: false, fog: false, uniforms: { tSheet: v(blank), uTime: this.shared.uTime, uPower: v(this.power), uShelf: v(this.shelf), uEyeLocal: v(this.eye), uPt: this.shared.uPt, uPtCol: this.shared.uPtCol, uAmb: v(Array.from({ length: 6 }, () => new THREE.Vector3())) } });
+    this.mat = new THREE.ShaderMaterial({ name: 'rotunda print', glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, toneMapped: false, fog: false, uniforms: { tSheet: v(blank), uTime: this.shared.uTime, uPower: v(this.power), uShelf: v(this.shelf), uEyeLocal: v(this.eye), uLine: v([0, 1, 2].map(() => new THREE.Vector4(0, 0, 1, 0))), uCaret: v(new THREE.Vector4()), uTyped: v(new THREE.Vector2()), uPt: this.shared.uPt, uPtCol: this.shared.uPtCol, uAmb: v(Array.from({ length: 6 }, () => new THREE.Vector3())) } });
     this.mesh = new THREE.Mesh(this.geo = p.geometry(), this.mat); this.mesh.layers.enable(LAYER.MIRROR); this.mesh.frustumCulled = false; this.group.add(this.mesh); this.patches = p.patches; this.lit = p.lit;
   }
   async print(cities) {
     if (![...document.fonts].some(f => f.family.replace(/["']/g, '') === 'Inter')) await loadFonts(this.lib.getAsset); if (this.gone) return;
-    const t = this.sheet = new THREE.CanvasTexture(paint(cities)); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; this.mat.uniforms.tSheet.value = t;
+    const { c, lines } = paint(cities), t = this.sheet = new THREE.CanvasTexture(c); this.desk?.show(lines); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; this.mat.uniforms.tSheet.value = t;
   }
   /** All hour and minute hands are real ones, a few millimetres thick. They belong together because they never have to move. */
   buildHands(four, dials) {
@@ -288,12 +330,12 @@ export default class Hub {
   /* ---- arriving and leaving ---- */
   attach(cell) {
     if (this.cell) this.detach(); this.cell = cell; const g = this.group, at = [0, 0], place = (v, p) => { this.world.toWorld(cell, p[0], p[2], at); v.set(at[0], p[1], at[1]); }; g.position.set(cell.cx * CELL, 0, cell.cz * CELL); g.rotation.y = cell.rot || 0; this.world.group.add(g); g.updateMatrixWorld(true);
-    this.levels(cell); const t = this.time ?? this.shared.uTime.value; for (const b of this.boards) b.attach(t); if (this.phone) { place(this.phone.pos, this.phone.a.p); this.audio?.bank?.want?.(/^phone$/); } if (this.bell) { place(this.bell.pos, this.bell.a.p); this.bell.handle.enabled = true; }
+    this.levels(cell); const t = this.time ?? this.shared.uTime.value; for (const b of this.boards) b.attach(t); if (this.phone) { place(this.phone.pos, this.phone.a.p); this.audio?.bank?.want?.(/^phone$/); } if (this.bell) { place(this.bell.pos, this.bell.a.p); this.bell.handle.enabled = true; } if (this.desk) { place(this.desk.pos, this.desk.a.p); this.desk.pos.y += .06; }
     for (let k = 0; k < this.patches.length; k++) this.light(k); this.hands?.relight(this.world, true);
   }
   detach() { for (const b of this.boards) b.detach(); this.phone?.quiet(); if (this.bell) this.bell.handle.enabled = false; this.group.removeFromParent(); this.cell = null; }
   /** A new run: nobody has been here yet. */
-  reset() { this.stage = 0; this.seen = -1; this.over = false; this.line = null; this.phone?.reset(); this.bell?.reset(); if (this.cell) for (const b of this.boards) { b.detach(); b.attach(this.time ?? 0); } }
+  reset() { this.stage = 0; this.seen = -1; this.over = false; this.line = null; this.phone?.reset(); this.bell?.reset(); if (this.questions) { this.questions = 0; this.desk?.write(FIRST); } if (this.cell) for (const b of this.boards) { b.detach(); b.attach(this.time ?? 0); } }
 
   /* ---- while somebody is about ---- */
   levels(c) { const L = this.world.light, o = c.slot; if (!L || o === undefined) return; this.power.x = L[o + 1]; this.power.y = L[o + 3]; this.power.z = Math.min(this.world.flash || 0, 2) * (this.calm ? .2 : 1); const S = this.world.special?.hub; if (S) this.shelf.set(S[0], S[1], S[2]); }
@@ -305,6 +347,14 @@ export default class Hub {
   }
   /** Have the loudspeakers say a line, in a moment. They finish what they are saying first, and after a while it is no longer an answer. */
   tell(id, delay) { this.line = { id, at: this.time + delay, until: this.time + delay + 20 }; }
+  /**
+   * Somebody has asked the desk. `answer` is what messages.desk() returns: { asked, question, answer: [line, …] }. It is typed on the
+   * monitor, letter by letter, and for a while both boards say it as well, in rows that can be read from across the hall.
+   */
+  ask(answer) {
+    this.questions = (this.questions | 0) + 1; this.desk?.write(answer); if (this.over) return; const rest = answer.answer.slice(1).flatMap(s => fold(s)), say = [answer.question, '', ...fold(answer.answer[0] || ''), ...(rest.length ? ['', ...rest] : [])];
+    const rows = Array(7).fill(''); say.slice(0, 7).forEach((s, k) => { rows[Math.max(0, (7 - say.length) >> 1) + k] = lore.centred(s); }); rows.push(this.homeRow()); const t = this.time ?? 0; for (const b of this.boards) { b.say(rows, { stagger: .09 }); b.back = t + 15; b.next = b.back + 20; }
+  }
   answerOnBoards(t) { const rows = Array.from({ length: 8 }, (_, k) => lore.centred(['', '', '', 'WE HEARD YOU', 'THE FIRST TIME'][k] || '')); for (const b of this.boards) { b.say(rows); b.back = t + 9; } }
 
   update(dt, t, s) {
@@ -319,10 +369,10 @@ export default class Hub {
     // ---- light changes slowly here; one thing is looked up again per frame
     if (d < 40) { const n = this.patches.length + this.boards.length, k = this.turnAt = (this.turnAt + 1) % n; if (k < this.patches.length) this.light(k); else this.boards[k - this.patches.length].light(); this.hands?.relight(this.world); }
     const l = this.line; if (l && t > l.at) { if (!this.audio || this.over || t > l.until || this.audio.announce({ id: l.id })) this.line = null; else l.at = t + .5; }
-    this.phone?.update(t, s, d); this.bell?.update(t); this.power.w = this.phone?.ringing ? (this.calm ? .5 : Math.max(0, Math.sin(t * 9))) : 0;
+    this.phone?.update(t, s, d); this.bell?.update(t); this.desk?.update(t, P); this.power.w = this.phone?.ringing ? (this.calm ? .5 : Math.max(0, Math.sin(t * 9))) : 0;
   }
 
   dispose() {
-    if (this.cell) this.detach(); this.gone = true; for (const b of this.boards) b.flip.dispose(); this.geo.dispose(); this.mat.dispose(); this.blank.dispose(); this.sheet?.dispose(); this.hands?.dispose(); this.handGeo?.dispose(); if (this.bell) this.bell.buffer = null; this.list.length = 0; this.group.clear();
+    if (this.cell) this.detach(); this.gone = true; for (const b of this.boards) b.flip.dispose(); this.geo.dispose(); this.mat.dispose(); this.blank.dispose(); this.sheet?.dispose(); this.desk?.dispose(); this.hands?.dispose(); this.handGeo?.dispose(); if (this.bell) this.bell.buffer = null; this.list.length = 0; this.group.clear();
   }
 }

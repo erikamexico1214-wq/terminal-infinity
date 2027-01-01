@@ -11,6 +11,8 @@ import { LAYER } from '../render/pipeline.js';
 import { CRYSTALS } from './crystals.js';
 import { Rooms } from './rooms.js';
 import { Travellers } from './travellers.js';
+import { Things } from './things.js';
+import { onSheet, planOf } from '../world/plan.js';
 import { Director, SURGE } from './director.js';
 import { hash01 } from '../core/rng.js';
 import { Player, EYE } from './player.js';
@@ -18,7 +20,7 @@ import { SoloWorld } from './solo.js';
 
 const HOLDS = ['baggage', 'dutyfree', 'lounge', 'security', 'jetway'];                    // module with the anchor of each crystal
 const LANDMARK_OF = { jetway: 'gate_inf' };
-const REACH = 2.15, SIGNED = new Set(['way', 'gate', 'fids', 'ad_v', 'ad_h', 'exit', 'notice', 'lane', 'carousel']);
+const REACH = 2.15, SIGNED = new Set(['way', 'gate', 'fids', 'ad_v', 'ad_h', 'exit', 'notice', 'lane', 'carousel', 'kiosk', 'plan']);
 const WARM = [1.0, .62, .32], MORNING = [1.7, 1.42, 1.08], clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ease = x => x * x * (3 - 2 * x), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 
@@ -37,7 +39,7 @@ export class Game {
     this.crystals = CRYSTALS.map(c => { const v = new CrystalView(c.id, { lib, shared }); this.scene.add(v.object); return v; });
     this.machine = new Machine({ lib, shared, renderer }); this.scene.add(this.machine.group); this.machine.onEvent = (n, d) => this.machineEvent(n, d);
     this.portal = new Portal({ shared, renderer }); this.scene.add(this.portal.group);
-    this.rooms = new Rooms({ lib, shared, world, audio, renderer }, x.rooms.single, x.rooms.many); this.travellers.flowAt = (a, b, o) => this.rooms.flowAt(a, b, o); this.signSets = new Map();
+    this.rooms = new Rooms({ lib, shared, world, audio, renderer }, x.rooms.single, x.rooms.many); this.travellers.flowAt = (a, b, o) => this.rooms.flowAt(a, b, o); this.signSets = new Map(); this.things = new Things(this);
     world.onCell = c => this.onCell(c); world.offCell = c => this.offCell(c);
     // the other side
     const hs = this.homeScene = new THREE.Scene(); hs.matrixWorldAutoUpdate = false; hs.matrixAutoUpdate = false; this.homeWorld = new SoloWorld({ library: lib, shared, host: world }, 'home', 4, 2); hs.add(this.homeWorld.group); this.homeWorld.update(new THREE.Vector3(4 * CELL, 0, 2 * CELL), 0); this.home = new x.rooms.home({ lib, shared, world: this.homeWorld, audio, renderer }); this.home.attach(this.homeWorld.list[0]);
@@ -66,26 +68,28 @@ export class Game {
   // ------------------------------------------------------------------ runs
   /** Everything back to 3:14. Nothing is created or destroyed on the graphics card. */
   reset(seed) {
-    this.seed = seed; const w = this.world; this.travellers.clear(); this.rooms.release(); w.clear(); w.setSeed(seed); w.time = (seed % 97) * 3.7; w.level[0] = w.level[1] = 1; this.director.reset(seed); this.player.reset(); this.rooms.reset();
+    this.seed = seed; const w = this.world; this.travellers.clear(); this.rooms.release(); w.clear(); w.setSeed(seed); w.time = (seed % 97) * 3.7; w.level[0] = w.level[1] = 1; this.director.reset(seed); this.player.reset(); this.rooms.reset(); this.things.reset();
     this.carried = []; this.deposited = [false, false, false, false, false]; this.taken = [false, false, false, false, false]; this.order = []; this.payed = []; this.last = false; this.clock = 0; this.gates = 0; this.passed = new Set(); this.busy = 0; this.queue = 0; this.collecting = -1; this.prompt = null; this.wakeT = 0; this.passShown = false; this.homeT = 0; this.ticked = false; this.openT = 0; this.stats = null; this.gathering = false; this.push = 0;
     for (const c of this.crystals) c.reset(); this.machine.reset(); this.portal.reset(); this.portal.group.visible = false; this.home.reset?.(); this.syncMachine(); this.glow(); this.pipe.look.fade.set(0, 0, 0, 0); this.pipe.look.tint.set(1, 1, 1); this.player.world = w; this.travellers.enabled = true;
   }
   /** The first look at the place: the rotunda from the hall, nobody awake. */
   title(seed) { this.reset(seed); this.state = 'title'; this.titleT = 0; const p = this.world.locate('hub', 0, 0); this.player.place(p[0] * CELL + 11.2, p[1] * CELL + 2.3, Math.PI / 2, 0); this.settle(); }
-  /** Begin a run: asleep in the first gate lounge, facing the hall. */
+  /**
+   * Begin a run: asleep on one's feet at the edge of the first hall. From here the Machine can be seen through the portal, and the first
+   * maps stand on the left; from any of the seats a column would be in the way.
+   */
   start(seed) {
-    this.reset(seed); this.state = 'wake'; this.wakeT = 0; const w = this.world; w.update(this.v.set(CELL, 0, 0), 0); const c = w.cell(1, 0), o = [0, 0]; let best = null, score = -1e9;
-    for (const s of this.travellers.seats(c.def)) { if (!(c.dress >> s[4] & 1) || c.dress & s[5]) continue; w.toWorld(c, s[0], s[1], o); if (this.travellers.list.some(t => Math.hypot(t.x - o[0], t.z - o[1]) < 1.6)) continue; const yaw = s[2] + c.rot, fx = o[0] + Math.sin(yaw) * .62, fz = o[1] + Math.cos(yaw) * .62, k = w.clearance(fx, fz) * 6 - Math.abs(Math.abs(o[1]) - 7) - Math.abs(o[0] - CELL + 3) * .25 - Math.abs(wrap(Math.atan2(-fx, -fz) - yaw)) * 2.2; if (w.clearance(fx, fz) > .34 && k > score) { score = k; best = [o[0], o[1], yaw, fx, fz]; } }
-    best ??= [CELL - 2, 3, -Math.PI / 2, CELL - 2.6, 3]; this.seat = best; this.player.place(best[3], best[4], Math.atan2(best[3], best[4]), -.05); this.player.frozen = true; this.settle();
+    this.reset(seed); this.state = 'wake'; this.wakeT = 0; this.world.update(this.v.set(CELL, 0, 0), 0); const s = this.seat = [CELL - 2, 3, -Math.PI / 2, CELL - 2.6, 3];
+    this.player.place(s[3], s[4], Math.atan2(s[3], s[4]), -.05); this.player.frozen = true; this.settle();
   }
   /** A run as plain data, or null when there is nothing worth keeping. Whoever has paid for the fifth finds it in their hand again. */
   snapshot() {
     if (!['wake', 'play', 'surge', 'open'].includes(this.state)) return null; const p = this.player, fifth = this.state === 'surge' || this.state === 'open' || this.last, last = this.order[4], dep = this.deposited.slice(), carried = this.carried.slice(); if (fifth) { const id = this.payed.at(-1) ?? last; dep[id] = false; carried.push(id); }
-    return { v: 1, seed: this.seed, clock: this.clock, order: this.order, carried, deposited: dep, payed: fifth ? this.payed.slice(0, -1) : this.payed, at: [p.pos.x, p.pos.z, p.yaw, p.pitch], distance: p.distance, gates: this.gates, passed: [...this.passed], noticed: this.travellers.noticed };
+    return { v: 1, seed: this.seed, clock: this.clock, order: this.order, carried, deposited: dep, payed: fifth ? this.payed.slice(0, -1) : this.payed, at: [p.pos.x, p.pos.z, p.yaw, p.pitch], distance: p.distance, gates: this.gates, passed: [...this.passed], noticed: this.travellers.noticed, things: this.things.snapshot() };
   }
   /** Carry on from a snapshot. Returns false if it makes no sense. */
   restore(d) {
-    if (!d || d.v !== 1 || !(d.seed > 0) || !Array.isArray(d.at) || !d.at.every(Number.isFinite)) return false; this.reset(d.seed); const p = this.player; for (const i of d.order) { this.taken[i] = true; this.order.push(i); } this.carried = d.carried.slice(); this.deposited = d.deposited.slice(); this.payed = d.payed.slice(); this.world.mood = this.order.length; this.clock = d.clock; this.gates = d.gates; this.passed = new Set(d.passed); this.travellers.noticed = d.noticed;
+    if (!d || d.v !== 1 || !(d.seed > 0) || !Array.isArray(d.at) || !d.at.every(Number.isFinite)) return false; this.reset(d.seed); const p = this.player; for (const i of d.order) { this.taken[i] = true; this.order.push(i); } this.carried = d.carried.slice(); this.deposited = d.deposited.slice(); this.payed = d.payed.slice(); this.world.mood = this.order.length; this.clock = d.clock; this.gates = d.gates; this.passed = new Set(d.passed); this.travellers.noticed = d.noticed; this.things.restore(d.things);
     this.state = 'play'; p.frozen = false; p.place(...d.at); p.distance = d.distance; this.settle(); if (this.world.clearance(p.pos.x, p.pos.z) < .2) { const h = this.world.locate('hub', p.pos.x, p.pos.z); p.place(h[0] * CELL + 6, h[1] * CELL + 2, Math.PI / 2); this.settle(); } this.glow(); this.syncMachine(); this.resign(); return true;
   }
   /** Stream the surroundings in and forget the last picture. */
@@ -95,10 +99,13 @@ export class Game {
   takenIn(name) { const i = HOLDS.indexOf(name); return i >= 0 ? this.taken[i] : name === 'gate_inf' ? this.taken[4] : false; }
 
   onCell(c) {
-    this.travellers.attach(c); this.rooms.on(c); if (!this.signs) return; const anchors = c.signs ??= c.def.signs ??= c.def.anchors.filter(a => SIGNED.has(a.t)); if (!anchors.length) return;
-    const set = this.signs.acquire(c.key, anchors, { i: c.cx, row: Math.round(c.cz / 4), lap: 0, seed: this.seed, stage: this.stage, home: this.homeFor(c), places: this.placesFor(c), tubes: BARE.has(c.name) ? 0 : 1 }); set.mesh.layers.set(LAYER.WORLD); set.mesh.matrixAutoUpdate = false; c.inst.root.add(set.mesh); set.twin ??= new THREE.Mesh(set.mesh.geometry, set.mesh.material); set.twin.layers.set(LAYER.MIRROR); set.twin.matrixAutoUpdate = false; c.inst.root.add(set.twin); set.mesh.updateMatrixWorld(true); set.twin.updateMatrixWorld(true); this.signSets.set(c.key, set);
+    this.travellers.attach(c); this.rooms.on(c); if (!this.signs) return; let anchors = c.signs ??= c.def.signs ??= c.def.anchors.filter(a => SIGNED.has(a.t)); if (anchors.some(a => a.g && !(c.dress >> a.g & 1))) anchors = c.signs = anchors.filter(a => !a.g || c.dress >> a.g & 1); if (!anchors.length) return;
+    const set = this.signs.acquire(c.key, anchors, { i: c.cx, row: Math.round(c.cz / 4), lap: 0, seed: this.seed, stage: this.stage, home: this.homeFor(c), places: this.placesFor(c), tubes: BARE.has(c.name) ? 0 : 1 }); set.mesh.layers.set(LAYER.WORLD); set.mesh.matrixAutoUpdate = false; c.inst.root.add(set.mesh); set.twin ??= new THREE.Mesh(set.mesh.geometry, set.mesh.material); set.twin.layers.set(LAYER.MIRROR); set.twin.matrixAutoUpdate = false; c.inst.root.add(set.twin); set.mesh.updateMatrixWorld(true); set.twin.updateMatrixWorld(true); this.signSets.set(c.key, set); this.board(c);
   }
   offCell(c) { this.travellers.detach(c); this.rooms.off(c); const s = this.signSets.get(c.key); if (s) { c.inst.root.remove(s.mesh, s.twin); this.signs.release(c.key); this.signSets.delete(c.key); } }
+  /** The directory boards show the terminal as it is, and what has been learned about it so far. */
+  board(c) { const n = c.signs?.filter(a => a.t === 'plan').length; if (!n) return; const x = c.cx * CELL, z = c.cz * CELL, plan = planOf(this.world, x, z), a = c.signs.find(q => q.t === 'plan'), o = this.world.toWorld(c, a.p[0], a.p[2], [0, 0]); for (let k = 0; k < n; k++) this.signSets.get(c.key)?.tell?.('plan', k, { plan, here: onSheet(plan, o[0], o[1]), known: this.things.known.slice() }); }
+  boards() { for (const c of this.world.list) this.board(c); }
   /** What the overhead signs of a cell say about the way back: nothing until something has been found. */
   homeFor(c) { if (!this.stage || !this.machinePos) return null; const w = this.world, x = c.cx * CELL, z = c.cz * CELL, h = w.locate('hub', x, z), tx = h[0] * CELL, tz = h[1] * CELL, d = w.walkDistance(x, z, tx, tz); if (d < 13) return null; return { to: this.wayTo(c, tx, tz), dist: Math.max(5, Math.round(d / 5) * 5) }; }
   /** First step from the middle of a cell towards a place, in the cell's own axes. */
@@ -127,21 +134,23 @@ export class Game {
 
   /** What the player could do right now. */
   find() {
-    const cam = this.cam, e = cam.matrixWorld.elements, f = this.f.set(-e[8], -e[9], -e[10]), eye = this.v.set(e[12], e[13], e[14]), P = this.player.pos; let best = null, bs = -1; if (this.busy > 0 && this.collecting >= 0) return null;
+    const cam = this.cam, e = cam.matrixWorld.elements, f = this.f.set(-e[8], -e[9], -e[10]), eye = this.v.set(e[12], e[13], e[14]), P = this.player.pos; let best = null, bs = -1; if (this.busy > 0 && this.collecting >= 0) return null; if (this.things.open) return { kind: 'leave', verb: this.things.open.verb };
     const look = (p, reach, cone) => { const dx = p.x - eye.x, dy = p.y - eye.y, dz = p.z - eye.z, d = Math.hypot(dx, dy, dz); if (d > reach) return -1; const c = (dx * f.x + dy * f.y + dz * f.z) / (d || 1); return c > cone ? c + .2 * (1 - d / reach) : -1; };
     for (let i = 0; i < 5; i++) if (!this.taken[i] && this.shown[i] && !this.pose[i].locked) { const s = look(this.places[i], REACH, .86); if (s > bs) { bs = s; best = { kind: 'crystal', id: i, verb: 'Take the crystal' }; } }
     for (const i of this.rooms.interactables()) { if (i.enabled === false) continue; const flat = Math.hypot(i.pos.x - P.x, i.pos.z - P.z); if (flat > i.radius) continue; const s = look(i.pos, i.radius + 1.6, .82) - .08; if (s > bs) { bs = s; best = { kind: 'room', verb: i.verb, use: i }; } }
+    for (const i of this.things.interactables()) { if (i.enabled === false || Math.hypot(i.pos.x - P.x, i.pos.z - P.z) > i.radius) continue; const s = look(i.pos, i.radius + 1.7, .925) - .17; if (s > bs) { bs = s; best = { kind: 'thing', verb: i.verb, use: i }; } }                   // a button that somebody needs comes before a newspaper that lies next to it
     if (this.hub && this.carried.length && !this.machine.moving && this.machine.canInteract(cam)) { const s = 1.05; if (s > bs) { bs = s; best = { kind: 'machine', verb: `Insert ${CRYSTALS[this.carried[0]].name}` }; } }
+    else if (this.hub && !this.carried.length && this.stage < 5 && !(this.things.pressed > 0) && bs < .86 && !this.machine.moving && this.machine.canInteract(cam)) best = { kind: 'press', verb: 'Press a button' };
     if (!best) for (let i = 0; i < 5; i++) if (!this.taken[i] && this.shown[i] && this.pose[i].locked && look(this.places[i], REACH + .35, .80) > 0) best = { kind: 'locked', id: i, verb: 'Reach in' };
     return best;
   }
   interact() {
-    if (this.state !== 'play') return; const u = this.find(); if (!u) return; if (u.kind === 'crystal') this.take(u.id); else if (u.kind === 'room') u.use.act(); else if (u.kind === 'locked') this.outOfReach(u.id); else this.insert();
+    if (this.state !== 'play') return; const u = this.find(); if (!u) return; if (u.kind === 'crystal') this.take(u.id); else if (u.kind === 'room' || u.kind === 'thing') u.use.act(); else if (u.kind === 'leave') this.things.leave(); else if (u.kind === 'press') this.things.press(); else if (u.kind === 'locked') this.outOfReach(u.id); else this.insert();
   }
   /** A hand is too short for the tunnel of a scanner. Say what would help. */
   outOfReach(i) { this.audio?.play('tubeTick', { pos: this.places[i], gain: .5 }); this.ui?.caption?.('Too far in. The belt would have to bring it out.', { seconds: 4.5, hint: true }); }
   take(i) {
-    this.taken[i] = true; this.carried.push(i); this.order.push(i); this.world.mood = this.order.length; this.collecting = i; this.busy = 1.3; this.crystals[i].object.position.copy(this.places[i]); this.crystals[i].collect(this.cam); this.audio?.play('pickup', { id: i }); this.director.breathe(.8, 1.1, 3.6); this.travellers.startle(1.1, 3.2 + this.stage * .6); this.glow(); this.syncMachine(); this.ui?.showCrystals?.(5); this.resign(); this.director.nextBlack = Math.min(this.director.nextBlack, 40);
+    this.taken[i] = true; this.carried.push(i); this.order.push(i); this.world.mood = this.order.length; this.collecting = i; this.busy = 1.3; this.crystals[i].object.position.copy(this.places[i]); this.crystals[i].collect(this.cam); this.audio?.play('pickup', { id: i }); this.director.breathe(.8, 1.1, 3.6); this.travellers.startle(1.1, 3.2 + this.stage * .6); this.glow(); this.syncMachine(); this.ui?.showCrystals?.(5); this.resign(); this.boards(); this.director.nextBlack = Math.min(this.director.nextBlack, 40);
   }
   insert() {
     if (this.busy > 0) return; const id = this.carried.shift(); this.deposited[id] = true; this.payed.push(id); this.busy = 2.7; const from = this.q.set(.22, -.24, -.55).applyMatrix4(this.cam.matrixWorld); this.machine.insert(id, from); this.syncMachine(); this.ui?.showCrystals?.(5); this.audio?.play('insert', { id, pos: this.machine.slot || this.machinePos }); this.last = this.deposited.every(Boolean);
@@ -170,10 +179,10 @@ export class Game {
     this.homeScene.updateMatrixWorld(); this.pipe.view(this.homeScene, v, this.view, this.homeClear);
   }
   cross() {
-    const M = this.passage(), p = this.player, q = this.v.copy(p.pos).applyMatrix4(M), turn = this.arriveYaw + Math.PI - this.portal.group.rotation.y; this.state = 'home'; this.homeT = 0; this.voice?.stop(1.2); this.voice = null; this.audio?.play('portalEnter'); this.ui?.caption?.(null); this.travellers.enabled = false; this.stats = { time: this.clock, distance: p.distance, gates: this.gates, noticed: this.travellers.noticed, order: this.order.slice() };
+    const M = this.passage(), p = this.player, q = this.v.copy(p.pos).applyMatrix4(M), turn = this.arriveYaw + Math.PI - this.portal.group.rotation.y; this.state = 'home'; this.homeT = 0; this.voice?.stop(1.2); this.voice = null; this.audio?.play('portalEnter'); this.ui?.caption?.(null); this.travellers.enabled = false; this.stats = { time: this.clock, distance: p.distance, gates: this.gates, noticed: this.travellers.noticed, read: this.things.read, order: this.order.slice() };
     // from the wrong side, or too close to the door frame, one still ends up on the mat, facing in
     const g = this.portal.group, back = (this.prev.x - g.position.x) * Math.sin(g.rotation.y) + (this.prev.z - g.position.z) * Math.cos(g.rotation.y) < 0; if (back || this.homeWorld.clearance(q.x, q.z) < .3) { const c = this.homeWorld.list[0], a = c.def.arrive, o = this.homeWorld.toWorld(c, a.p[0], a.p[2], this.r2); q.set(o[0], 0, o[1]); }
-    p.world = this.homeWorld; p.place(q.x, q.z, back ? this.arriveYaw + Math.PI : p.yaw + turn, p.pitch); p.shake = 0; p.pull = null; const L = this.pipe.look; L.warp = 0; L.flash = this.calm ? .1 : .5; L.aberration = .0014; L.strain = 0; this.director.shake = 0; this.pipe.cut(); this.ui?.setPrompt(null); this.ui?.togglePass?.(false);
+    p.world = this.homeWorld; p.place(q.x, q.z, back ? this.arriveYaw + Math.PI : p.yaw + turn, p.pitch); p.shake = 0; p.pull = null; const L = this.pipe.look; L.warp = 0; L.flash = this.calm ? .1 : .5; L.aberration = .0014; L.strain = 0; this.director.shake = 0; this.pipe.cut(); this.ui?.setPrompt(null); this.ui?.togglePass?.(false); this.things.leave(true); this.ui?.toggleMap?.(false);
   }
 
   // ------------------------------------------------------------------ frame
@@ -222,7 +231,7 @@ export class Game {
   dress(dt) {
     const p = this.player, w = this.world, t = this.time, cam = this.cam, D = this.director, stage = this.stage, playing = this.state === 'play', left = this._left ??= []; left.length = 0; for (let i = 0; i < 5; i++) if (!this.taken[i]) left.push(i);
     D.update(dt, { player: p.pos, camera: cam, speed: p.speed, stage, remaining: left, places: this.places, stamina: p.stamina, playing });
-    const rs = this.roomState; rs.stage = stage; rs.reduceFlashing = this.calm; rs.deposited = this.deposited; rs.state = this.state; this.rooms.update(dt, t, rs);
+    const rs = this.roomState; rs.stage = stage; rs.reduceFlashing = this.calm; rs.deposited = this.deposited; rs.state = this.state; this.rooms.update(dt, t, rs); this.things.update(dt);
     // crystals
     for (let i = 0; i < 5; i++) { const v = this.crystals[i], flying = v.taken && !v.done; v.object.visible = flying || (!this.taken[i] && this.shown[i]); if (!v.object.visible) continue; if (!flying) { v.object.position.copy(this.pose[i].pos); v.object.quaternion.copy(this.pose[i].quat); } v.object.updateMatrixWorld(); v.relight(w); v.update(t, dt, { near: i === D.id ? D.strength : 0, stage, reduceFlashing: this.calm, beat: i === 1 ? this.audio?.beat ?? null : null, breath: i === 2 ? this.audio?.breath ?? null : null }); }
     if (this.hub) { this.machine.update(t, dt, { player: p.pos, camera: cam, reduceFlashing: this.calm, world: w }); } if (this.portal.group.visible) this.portal.update(t, dt, cam);

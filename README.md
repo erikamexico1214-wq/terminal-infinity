@@ -18,7 +18,12 @@ Safari use the same standard features but have not been tried.
 | Crouch             | C, hold or tap       | button                   | B                    |
 | Use                | E, F or click        | button                   | A                    |
 | Boarding pass      | Q or Tab             | button                   | Y                    |
+| Map                | M                    | button                   | View                 |
 | Pause              | Esc or P             | button                   | Start                |
+
+Maps are at the yellow stands, and check-in machines print them. The first one has two rooms ringed where a crystal waits. Most of what lies
+about can be used: telephones, newspapers, luggage, gate computers, headphones. Some of it tells you where the others are, and what you have been
+told is marked on your map.
 
 Things worth knowing, all of which the terminal tells you in its own way: lamps breathe and the air hums near a crystal; the
 overhead signs show the way to the Machine as soon as you carry something; the boarding pass keeps count.

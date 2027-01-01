@@ -6,7 +6,8 @@
 //         └ send ─ room (a convolver per space) ─ mix ─ hood ─ loudness ─ limiter ─ soft clip ─ volume ─ out
 //
 // Groups: air (the room tone), set (things standing about, other people), body (the player), tone (the crystals, the
-// Machine, whatever carries the story), voice (the loudspeakers). Interface sounds join after the hood.
+// Machine, whatever carries the story), voice (the loudspeakers). Interface sounds join after the hood, and what is held against
+// the ear (telephone.js) right before it.
 // Without an AudioContext every call still works: nothing is heard, but announcements keep producing captions.
 import { Bank, atRate } from './bank.js';
 import { SPACES } from './spaces.js';
@@ -17,6 +18,7 @@ import { Loop, LOOPS } from './loops.js';
 import { CrystalPlayer } from './players.js';
 import { ONE_SHOTS } from './shots.js';
 import { Announcer } from './pa.js';
+import { Headphones, Telephone } from './telephone.js';
 import { SR, TAU, clamp, dBOf, gainOf, lerp, smooth } from './dsp.js';
 import { rng } from '../core/rng.js';
 
@@ -80,6 +82,8 @@ export class AudioEngine {
       if (this.ctx?.state !== 'running') this.#wake();
     };
     this.pa = new Announcer(this);
+    this.phone = new Telephone(this);
+    this.headphones = new Headphones(this);
     this.#forget();
   }
 
@@ -108,6 +112,8 @@ export class AudioEngine {
   reset() {
     this.#forget();
     this.pa.reset();
+    this.phone.reset();
+    this.headphones.stop(0.2);
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     this.jobs = this.jobs.filter(j => !j.story);
@@ -167,7 +173,7 @@ export class AudioEngine {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
-    this.pa.current = null;
+    this.pa.current = this.phone.current = this.headphones.worn = null;
     for (const l of this.loops.values()) l.ended = true;
     this.loops.clear();
     this.handlers.clear();
@@ -247,6 +253,9 @@ export class AudioEngine {
     const hood = filter('lowpass', 20000);
     this.hoodCut = new Knob(hood.frequency, 20000);
     this.mix.connect(hood).connect(this.low);
+    this.atEar = gain(1);
+    this.atEarLevel = new Knob(this.atEar.gain, 1);
+    this.atEar.connect(hood);
     this.roomIn = gain(1);
     this.roomIn.channelCount = 1;
     this.roomIn.channelCountMode = 'explicit';
@@ -544,14 +553,24 @@ export class AudioEngine {
 
   // --- things that happen, things that go on ------------------------------------------------------------------------------
   /** Play a one-shot by name; shots.js lists them with their options. Returns { duration, ...marks } in seconds from now, the
-   *  same whether or not there is any sound, so that the picture can be timed against it. */
+   *  same whether or not there is any sound, so that the picture can be timed against it; and stop(fade) for those that one
+   *  can cut short. */
   play(name, options = {}) {
-    const shot = ONE_SHOTS[name], { gain = 1 } = options;
+    const shot = ONE_SHOTS[name], { gain = 1 } = options, seconds = v => (typeof v === 'function' ? v(options) : v);
     if (!shot) return void console.warn('unknown sound', name);
-    if (shot.hold) this.pa.hold(shot.hold);
+    if (shot.hold) this.pa.hold(seconds(shot.hold));
     shot.note?.(this, options);
-    if (this.ctx) shot.play(this, { ...options, gain });
-    return { duration: shot.duration, ...shot.marks };
+    const sound = this.ctx ? shot.play(this, { ...options, gain }) : null;
+    return { duration: seconds(shot.duration), ...shot.marks, ...(shot.stops && { stop: fade => sound?.stop?.(fade) }) };
+  }
+  /** Lift the receiver of a telephone at pos, and somebody is there. id: a line of lines.js that is tagged 'call'. Returns { id,
+   *  text, duration, stop(fade) }, or null. The sentences are emitted as captions, kind 'phone', while they are spoken. */
+  call(id, options) {
+    return this.phone.call(id, options);
+  }
+  /** Put the receiver back, at any time: in mid-sentence, or when the line has long been dead. */
+  hangUp() {
+    this.phone.hangUp();
   }
   /** Start, or fetch, a continuous sound. The same id always returns the same handle: { set({ pos, gain, rate }), stop(fade) }. */
   loop(id, name, options = {}) {
@@ -637,7 +656,9 @@ export class AudioEngine {
     dt = Math.min(dt, 0.25);
     this.#story(state);
     if (!state.paused) this.pa.update(dt, state);
+    this.phone.update(dt, state);
     if (!this.ctx) return;
+    this.headphones.update(this.ctx.currentTime);
     const now = this.ctx.currentTime, { crystal } = state, strength = clamp(crystal?.strength ?? 0);
     const frozen = clamp(state.frozenCrowd ?? 0), dark = clamp(state.darkness ?? 0);
     this.#errands(now, dt, state);
@@ -677,7 +698,9 @@ export class AudioEngine {
     }
     if (!this.bank.done && ++this.turn % 3 === 0) this.bank.step(2); // one slice, every third frame
     this.hoodCut.to(s.paused ? 480 : 20000, now, 0.08);
-    this.mixLevel.to(s.paused ? 0.4 : 1, now, 0.1);
+    const hush = Math.min(this.phone.hush, this.headphones.hush); // the room steps back quickly, and returns a little later than you
+    this.mixLevel.to((s.paused ? 0.4 : 1) * gainOf(hush), now, hush || s.paused ? 0.1 : 0.3);
+    this.atEarLevel.to(s.paused ? 0.4 : 1, now, 0.1);
     // A new space has to last a moment: standing in a doorway must not flap between two rooms.
     if (!s.space || s.space === this.space) this.doorway = 0;
     else if (s.space !== this.want) {

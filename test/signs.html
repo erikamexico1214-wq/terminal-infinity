@@ -4,11 +4,14 @@
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head><body><div id="hud"></div>
 <script type="module">
 // Every kind of sign at real scale on a dark wall. Drag to look, WASD to walk, 1-9 for some of the stations used by the captures;
-// B turns the flip board over, G lets it lose its place, L looks away for a moment (that is when departures change).
+// B turns the flip board over, G lets it lose its place, L looks away for a moment (that is when departures change). K asks the first of the
+// check-in machines (station 'kiosk'), M lets the directory board learn another room.
 import * as THREE from 'three';
 import { SignSystem } from '/src/world/signs.js';
 import { FlipBoard } from '/src/world/flipboard.js';
-import * as lore from '/src/world/lore.js';
+import * as lore from '/src/world/lore.js'; import * as messages from '/src/world/messages.js';
+import { FACES } from '/src/world/extras.js'; import { World } from '/src/world/world.js'; import { onSheet, planOf } from '/src/world/plan.js';
+import { readTpak } from '/src/core/tpak.js'; import { unpackMesh } from '/src/world/library.js';
 
 const getAsset = p => fetch('/assets/' + p).then(r => { if (!r.ok) throw new Error(p); return r.arrayBuffer(); });
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); renderer.setPixelRatio(1); renderer.autoClear = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -25,9 +28,19 @@ const caseMat = grey(.035, .036, .038);
 /** A plain housing behind an anchor, standing in for the modelled one. */
 function housing(a) { const d = a.two ? (a.d ?? .16) : .1, m = new THREE.Mesh(new THREE.BoxGeometry(a.w + .03, a.h + .03, d - .004), caseMat); m.rotation.y = a.r || 0; m.position.set(a.p[0] - Math.sin(a.r || 0) * d / 2, a.p[1], a.p[2] - Math.cos(a.r || 0) * d / 2); scene.add(m); }
 
+/** Real furniture, in the plain colours of its materials. Whatever picture of its own the engine has to cover is magenta here, and must not be seen from anywhere. */
+const pack = await readTpak(await getAsset('props.tpk')), paint = Object.values(JSON.parse(new TextDecoder().decode(await getAsset('materials.json'))).materials).reduce((o, m) => { o[m.id] = m; return o; }, []);
+function furniture(name, x, z, top = 9) {
+  const m = unpackMesh(pack.arrays, name + '.', pack.meta.props[name]), c = new Float32Array(m.count * 3), g = new THREE.BufferGeometry();
+  for (let i = 0; i < m.count; i++) { const { tint, emit, tex } = paint[m.m[i]], up = m.n[i * 3 + 1] / 127, on = m.n[i * 3 + 2] / 127, l = .06 + .22 * Math.max(0, up) + .10 * Math.abs(on); c.set(emit ? (tex !== 'decals' ? emit.slice(0, 3).map(v => v * emit[3] * .6) : m.p[i * 3 + 1] < top ? [2, 0, 2] : [1.2, .66, .01]) : tint.map(v => v * l), i * 3); }
+  g.setAttribute('position', new THREE.BufferAttribute(m.p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setIndex(new THREE.BufferAttribute(m.i, 1)); const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); o.position.set(x, 0, z); scene.add(o);
+}
+/** A face on a piece of furniture that looks towards +z. */
+const on = (name, x, z) => { const f = FACES[name]; furniture(name, x, z); return { ...f, p: [x + f.p[0], f.p[1], z + f.p[2]], r: 0, real: true }; };
+
 const signs = new SignSystem({ renderer, getAsset });
 await signs.ready;
-const W = -5.88, cells = [
+const W = -5.88, ROW = 40, DEEP = -4.6, MODES = 10, cells = [
   { key: 'near', ctx: { i: 0, row: 0, lap: 0, seed: 7, stage: 0 }, anchors: [
     { t: 'way', p: [0, 3.1, W], w: 4.8, h: .6 }, { t: 'gate', p: [-4.2, 3.05, W], w: 1.8, h: .75 }, { t: 'gate', p: [4.2, 3.05, W], w: 1.8, h: .75, n: 1 },
     { t: 'fids', p: [-1.4, 1.75, W], w: 1.25, h: .7 }, { t: 'fids', p: [0, 1.75, W], w: 1.25, h: .7, n: 3 }, { t: 'fids', p: [1.4, 1.75, W], w: 1.25, h: .7, n: 2 },
@@ -46,12 +59,20 @@ const W = -5.88, cells = [
   { key: 'hung', ctx: { i: 3, row: 0, lap: 1, seed: 7, stage: 1, home: { to: [1, 0], dist: 126 } }, anchors: [
     { t: 'way', p: [-33, 3.35, 0], r: Math.PI / 2, w: 4.8, h: .6, two: true, d: .18 }, { t: 'gate', p: [-33, 3.35, -4.6], r: Math.PI / 2, w: 1.8, h: .75, two: true, d: .18 }, { t: 'exit', p: [-33, 3.3, 3.4], r: Math.PI / 2, w: .6, h: .3, two: true, d: .1 },
     { t: 'fids', p: [-33, 2.1, 5], r: Math.PI / 2, w: 1.25, h: .7, two: true, d: .14 }, { t: 'fids', n: 1, p: [-29.6, 2.72, W], w: 2.2, h: .62 } ] },
+  // what answers: check-in machines, the head of a map stand, a directory board
+  { key: 'ask', ctx: { i: 1, row: 0, lap: 0, seed: 7, stage: 0 }, anchors: [...Array.from({ length: MODES }, (_, k) => on('kiosk_checkin', ROW + k * .66, DEEP)), on('map_stand', ROW - 1.1, DEEP), { t: 'plan', p: [ROW + 8.4, 1.265, -3.0 + .0775], r: 0, w: .720, h: 1.2545, two: true, d: .155, real: true }] },
 ];
+furniture('directory_totem', ROW + 8.4, -3.0, 1.95);
+/** What the game would tell them. `to` is a direction in the cell's own axes, here the same as the corridor's. */
+const moment = (o = {}) => ({ seed: 7, key: 3, turn: 0, left: 3, ...o }), clue = (id, dist, to, left) => ({ ...messages.kiosk(moment({ clue: { id, dist }, left }), 'answer'), to });
+window.says = [null, null, messages.kiosk(moment(), 'busy'), clue(0, 118, [1, 0], 5), clue(2, 236, [-1, -.9], 4), clue(4, 41, [0, 1], 1), messages.kiosk(moment({ turn: 4 }), 'answer'), messages.kiosk(moment(), 'printing'), { ...messages.kiosk(moment({ left: 0 }), 'answer'), to: [-1, 0] }, messages.kiosk(moment(), 'bye')];
+const world = new World({ library: { modules: new Map(), shared: {} }, shared: { tCells: { value: null } }, seed: 7 }), known = [true, false, true, false, false];
+window.known = known; window.board_ = () => { const plan = planOf(world, 5.6, 103.6); sets.ask.tell('plan', 0, { plan, here: onSheet(plan, 5.6, 103.6), known: known.slice() }); };
 window.sets = {};
 await signs.prepare();
 const board = window.board = new FlipBoard({ getAsset, lamp: true }); await board.ready; board.mesh.position.set(-43, 2.95, W); board.setAmbient([.40, .43, .41]); scene.add(board.mesh); board.setRows(lore.boardRows({ i: 0, row: 0, lap: 0, seed: 7, stage: 0 }), { instant: true });
-for (const c of cells) { c.anchors.forEach(housing); const s = signs.acquire(c.key, c.anchors, c.ctx); scene.add(s.mesh); sets[c.key] = s; }
-signs.flush();
+for (const c of cells) { c.anchors.filter(a => !a.real).forEach(housing); const s = signs.acquire(c.key, c.anchors, c.ctx); scene.add(s.mesh); sets[c.key] = s; }
+says.forEach((s, k) => { if (s) sets.ask.tell('kiosk', k, s); }); board_(); signs.flush();
 
 /* -------- preview post: a little bloom and an AgX-like curve. The game has its own, better, version of this. -------- */
 const hdr = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), half = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
@@ -81,14 +102,16 @@ window.stations = {
   gate: () => at(-4.0, 1.62, W + 2.3, -4.2, 2.6, W), fids: () => at(-.4, 1.62, W + 1.7, -.2, 1.75, W), notice: () => at(3.0, 1.62, W + 1.2, 3.0, 1.6, W), ads: () => at(-6.6, 1.62, W + 2.6, -6.6, 1.5, W), adh: () => at(8.2, 1.62, W + 2.8, 8.2, 1.7, W), belt: () => at(5, 1.62, W + 2, 5, 2, W), lane: () => at(-4.6, 1.62, W + 1.7, -4.6, 1.9, W),
   adsv: () => at(17.2, 1.62, W + 7.5, 17.2, 1.75, W, 74), adsh: () => at(30.4, 1.62, W + 8.5, 30.4, 1.9, W, 78), adfar: () => at(24, 1.62, W + 15, 24, 1.9, W, 66), odd: () => at(-17, 1.62, W + 8.5, -17, 2.5, W, 66), oddfar: () => at(-17, 1.62, W + 15, -17, 2.4, W, 40),
   screens: () => at(-12.3, 1.62, W + 2.9, -12.3, 1.75, W), hung: () => at(-28.6, 1.62, .4, -33, 2.9, .2), hungback: () => at(-38, 1.62, .6, -33, 2.9, .4), hungfar: () => at(-18, 1.62, 0, -33, 2.9, 0, 40), desk: () => at(-29.9, 1.62, W + 2.6, -29.6, 2.4, W), board: () => at(-43, 1.62, W + 4.4, -43, 2.7, W, 66), boardfar: () => at(-42, 1.62, W + 15, -43, 2.6, W, 34),
+  kiosk: (k = 0) => at(ROW + k * .66, 1.62, DEEP + .116 + .657, ROW + k * .66, 1.379, DEEP + .116), kioskside: () => at(ROW - 1.9, 1.62, DEEP + 2.4, ROW + .5, 1.3, DEEP), kiosks: () => at(ROW + (MODES - 1) * .33, 1.5, DEEP + 3.25, ROW + (MODES - 1) * .33, 1.3, DEEP), kioskgraze: (s = 1) => at(ROW + .33 + s * 1.3, 1.5, DEEP + .5, ROW + .33, 1.38, DEEP + .1), stand: () => at(ROW - 1.1, 1.62, DEEP + 1.3, ROW - 1.1, 1.2, DEEP),
+  plan: () => at(ROW + 8.4, 1.62, -3.0 + 1.35, ROW + 8.4, 1.27, -3), planback: () => at(ROW + 8.9, 1.62, -3.0 - 1.5, ROW + 8.4, 1.3, -3), planfar: () => at(ROW + 7.0, 1.62, -3.0 + 4.4, ROW + 8.4, 1.3, -3),
 };
-window.view = (name, t = 0) => { stations[name](); frame(t); signs.flush(); frame(t); return name; };      // the first frame shows the signs where their reader stands
+window.view = (name, t = 0, ...o) => { stations[name](...o); frame(t); signs.flush(); frame(t); return name; };      // the first frame shows the signs where their reader stands
 window.lore = lore; window.signs = signs; window.camera = camera; window.frame = frame; window.THREE = THREE; window.scene = scene; window.renderer = renderer;
 
 if (!navigator.webdriver) {                                                       // interactive only when a person is looking
-  const keys = {}, hud = document.getElementById('hud'); let yaw = 0, pitch = 0, turns = 0, away = 0; addEventListener('keydown', e => { keys[e.code] = 1; const k = +e.key; if (e.code === 'KeyB') board.setRows(++turns % 4 ? lore.boardRows({ i: turns * 3, row: 0, lap: turns, seed: 7, stage: turns % 5 }) : lore.boardPhrase(turns / 4)); if (e.code === 'KeyG') board.glitch(); if (e.code === 'KeyL') away = 30; if (k) { Object.values(stations)[k - 1]?.(); yaw = camera.rotation.y; pitch = camera.rotation.x; } }); addEventListener('keyup', e => { keys[e.code] = 0; });
+  const keys = {}, hud = document.getElementById('hud'); let yaw = 0, pitch = 0, turns = 0, away = 0, asked = 0, learned = 0; addEventListener('keydown', e => { keys[e.code] = 1; const k = +e.key; if (e.code === 'KeyK') sets.ask.tell('kiosk', 0, says[++asked % says.length]); if (e.code === 'KeyM') { known[learned % 5] = !known[learned++ % 5]; board_(); } if (e.code === 'KeyB') board.setRows(++turns % 4 ? lore.boardRows({ i: turns * 3, row: 0, lap: turns, seed: 7, stage: turns % 5 }) : lore.boardPhrase(turns / 4)); if (e.code === 'KeyG') board.glitch(); if (e.code === 'KeyL') away = 30; if (k) { Object.values(stations)[k - 1]?.(); yaw = camera.rotation.y; pitch = camera.rotation.x; } }); addEventListener('keyup', e => { keys[e.code] = 0; });
   addEventListener('pointermove', e => { if (e.buttons) { yaw -= e.movementX * .003; pitch -= e.movementY * .003; } }); let last = performance.now();
-  renderer.setAnimationLoop(now => { const dt = Math.min(.1, (now - last) / 1000); last = now; camera.rotation.set(pitch, yaw, 0); const f = new THREE.Vector3(((keys.KeyD || 0) - (keys.KeyA || 0)), 0, ((keys.KeyS || 0) - (keys.KeyW || 0))).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).multiplyScalar(dt * 2.4); camera.position.add(f); away = Math.max(0, away - dt); for (const s of Object.values(sets)) s.update({ looked: !away }); frame(now / 1000); const st = signs.stats(); hud.textContent = `WASD, drag, 1-9   B new rows   G glitch   L look away${away ? ' (' + Math.ceil(away) + ')' : ''}\n${st.artworks} artworks, ${Math.round(st.needed * 100)} % of the atlas needed, ${st.pending} waiting   leaves moving: ${board.moving}`; });
+  renderer.setAnimationLoop(now => { const dt = Math.min(.1, (now - last) / 1000); last = now; camera.rotation.set(pitch, yaw, 0); const f = new THREE.Vector3(((keys.KeyD || 0) - (keys.KeyA || 0)), 0, ((keys.KeyS || 0) - (keys.KeyW || 0))).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).multiplyScalar(dt * 2.4); camera.position.add(f); away = Math.max(0, away - dt); for (const s of Object.values(sets)) s.update({ looked: !away }); frame(now / 1000); const st = signs.stats(); hud.textContent = `WASD, drag, 1-9   B new rows   G glitch   K kiosk   M map   L look away${away ? ' (' + Math.ceil(away) + ')' : ''}\n${st.artworks} artworks, ${Math.round(st.needed * 100)} % of the atlas needed, ${st.pending} waiting   leaves moving: ${board.moving}`; });
 }
 view('all'); window.__ready = true;
 </script></body></html>

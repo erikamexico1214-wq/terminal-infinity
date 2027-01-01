@@ -3,7 +3,7 @@
 import importlib, inspect, os, re, sys
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,os.path.join(ROOT,'pipeline'))
 from kit import proplib as PL, registry as R
-for m in ('props_small','props_equipment','props_home','hero','outside_models'): importlib.import_module('kit.'+m)
+for m in ('props_small','props_equipment','props_info','props_home','hero','outside_models'): importlib.import_module('kit.'+m)
 
 PACKS={'props.tpk':'Terminal','hero.tpk':'The Machine and the crystals','home.tpk':'Home','outside.tpk':'Outside'}
 # parts that come in numbered sets, or are made by a helper without words of their own

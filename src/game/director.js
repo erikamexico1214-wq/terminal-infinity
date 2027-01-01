@@ -15,7 +15,7 @@ export class Director {
     Object.assign(this, { world, pipe, audio }); this.calm = false; this.pulse = { x: 0, z: 0, r: 1, g: 1, b: 1, k: 0 }; world.fx.push((cx, cz, t, m, c) => this.shade(cx, cz, t, m, c)); this.reset(1);
   }
   reset(seed) {
-    this.r = rng(seed ^ 0x51ab); this.id = -1; this.dist = 1e9; this.strength = 0; this.idle = 0; this.black = null; this.nextBlack = 75; this.nextFlash = 14; this.bolt = null; this.dip = null; this.surge = null; this.after = 0; this.shake = 0; this.world.flash = 0; this.world.pulse = null; this.flash = 0;
+    this.r = rng(seed ^ 0x51ab); this.id = -1; this.dist = 1e9; this.strength = 0; this.idle = 0; this.black = null; this.nextBlack = 75; this.nextFlash = 14; this.bolt = null; this.dip = null; this.surge = null; this.after = 0; this.shake = 0; this.insight = 0; this.world.flash = 0; this.world.pulse = null; this.flash = 0;
     const L = this.pipe.look; L.warp = L.flash = L.strain = 0; L.aberration = .0014; L.exposure = 1;
   }
   /** The whole building holds its breath. */
@@ -45,7 +45,8 @@ export class Director {
     // ---- the nearest crystal
     let id = -1, d = 1e9; for (const i of s.remaining) { const q = s.places[i], e = w.walkDistance(P.x, P.z, q.x, q.z); if (e < d - (i === this.id ? 6 : 0)) { d = e; id = i; } } if (id !== this.id) { this.id = id; this.strength *= .3; } this.dist = d;
     const near = clamp(1 - d / SENSE), k = id < 0 ? 0 : ease(near); this.strength += (k - this.strength) * Math.min(1, dt * 1.6); this.idle = this.strength > .1 ? 0 : this.idle + dt;
-    if (id >= 0 && !this.surge) { const p = this.pulse, c = CRYSTALS[id].color; p.x = s.places[id].x; p.z = s.places[id].z; p.r = c[0]; p.g = c[1]; p.b = c[2]; p.k += ((.27 + .38 * this.strength + .14 * clamp((this.idle - 45) / 60)) * (this.calm ? .6 : 1) - p.k) * Math.min(1, dt * .8); w.pulse = p; } else w.pulse = null;
+    if (id >= 0 && !this.surge) { const p = this.pulse, c = CRYSTALS[id].color; p.x = s.places[id].x; p.z = s.places[id].z; p.r = c[0]; p.g = c[1]; p.b = c[2]; this.insight = Math.max(0, this.insight - dt); const clear = this.insight > 0 ? .42 * clamp(this.insight / 4) : 0;       // somebody else's glasses
+      p.k += ((.27 + Math.max(.38 * this.strength + .14 * clamp((this.idle - 45) / 60), clear)) * (this.calm ? .6 : 1) - p.k) * Math.min(1, dt * (clear ? 2 : .8)); w.pulse = p; } else w.pulse = null;
     if (this.dip) { const q = this.dip; q.t += dt; q.k = q.t < .12 ? q.t / .12 : q.t < .12 + q.hold ? 1 : 1 - ease(clamp((q.t - .12 - q.hold) / q.rise)); if (q.t > .12 + q.hold + q.rise) this.dip = null; }
     // ---- the lamps ahead go out, one hall after another, and come back as if nothing had happened
     if (this.black) { const b = this.black; b.t += dt; for (let i = 0; i < b.n; i++) { const off = (b.n - 1 - i) * .62, on = b.hold + i * .5; for (const [at, bit, name] of [[off, 1, 'tubeTick'], [on, 2, 'tubeRestrike']]) if (b.t > at && !(b.done[i] & bit)) { b.done[i] |= bit; this.audio?.play(name, { pos: { x: (b.cx + i * b.dir) * CELL, y: 4.6, z: b.cz * CELL }, gain: name === 'tubeTick' ? 1.6 : 1, ref: 40 }); } } if (b.t > b.hold + b.n * .5 + 1) this.black = null; }

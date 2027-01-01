@@ -30,6 +30,7 @@ async function withoutSound() {
     const said = e.announce({ stage: 2 }), marks = e.play('insert', { id: 1 });
     e.footstep({ surface: 'metal' });
     e.npcStep(pos);
+    e.play('headphones', { id: 3 }).stop();
     const state = {
       stage: 2,
       space: 'hub',
@@ -38,18 +39,22 @@ async function withoutSound() {
       crystal: { id: 1, pos, strength: 0.7 },
     };
     for (let i = 0; i < 300; i++) e.update(0.1, state);
-    const clocks = [e.beat, e.breath];
+    const clocks = [e.beat, e.breath], spoken = [], call = e.call('call_0', { pos });
+    e.on('caption', c => c.kind === 'phone' && spoken.push(c.text));
+    for (let i = 0; i < 120; i++) e.update(0.1, state);
+    e.hangUp();
     await e.suspend();
     await e.resume();
     e.dispose();
     e.update(0.1, {});
     window.AudioContext = AudioContext;
-    return { unlocked, said, marks, captions, clocks };
+    return { unlocked, said, marks, captions, clocks, heard: spoken.join(' ') === call.text };
   });
   check('without WebAudio unlock() resolves to false', got.unlocked === false);
   check('without WebAudio announcements still produce captions', got.captions[0] === got.said.text, got.captions[0]);
   check('without WebAudio play() still returns its timing', got.marks.bloom === 2.12 && got.marks.duration === 8);
   check('without WebAudio there is no beat to follow', got.clocks.every(v => v === null));
+  check('without WebAudio a call is still spoken, sentence by sentence', got.heard);
 }
 
 // --- a real context, unlocked by a real click, with calls made before, during and after -----------------------------------------
@@ -207,6 +212,54 @@ async function silence() {
   check('the Machine forgets the chord of the last run', got.pads === 2 && got.parts <= 2, `${got.pads} notes, then ${got.parts} parts left`);
 }
 
+// --- a telephone is hung up at any moment, waits behind the pause menu, and leaves nothing running; so do the headphones -----------------
+async function heldToTheEar() {
+  const got = await page.evaluate(async () => {
+    const quiet = e => (e.pa.wait = e.farIn = 1e9), pos = { x: 0.3, y: 1.2, z: -1 }, moments = [64, 70, 100, 140, 150, 200, 330], nodes = [];
+    const loudest = ({ L, R }, from, to) => {
+      let top = 0;
+      for (let i = Math.round(from * 48000); i < to * 48000; i++) top = Math.max(top, Math.abs(L[i]), Math.abs(R[i]));
+      return top;
+    };
+    await bench.render({
+      seconds: 8 * moments.length, solo: ['tone'],
+      frame(e, s, t, i) {
+        quiet(e);
+        const k = Math.floor(i / 480), at = i % 480;
+        if (at === 60) e.call('call_0', { pos });
+        if (at === moments[k]) e.hangUp();
+        if (at === 59 || at === 478) nodes.push(e.live);
+      },
+    });
+    const waiting = await bench.render({
+      seconds: 18, solo: [],
+      frame(e, s, t, i) {
+        quiet(e);
+        if (i === 30) e.call('call_0');
+        s.paused = t > 5 && t < 9;
+      },
+    });
+    let worn, after;
+    const headphones = await bench.render({
+      seconds: 16, solo: [],
+      frame(e, s, t, i) {
+        quiet(e);
+        if (i === 29) after = -e.live;
+        if (i === 30) e.play('headphones', { id: 2 });
+        if (i === 660) worn = e.play('headphones', { id: 1 });
+        if (i === 750) worn.stop(0.2);
+        if (i === 940) after += e.live;
+      },
+    });
+    return { nodes, sentences: waiting.captions.length, last: waiting.captions.at(-1)?.at, paused: loudest(waiting, 5.3, 8.9), resumed: loudest(waiting, 9.1, 12),
+      ran: loudest(headphones, 1, 9), over: loudest(headphones, 9.7, 10.9), stopped: loudest(headphones, 13, 16), after };
+  });
+  check('hanging up at any moment leaves nothing running', got.nodes.every(n => n === got.nodes[0]), `${got.nodes[0]} nodes, and ${[...new Set(got.nodes)].join(', ')} afterwards`);
+  check('whoever calls waits behind the pause menu, and then goes on', got.sentences === 3 && got.last > 12 && got.paused < 1e-4 && got.resumed > 0.05,
+    `peak ${got.paused.toFixed(5)} while paused, ${got.resumed.toFixed(3)} after it`);
+  check('headphones run down by themselves, and can be taken off', got.ran > 0.05 && got.over < 1e-4 && got.stopped < 1e-4 && got.after === 0);
+}
+
 // --- the picture gets stuck for eight seconds: what was missed must not all come at the end ------------------------------------------
 async function stuck() {
   const got = await page.evaluate(async () => {
@@ -341,6 +394,7 @@ try {
   await withoutSound();
   await lifeCycle();
   await silence();
+  await heldToTheEar();
   await stuck();
   await inTime();
   await longPlay();

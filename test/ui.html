@@ -24,6 +24,7 @@
 <script type="module">
 import { loadFonts } from '/src/core/fonts.js';
 import { UI } from '/src/ui/ui.js';
+import { World } from '/src/world/world.js'; import { planOf } from '/src/world/plan.js'; import * as say from '/src/world/messages.js';
 
 const q = new URLSearchParams(location.search), bare = q.has('bare'), view = document.getElementById('view'), log = [];
 const getAsset = path => fetch('/assets/' + path).then(r => r.arrayBuffer());
@@ -39,7 +40,20 @@ const walk = () => { ready(); ui.showHUD(); };
 const gems = (carried, deposited, hold = true) => { ui.setCrystals({ carried: none, deposited: none }); ui.setCrystals({ carried, deposited, hold }); };
 const pass = (stamps, machine) => { walk(); ui.setPass({ stamps, machine }); ui.togglePass(true, true); };
 const STATS = { time: 1421, distance: 2380, gates: 117, noticed: 31, order: [2, 0, 3, 1, 4] };
+// a building without a graphics card: enough of it to print a map
+const building = Object.assign(Object.create(World.prototype), { _a: {}, _b: {}, _h: {} }); building.setSeed(7);
+const moment = (id, left = 4) => ({ seed: 7, key: 31 + (id ?? 9) * 7, turn: 0, left, clue: id === undefined ? null : { id, dist: 137 }, stats: { distance: 812, gates: 9 } });
+const map = (known, taken = [F, F, F, F, F]) => { walk(); ui.giveMap(true); ui.setMap({ plan: planOf(building, 30, 2), me: { x: 30, z: 2, yaw: 1.9 }, known, taken, way: known.map((k, i) => (k && !taken[i] ? { dist: 60 + i * 47, bearing: i * 1.1 - 1.4 } : null)), trail: [[24, 5], [26, 3], [30, 2]] }); ui.toggleMap(true, true); };
+const thing = (kind, data, verb = 'Put it back') => { walk(); ui.showThing(kind, data); ui.setPrompt(verb); ui.caption('Two items have ▒▒▒▒ collected. If ▒▒▒▒▒ passengers are looking at you, please do not be concerned.', { seconds: 600 }); };
 const STATES = {
+  'map-first': () => map([T, F, T, F, F]),
+  'map-words': () => { map([T, T, T, F, F], [T, F, F, F, F]); ui.caption('It is now three ▒▒▒▒▒▒▒▒. It is now three fourteen.', { seconds: 600 }); },
+  'map-tip': () => { walk(); ui.giveMap(true); ui.tip('Meridian Lounge is marked on your map', 'map', 600); },
+  'map-none': () => { walk(); ui.tip('You have no map. The yellow stands do.', null, 600); },
+  'thing-phone': () => thing('phone', say.thread(moment(2))),
+  'thing-paper': () => thing('paper', say.newspaper(moment(0))),
+  'thing-screen': () => thing('screen', say.gateScreen(moment(3), 'B24'), 'Step back'),
+  'thing-tag': () => thing('tag', say.tag(moment(4))),
   'title-loading': () => ui.setLoading(.43, 'Laying the carpet'),
   'title': ready,
   'title-settings': () => { ready(); ui.openSettings(); },

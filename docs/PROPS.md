@@ -6,7 +6,7 @@ Place them with `m.put(name, (x, y, z), degrees)`, see `docs/ROOMS.md`. The mode
 
 ## Terminal
 
-`assets/props.tpk`, 119 props, 171,248 triangles
+`assets/props.tpk`, 122 props, 173,010 triangles
 
 | name | size | triangles | |
 |---|---|---:|---|
@@ -129,6 +129,9 @@ Place them with `m.put(name, (x, y, z), degrees)`, see `docs/ROOMS.md`. The mode
 | `door_jetbridge_frame` | 1.92 × 0.24 × 2.28 | 446 | Frame of the jet bridge door without its leaves |
 | `door_jetbridge_leaf` | 0.81 × 0.17 × 2.10 | 910 | One leaf of the jet bridge door, .797 x 2.10. |
 | `door_jetbridge` | 1.92 × 0.24 × 2.28 | 2268 | The jet bridge door, closed |
+| `map_stand` | 0.42 × 0.34 × 1.45 | 1392 | Yellow map stand, .42 x .34, 1.45 high |
+| `map_folded` | 0.11 × 0.21 × 0.02 | 168 | Terminal map, .11 x .21, left lying face up |
+| `map_fan` | 0.42 × 0.27 × 0.03 | 202 | Six maps fanned out on a desk for whoever asks, .42 wide |
 
 ## The Machine and the crystals
 

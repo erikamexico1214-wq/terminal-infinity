@@ -7,6 +7,7 @@ export const BINDINGS = {
   crouch:   { label: 'Crouch',        keys: ['KeyC'],      pad: ['B'] },
   interact: { label: 'Use',           keys: ['KeyE'],      pad: ['A'], alt: ['KeyF'] },
   pass:     { label: 'Boarding pass', keys: ['KeyQ'],      pad: ['Y'], alt: ['Tab'] },
+  map:      { label: 'Map',           keys: ['KeyM'],      pad: ['View'] },
   pause:    { label: 'Pause',         keys: ['Escape'],    pad: ['Start'], alt: ['KeyP'] },
 };
 /** Standard-mapping button indices for the names used above. */

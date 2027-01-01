@@ -3,7 +3,7 @@
 A first-person liminal exploration game in the browser. You are awake in an endless international airport at 3:14 AM.
 Find five Forbidden Crystals, feed them to one impossible vending machine, step through what opens, go home.
 
-Every room, prop, sound and line of text follows this page. `docs/ROOMS.md` explains how a room is built, `docs/PROPS.md` lists the prop library.
+Every room, prop, sound and line of text follows this page. `docs/ROOMS.md` explains how a room is built, `docs/PROPS.md` lists the prop library, `docs/THINGS.md` is about the map and the things one can use.
 
 ---
 
@@ -44,6 +44,7 @@ Every price is one ◆. Its display says `0/5`.
 
 **Guidance is diegetic.** Motionless travellers all face the nearest uncollected crystal. The ceiling tubes carry a faint pulse of its colour that
 runs *towards* it. After the first pickup the yellow overhead signs gain a line pointing back to the Machine, correct at every junction.
+Maps can be taken from the yellow stands and carried, and much of what lies about knows where something is (`docs/THINGS.md`).
 
 ---
 
@@ -110,8 +111,8 @@ The scripts run in Blender's own Python, or in any Python with `pip install bpy 
 
 ## 8. Sizes (download)
 
-light maps 3.8 MB · textures 3.2 MB · people 2.4 MB · rooms 2.1 MB · props 1.9 MB · voices 0.6 MB · the Machine and crystals 0.3 MB · outside 0.1 MB ·
-fonts 0.1 MB: together 14.6 MB, plus 2.4 MB of code. The single file is 21 MB, because everything in it is text.
+light maps 3.8 MB · textures 3.2 MB · people 2.4 MB · rooms 2.1 MB · props 2.0 MB · voices 0.8 MB · the Machine and crystals 0.3 MB · outside 0.1 MB ·
+fonts 0.1 MB: together 14.9 MB, plus 2.6 MB of code. The single file is 21 MB, because everything in it is text.
 
 ## 9. Fonts
 

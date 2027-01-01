@@ -45,7 +45,7 @@ let signs = null, walks = null; const sets = new Map();
 try { const { SignSystem } = await import('/src/world/signs.js'); signs = new SignSystem({ renderer, getAsset, layers: 2, shared, ambientAt: world.ambientAt ? (x, y, z, o) => world.ambientAt(x, y, z, o) : null }); await signs.ready; } catch (e) { console.warn('no signs:', e.message); }
 try { const { default: Travelators } = await import('/src/world/rooms/travelators.js'); walks = new Travelators({ lib, shared, world, audio: null, renderer }); } catch (e) { console.warn('no travelators:', e.message); }
 world.onCell = c => {
-  walks?.attach(c); if (!signs) return; const s = signs.acquire(c.key, c.def.anchors, { i: c.cx, row: Math.round(c.cz / 4), lap: 0, seed: world.seed, stage: 0 }); s.mesh.matrixAutoUpdate = false; s.mesh.matrix.copy(c.inst.root.matrix); s.mesh.matrixWorld.copy(c.inst.root.matrixWorld); scene.add(s.mesh);
+  walks?.attach(c); if (!signs) return; const s = signs.acquire(c.key, c.def.anchors.filter(a => !a.g || c.dress >> a.g & 1), { i: c.cx, row: Math.round(c.cz / 4), lap: 0, seed: world.seed, stage: 0 }); s.mesh.matrixAutoUpdate = false; s.mesh.matrix.copy(c.inst.root.matrix); s.mesh.matrixWorld.copy(c.inst.root.matrixWorld); scene.add(s.mesh);
   const twin = new THREE.Mesh(s.geometry, signs.material); twin.layers.set(LAYER.MIRROR); twin.matrixAutoUpdate = false; twin.matrixWorld.copy(c.inst.root.matrixWorld); scene.add(twin); sets.set(c.key, [s, twin]);
 };
 world.offCell = c => { walks?.detach(c); const s = sets.get(c.key); if (s) { scene.remove(s[0].mesh, s[1]); signs.release(c.key); sets.delete(c.key); } };
