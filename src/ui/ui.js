@@ -313,8 +313,8 @@ export class UI extends EventTarget {
   lowerThing(instant = false) { if (!this.reader.up) return; const s = rustle(this.held, false); this.reader.raise(false, instant); this.box.classList.remove('using'); if (s && !instant) this.sound(s, { up: false, soft: true }); }
   /** One line in the corner, with the key it is about ('map', 'pass') or none. */
   tip(text, action, seconds) { if (this.state === 'hud') this.hud.tip(text, action, seconds); }
-  /** For people who are listening rather than looking: what a screen in the hall has just answered, line by line. */
-  tell(lines) { this.captions.live.textContent = lines.map(t => /[.?!]$/.test(t) ? t : t + '.').join(' ').replace(/ ?\u221e/g, ' infinity'); }
+  /** For people who are listening rather than looking: what a screen in the hall has just answered, line by line. A line that begins small goes on with the sentence before it. */
+  tell(lines) { this.captions.live.textContent = lines.reduce((s, t) => s + (/[.?!]$/.test(s) || !/^[\p{Lu}\d]/u.test(t) ? ' ' : '. ') + t).replace(/[^.?!]$/, '$&.').replace(/ ?\u221e/g, ' infinity'); }
 
   /** Optional, every frame: radians the view turned to the right and down, walking speed in m/s. Paper lags behind the hand. */
   swayPass(yaw, pitch, speed) { const bob = this.settings.values.headBob; this.pass.sway(yaw, pitch, speed, bob); this.map.sway(yaw, pitch, speed, bob); this.reader.sway(yaw, pitch, speed, bob); }

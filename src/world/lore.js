@@ -161,7 +161,7 @@ export function makeFlight(r, w, avoid, said) {
   return { time: TIME, airline: a.name, hue: a.hue, no: `${a.code} ${no}`, dest: d.n, code: d.c, gate, remark: m.t, short: m.b, tone: m.tone };
 }
 /** What is shown at the gate that has no number. */
-export const LAST_FLIGHT = { airline: 'Still Air', hue: '#d8e6f2', no: 'S1 314', dest: 'ALL DESTINATIONS', remark: 'NOW BOARDING', short: 'BOARDING', tone: 'go' };
+export const LAST_FLIGHT = { airline: 'Still Air', hue: '#d8e6f2', no: 'TI 314', dest: 'ALL DESTINATIONS', remark: 'NOW BOARDING', short: 'BOARDING', tone: 'go' };
 /** A full screen of departures for one display. */
 export function flightsFor(ctx, n = 0, count = 10) {
   const r = rng(hash(ctx.seed || 1, ctx.i | 0, ctx.row | 0, n, 0xf11d)), w = strangeness(ctx), seen = new Set(), said = new Set();
@@ -198,7 +198,7 @@ export const SCREEN_MESSAGES = [
 
 /* ------------------------------------------------------ split-flap rows --------------------------------------------------- */
 
-/** "03:14 S1 314 BUDAPAST     B∞  DELAYED ∞": five fields in forty columns. Long destinations push the rest off the board. */
+/** "03:14 TI 314 BUDAPAST     B∞  DELAYED ∞": five fields in forty columns. Long destinations push the rest off the board. */
 export function boardRow(f, cols = 40) {
   const pad = (s, n) => (s.length > n ? s.slice(0, n) : s.padEnd(n)), head = `${pad(f.time, 5)} ${pad(f.no, 6)} `, room = cols - head.length;
   if (f.dest.length > 12) return pad(head + f.dest, cols);
@@ -218,7 +218,7 @@ export const centred = (s, cols = 30) => ' '.repeat(Math.max(0, (cols - s.length
 /** The k-th phrase, ready for FlipBoard.setRows(). */
 export const boardPhrase = k => BOARD_PHRASES[((k % BOARD_PHRASES.length) + BOARD_PHRASES.length) % BOARD_PHRASES.length].map(s => centred(s));
 /** For the moment the way home opens: every line says the same. */
-export const homeRows = (rows = 8, cols = 40) => Array.from({ length: rows }, () => boardRow({ time: TIME, no: 'S1 314', dest: 'HOME', gate: 'HERE', short: 'BOARDING' }, cols));
+export const homeRows = (rows = 8, cols = 40) => Array.from({ length: rows }, () => boardRow({ time: TIME, no: 'TI 314', dest: 'HOME', gate: 'HERE', short: 'BOARDING' }, cols));
 
 /* ====================================================== overhead signs =================================================== */
 

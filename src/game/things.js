@@ -5,8 +5,8 @@
 // it. The words are in world/messages.js, the pictures in ui/reader.js and ui/map.js, the sounds in audio/gadgets.js.
 //
 // A clue is always true. The first thing that is asked knows something, and after two that only have something to say the next one does
-// again. But nobody tells of a fourth place while there are three to go to: whoever knows something then speaks of those, and every crystal
-// one finds brings news. What a thing has told it tells again, for as long as it is still true.
+// again. But nobody tells of a fourth place while there are three to go to: whoever knows something then speaks of those, and finding one
+// of those three brings news. What a thing has told it tells again, for as long as it is still true.
 import * as THREE from 'three';
 import { hash, hash01 } from '../core/rng.js';
 import { CELL } from '../render/surface.js';
@@ -41,7 +41,7 @@ const NEAR = 1.35, LEASH = 1.75;                                    // metres: h
 /** Seconds into a call until the voice has named the place: whoever hangs up before that has learned nothing. */
 const SAID = [5.4, 3.9, 5.6, 3.4, 3.4];
 const RINGS = 3;                                                    // places to go to at a time: there is news again when one of them has been found
-const LINGER = 20;                                                  // seconds the map stays up by itself after it has been taken: long enough to read it
+const LINGER = 20, GLANCE = 5;                                      // seconds the map stays up by itself after it has been taken: long enough to read it, and for somebody who walks off with it
 const ANSWER = 6;                                                   // seconds for which a machine lets one read its answer before it offers itself again, which is written across it
 const CURRENT = 46, AGAIN = 1.6;                                    // metres a second at which a current runs down the halls: slow enough to watch. It comes three times, for one looks at one's hands first
 /** Where a check-in machine puts out a map, in its own metres like `at`, and how far one comes out of the slot. */
@@ -88,15 +88,17 @@ export class Things {
   ask(h, kind = h.t.use.show || h.t.use.act) {
     const g = this.game, left = 5 - g.stage, seed = g.seed; let m = this.told.get(h.key); if (m && m.clue >= 0 && g.taken[m.clue]) m = null;          // that is no longer true
     if (!m) {
-      const full = this.#rings() >= RINGS, list = full ? [0, 1, 2, 3, 4].filter(i => this.known[i] && !g.taken[i]) : this.#open(h.cell.cx * CELL, h.cell.cz * CELL), sure = !full && (!this.clues || this.plain >= 2), knows = list.length && (sure || hash01(seed, h.key, 0x77) < (h.t.use.knows ?? 0));
+      const full = this.#rings() >= RINGS, list = full ? [0, 1, 2, 3, 4].filter(i => this.#heard(i) && !g.taken[i]) : this.#open(h.cell.cx * CELL, h.cell.cz * CELL), sure = !full && (!this.clues || this.plain >= 2), knows = list.length && (sure || hash01(seed, h.key, 0x77) < (h.t.use.knows ?? 0));
       if (knows && full) m = { clue: list[(this.turns.round = (this.turns.round | 0) + 1) % list.length], turn: 0 }; else if (knows) { m = { clue: list[list.length > 1 && hash01(seed, h.key, 0x78) < .25 ? 1 : 0], turn: 0 }; this.clues++; this.plain = 0; } else { m = { clue: -1, turn: this.turns[kind] = (this.turns[kind] ?? -1) + 1 }; this.plain++; } if (!this.told.has(h.key)) this.read++; this.told.set(h.key, m);
     }
     const P = g.player.pos, q = g.places[m.clue]; return { seed, key: h.key & 0xffff, turn: m.turn, left, clue: m.clue < 0 ? null : { id: m.clue, dist: g.world.walkDistance(P.x, P.z, q.x, q.z) }, stats: { distance: g.player.distance, gates: g.gates, minutes: g.clock / 60, read: this.read } };
   }
-  /** Places one knows of and has not been to. */
-  #rings() { let n = 0; for (let i = 0; i < 5; i++) if (this.known[i] && !this.game.taken[i]) n++; return n; }
+  /** Does one know of that place, or is somebody about to say it: a machine that is still thinking, a thing that is still in the hand? */
+  #heard(i) { if (this.known[i] || this.open?.clue === i) return true; for (const m of this.machines.values()) if (m.step === 'busy' && m.c.clue?.id === i) return true; return false; }
+  /** How many of those there are where one has not been. */
+  #rings() { let n = 0; for (let i = 0; i < 5; i++) if (!this.game.taken[i] && this.#heard(i)) n++; return n; }
   /** Crystals nobody has told us about yet, nearest first. */
-  #open(x, z) { const g = this.game, d = i => g.world.walkDistance(x, z, g.places[i].x, g.places[i].z); return [0, 1, 2, 3, 4].filter(i => !g.taken[i] && !this.known[i]).sort((a, b) => d(a) - d(b)); }
+  #open(x, z) { const g = this.game, d = i => g.world.walkDistance(x, z, g.places[i].x, g.places[i].z); return [0, 1, 2, 3, 4].filter(i => !g.taken[i] && !this.#heard(i)).sort((a, b) => d(a) - d(b)); }
   /** From now on one knows where that is. quiet: several at once, and somebody else says so. */
   learn(id, quiet = false) {
     if (id === undefined || id < 0 || this.known[id] || this.game.taken[id]) return false; this.known[id] = true; this.game.boards?.(); if (!quiet) this.game.ui?.tip?.(this.has ? `${say.PLACES[id]} is marked on your map` : `${say.PLACES[id]}. Worth remembering`, this.has ? 'map' : null); return true;
@@ -108,7 +110,7 @@ export class Things {
   /** Put down whatever one is holding, take off the headphones, hang up. */
   leave(quiet = false) {
     const o = this.open; if (!o) return; this.open = null; const A = this.game.audio, ear = o.kind === 'call' || o.kind === 'listen'; if (ear && o.t < o.ends) this.game.ui?.caption?.(null);                         // what one does not want to hear one need not read either
-    if (o.kind === 'call') A?.hangUp?.(); else if (o.kind === 'listen') { o.sound?.stop?.(.3); A?.play('touch', { soft: true }); } else this.game.ui?.lowerThing?.(); if (!quiet && o.clue >= 0 && o.t > (o.kind === 'call' ? SAID[o.clue] : o.kind === 'listen' ? 1.5 : 0)) this.learn(o.clue);
+    if (o.kind === 'call') A?.hangUp?.(); else if (o.kind === 'listen') { o.sound?.stop?.(.3); if (!quiet) A?.play('touch', { soft: true }); } else this.game.ui?.lowerThing?.(); if (!quiet && o.clue >= 0 && o.t > (o.kind === 'call' ? SAID[o.clue] : o.kind === 'listen' ? 1.5 : 0)) this.learn(o.clue);
   }
 
   /** The first map has the two nearest rooms ringed by somebody who had it before. Other maps know what is near where they lie. */
@@ -199,7 +201,7 @@ export class Things {
     if (this.later && (this.later.t -= dt) <= 0) { ui?.caption?.(this.later.text, { seconds: 4.5 }); this.later = null; }
     // ---- the loudspeakers mention the maps to somebody who has walked past them
     if (playing && !this.has && (this.notice -= dt) <= 0) this.notice = g.audio?.announce?.({ id: 'maps' }) ? 1e9 : 4;
-    if (this.stay > 0 && ((this.stay -= dt) <= 0 ||  (this.stay < LINGER - 3 && g.player.distance > this.from + 3))) { this.stay = 0; ui?.toggleMap?.(false); if (!this.pocket) { this.pocket = true; ui?.tip?.('The map is in your pocket', 'map', 8); } }
+    if (this.stay > 0 && ((this.stay -= dt) <= 0 ||  (this.stay < LINGER - GLANCE && g.player.distance > this.from + 4))) { this.stay = 0; ui?.toggleMap?.(false); if (!this.pocket) { this.pocket = true; ui?.tip?.('The map is in your pocket', 'map', 8); } }
     // ---- where one has been, in steps of six metres
     const T = this.trail, l = T[T.length - 1]; if (playing && (!l || Math.hypot(P.x - T.x, P.z - T.z) > 6)) { const plan = this.#plan(); onSheet(plan, P.x, P.z, this.at); T.push([this.at[0], this.at[1]]); T.x = P.x; T.z = P.z; if (T.length > 600) T.shift(); }
     if (ui?.mapUp) { this.show(); } if (ui?.holding && (this.lit = (this.lit | 0) + 1) % 5 === 0) { w.ambientAt(P.x, 1.35, P.z, this.amb); ui.setHeldLight?.(this.amb); }

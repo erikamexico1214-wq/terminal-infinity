@@ -33587,7 +33587,7 @@ function makeFlight(r, w, avoid, said) {
   if (d.n === "HERE" || d.n === "THIS AIRPORT") gate2 = "HERE";
   return { time: TIME, airline: a.name, hue: a.hue, no: `${a.code} ${no}`, dest: d.n, code: d.c, gate: gate2, remark: m.t, short: m.b, tone: m.tone };
 }
-var LAST_FLIGHT = { airline: "Still Air", hue: "#d8e6f2", no: "S1 314", dest: "ALL DESTINATIONS", remark: "NOW BOARDING", short: "BOARDING", tone: "go" };
+var LAST_FLIGHT = { airline: "Still Air", hue: "#d8e6f2", no: "TI 314", dest: "ALL DESTINATIONS", remark: "NOW BOARDING", short: "BOARDING", tone: "go" };
 function flightsFor(ctx, n = 0, count = 10) {
   const r = rng(hash(ctx.seed || 1, ctx.i | 0, ctx.row | 0, n, 61725)), w = strangeness(ctx), seen = /* @__PURE__ */ new Set(), said = /* @__PURE__ */ new Set();
   return Array.from({ length: count }, () => makeFlight(r, w, seen, said));
@@ -33644,7 +33644,7 @@ var BOARD_PHRASES = [
 ];
 var centred = (s, cols = 30) => " ".repeat(Math.max(0, cols - s.length >> 1)) + s;
 var boardPhrase = (k) => BOARD_PHRASES[(k % BOARD_PHRASES.length + BOARD_PHRASES.length) % BOARD_PHRASES.length].map((s) => centred(s));
-var homeRows = (rows = 8, cols = 40) => Array.from({ length: rows }, () => boardRow({ time: TIME, no: "S1 314", dest: "HOME", gate: "HERE", short: "BOARDING" }, cols));
+var homeRows = (rows = 8, cols = 40) => Array.from({ length: rows }, () => boardRow({ time: TIME, no: "TI 314", dest: "HOME", gate: "HERE", short: "BOARDING" }, cols));
 var WAY = {
   wc: { label: "Toilets", subs: ["2 minutes", "Also ahead", "As before", "Nobody is waiting"] },
   claim: { label: "Baggage claim", subs: ["Halls 1–3", "Halls 3–1", "Your bag is early", "For bags you remember"] },
@@ -53463,9 +53463,9 @@ var UI = class extends EventTarget {
   tip(text3, action, seconds) {
     if (this.state === "hud") this.hud.tip(text3, action, seconds);
   }
-  /** For people who are listening rather than looking: what a screen in the hall has just answered, line by line. */
+  /** For people who are listening rather than looking: what a screen in the hall has just answered, line by line. A line that begins small goes on with the sentence before it. */
   tell(lines) {
-    this.captions.live.textContent = lines.map((t) => /[.?!]$/.test(t) ? t : t + ".").join(" ").replace(/ ?\u221e/g, " infinity");
+    this.captions.live.textContent = lines.reduce((s, t) => s + (/[.?!]$/.test(s) || !/^[\p{Lu}\d]/u.test(t) ? " " : ". ") + t).replace(/[^.?!]$/, "$&.").replace(/ ?\u221e/g, " infinity");
   }
   /** Optional, every frame: radians the view turned to the right and down, walking speed in m/s. Paper lags behind the hand. */
   swayPass(yaw, pitch, speed) {
@@ -56253,6 +56253,7 @@ var LEASH = 1.75;
 var SAID = [5.4, 3.9, 5.6, 3.4, 3.4];
 var RINGS2 = 3;
 var LINGER = 20;
+var GLANCE = 5;
 var ANSWER = 6;
 var CURRENT2 = 46;
 var AGAIN2 = 1.6;
@@ -56391,7 +56392,7 @@ var Things = class _Things {
     let m = this.told.get(h.key);
     if (m && m.clue >= 0 && g.taken[m.clue]) m = null;
     if (!m) {
-      const full = this.#rings() >= RINGS2, list = full ? [0, 1, 2, 3, 4].filter((i) => this.known[i] && !g.taken[i]) : this.#open(h.cell.cx * CELL, h.cell.cz * CELL), sure = !full && (!this.clues || this.plain >= 2), knows = list.length && (sure || hash01(seed, h.key, 119) < (h.t.use.knows ?? 0));
+      const full = this.#rings() >= RINGS2, list = full ? [0, 1, 2, 3, 4].filter((i) => this.#heard(i) && !g.taken[i]) : this.#open(h.cell.cx * CELL, h.cell.cz * CELL), sure = !full && (!this.clues || this.plain >= 2), knows = list.length && (sure || hash01(seed, h.key, 119) < (h.t.use.knows ?? 0));
       if (knows && full) m = { clue: list[(this.turns.round = (this.turns.round | 0) + 1) % list.length], turn: 0 };
       else if (knows) {
         m = { clue: list[list.length > 1 && hash01(seed, h.key, 120) < 0.25 ? 1 : 0], turn: 0 };
@@ -56407,16 +56408,22 @@ var Things = class _Things {
     const P = g.player.pos, q = g.places[m.clue];
     return { seed, key: h.key & 65535, turn: m.turn, left, clue: m.clue < 0 ? null : { id: m.clue, dist: g.world.walkDistance(P.x, P.z, q.x, q.z) }, stats: { distance: g.player.distance, gates: g.gates, minutes: g.clock / 60, read: this.read } };
   }
-  /** Places one knows of and has not been to. */
+  /** Does one know of that place, or is somebody about to say it: a machine that is still thinking, a thing that is still in the hand? */
+  #heard(i) {
+    if (this.known[i] || this.open?.clue === i) return true;
+    for (const m of this.machines.values()) if (m.step === "busy" && m.c.clue?.id === i) return true;
+    return false;
+  }
+  /** How many of those there are where one has not been. */
   #rings() {
     let n = 0;
-    for (let i = 0; i < 5; i++) if (this.known[i] && !this.game.taken[i]) n++;
+    for (let i = 0; i < 5; i++) if (!this.game.taken[i] && this.#heard(i)) n++;
     return n;
   }
   /** Crystals nobody has told us about yet, nearest first. */
   #open(x, z) {
     const g = this.game, d = (i) => g.world.walkDistance(x, z, g.places[i].x, g.places[i].z);
-    return [0, 1, 2, 3, 4].filter((i) => !g.taken[i] && !this.known[i]).sort((a, b) => d(a) - d(b));
+    return [0, 1, 2, 3, 4].filter((i) => !g.taken[i] && !this.#heard(i)).sort((a, b) => d(a) - d(b));
   }
   /** From now on one knows where that is. quiet: several at once, and somebody else says so. */
   learn(id, quiet = false) {
@@ -56452,7 +56459,7 @@ var Things = class _Things {
     if (o.kind === "call") A?.hangUp?.();
     else if (o.kind === "listen") {
       o.sound?.stop?.(0.3);
-      A?.play("touch", { soft: true });
+      if (!quiet) A?.play("touch", { soft: true });
     } else this.game.ui?.lowerThing?.();
     if (!quiet && o.clue >= 0 && o.t > (o.kind === "call" ? SAID[o.clue] : o.kind === "listen" ? 1.5 : 0)) this.learn(o.clue);
   }
@@ -56754,7 +56761,7 @@ var Things = class _Things {
       this.later = null;
     }
     if (playing && !this.has && (this.notice -= dt) <= 0) this.notice = g.audio?.announce?.({ id: "maps" }) ? 1e9 : 4;
-    if (this.stay > 0 && ((this.stay -= dt) <= 0 || this.stay < LINGER - 3 && g.player.distance > this.from + 3)) {
+    if (this.stay > 0 && ((this.stay -= dt) <= 0 || this.stay < LINGER - GLANCE && g.player.distance > this.from + 4)) {
       this.stay = 0;
       ui2?.toggleMap?.(false);
       if (!this.pocket) {
@@ -60848,7 +60855,7 @@ var Hub = class {
   }
   /** The one flight that is really there, and how many of the five things it is waiting for have been found. */
   homeRow() {
-    return boardRow({ time: TIME, no: "S1 314", dest: "HOME", gate: "◆", short: this.stage >= 5 ? "GO TO GATE" : `${this.stage}/5` });
+    return boardRow({ time: TIME, no: "TI 314", dest: "HOME", gate: "◆", short: this.stage >= 5 ? "GO TO GATE" : `${this.stage}/5` });
   }
   /* ---- building it, once ---- */
   buildPrint(four, dials, screen3, phone2) {

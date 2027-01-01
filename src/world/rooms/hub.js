@@ -296,7 +296,7 @@ export default class Hub {
   get interactables() { return this.list; }
   ctx() { const c = this.cell; return { i: c ? c.cx : 0, row: c ? Math.round(c.cz / 4) : 0, lap: 0, seed: this.world.seed | 0 || 1, stage: this.stage }; }
   /** The one flight that is really there, and how many of the five things it is waiting for have been found. */
-  homeRow() { return lore.boardRow({ time: lore.TIME, no: 'S1 314', dest: 'HOME', gate: '\u25c6', short: this.stage >= 5 ? 'GO TO GATE' : `${this.stage}/5` }); }
+  homeRow() { return lore.boardRow({ time: lore.TIME, no: 'TI 314', dest: 'HOME', gate: '\u25c6', short: this.stage >= 5 ? 'GO TO GATE' : `${this.stage}/5` }); }
 
   /* ---- building it, once ---- */
   buildPrint(four, dials, screen, phone) {
