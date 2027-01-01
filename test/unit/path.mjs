@@ -12,14 +12,16 @@ export function finder(world, step = .4, body = .3) {
       const [, k, i, j] = pop(); if (done.has(k)) continue; done.add(k);
       if (H(i, j) <= near) { const out = []; for (let q = k; q !== undefined; q = from.get(q)) out.push([(Math.floor(q / 65536) - 32768) * step, (q % 65536 - 32768) * step, low.get(q) || 0]); return out.reverse(); }
       for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-        const u = i + a, v = j + b, q = key(u, v); if (done.has(q)) continue; const c = clear(u * step, v * step, 0); let w = 1, l = 0; if (c < body) { if (clear(u * step, v * step, 1) < body) continue; w = 2.5; l = 1; } else if (c < .6) w = 1 + (.6 - c) * 3;
+        const u = i + a, v = j + b, q = key(u, v); if (done.has(q)) continue; const on = low => Math.min(clear(u * step, v * step, low), clear((i + u) * step / 2, (j + v) * step / 2, low)), c = on(0); let w = 1, l = 0;       // half way counts too: a corner can be tighter than both ends
+        if (c < body) { if (on(1) < body) continue; w = 2.5; l = 1; } else if (c < .6) w = 1 + (.6 - c) * 3;
         const g = cost.get(k) + Math.hypot(a, b) * step * w; if (g < (cost.get(q) ?? 1e9)) { cost.set(q, g); from.set(q, k); low.set(q, l); push(g + H(u, v), q, u, v); }
       }
     } return null;
   };
 }
-/** Follow a path: returns { yaw, done, crouch } for a body at (x, z). The path is consumed as it goes. */
+/** Follow a path: returns { yaw, done, crouch } for a body at (x, z). The path is consumed as it goes, a step at a time: the nearest point of it may lie behind a rope. */
 export function follow(path, x, z) {
-  while (path.length > 1 && Math.hypot(path[0][0] - x, path[0][1] - z) < .75) path.shift(); if (!path.length) return { done: true }; let near = 0, d = 1e9; for (let i = 0; i < Math.min(12, path.length); i++) { const e = Math.hypot(path[i][0] - x, path[i][1] - z); if (e < d) { d = e; near = i; } } if (near) path.splice(0, near);
-  const t = path[Math.min(1, path.length - 1)], e = Math.hypot(t[0] - x, t[1] - z); return { yaw: Math.atan2(-(t[0] - x), -(t[1] - z)), done: path.length === 1 && e < .5, crouch: path.slice(0, 5).some(p => p[2]) };
+  for (let i = 0; i < 8 && i < path.length; i++) if (path[i][2]) path.low = path[i];                                       // stay down until the low place is well behind
+  while (path.length > 1 && Math.hypot(path[0][0] - x, path[0][1] - z) < .38) path.shift(); if (!path.length) return { done: true }; let near = 0, d = 1e9; for (let i = 0; i < Math.min(4, path.length); i++) { const e = Math.hypot(path[i][0] - x, path[i][1] - z); if (e < d) { d = e; near = i; } } if (near) path.splice(0, near);
+  const t = path[Math.min(1, path.length - 1)], e = Math.hypot(t[0] - x, t[1] - z); return { yaw: Math.atan2(-(t[0] - x), -(t[1] - z)), done: path.length === 1 && e < .5, crouch: path.slice(0, 5).some(p => p[2]) || !!path.low && Math.hypot(path.low[0] - x, path.low[1] - z) < 1.3 };
 }

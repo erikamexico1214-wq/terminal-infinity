@@ -43,7 +43,7 @@ export class Game {
     const hs = this.homeScene = new THREE.Scene(); hs.matrixWorldAutoUpdate = false; hs.matrixAutoUpdate = false; this.homeWorld = new SoloWorld({ library: lib, shared, host: world }, 'home', 4, 2); hs.add(this.homeWorld.group); this.homeWorld.update(new THREE.Vector3(4 * CELL, 0, 2 * CELL), 0); this.home = new x.rooms.home({ lib, shared, world: this.homeWorld, audio, renderer }); this.home.attach(this.homeWorld.list[0]);
     this.viewCam = new THREE.PerspectiveCamera(); this.viewCam.matrixAutoUpdate = false; this.viewCam.matrixWorldAutoUpdate = false; this.homeClear = new THREE.Color(.02, .03, .05);
 
-    this.places = HOLDS.map(() => new THREE.Vector3()); this.pose = HOLDS.map(() => ({ pos: new THREE.Vector3(), quat: new THREE.Quaternion() })); this.shown = [false, false, false, false, false]; this.hubAt = [0, 0]; this.machinePos = new THREE.Vector3(); this.f = new THREE.Vector3(); this.v = new THREE.Vector3(); this.q = new THREE.Vector3(); this.r2 = [0, 0]; this.prev = new THREE.Vector3(); this.tubes = [0, 1, 2, 3].map(() => ({ pos: { x: 0, y: 4.9, z: 0 }, level: 1, failing: false })); this.near = [];
+    this.places = HOLDS.map(() => new THREE.Vector3()); this.pose = HOLDS.map(() => ({ pos: new THREE.Vector3(), quat: new THREE.Quaternion(), locked: false })); this.shown = [false, false, false, false, false]; this.hubAt = [0, 0]; this.machinePos = new THREE.Vector3(); this.f = new THREE.Vector3(); this.v = new THREE.Vector3(); this.q = new THREE.Vector3(); this.r2 = [0, 0]; this.prev = new THREE.Vector3(); this.tubes = [0, 1, 2, 3].map(() => ({ pos: { x: 0, y: 4.9, z: 0 }, level: 1, failing: false })); this.near = [];
     this.roomState = { player: this.player.pos, camera: this.cam, taken: false, stage: 0, reduceFlashing: false, takenIn: n => this.takenIn(n) }; this.heard = { machine: { pos: this.machinePos, dist: 99, inserted: 0 }, tubes: this.tubes, crystal: null, remaining: [] }; this.cry = { id: 0, pos: null, dist: 0, strength: 0 }; this.guide = { bearing: 0, distance: 0, label: 'The machine' };
     this.reset(1);
   }
@@ -109,7 +109,7 @@ export class Game {
     const P = this.player.pos, w = this.world, h = w.locate('hub', P.x, P.z); this.hubAt[0] = h[0]; this.hubAt[1] = h[1]; this.shown.fill(false);
     for (let i = 0; i < 5; i++) {
       if (this.taken[i]) continue; const name = HOLDS[i], at = w.locate(name, P.x, P.z), def = this.lib.modules.get(name), a = def.crystal ??= def.anchors.find(q => q.t === 'crystal') || { p: [0, 1.2, 0] }, c = w.cell(at[0], at[1]), room = c && this.rooms.at[name] === c ? this.rooms.get(name) : null, p = this.pose[i]; const rot = name === 'jetway' ? 1 : 0;
-      this.places[i].set(at[0] * CELL + (rot ? a.p[2] : a.p[0]), a.p[1], at[1] * CELL + (rot ? -a.p[0] : a.p[2])); this.shown[i] = !!c; p.quat.identity(); p.pos.copy(this.places[i]); if (room?.crystalPose) { if (room.crystalPose(this.time, p) === false) this.shown[i] = false; else this.places[i].copy(p.pos); }
+      this.places[i].set(at[0] * CELL + (rot ? a.p[2] : a.p[0]), a.p[1], at[1] * CELL + (rot ? -a.p[0] : a.p[2])); this.shown[i] = !!c; p.locked = false; p.quat.identity(); p.pos.copy(this.places[i]); if (room?.crystalPose) { if (room.crystalPose(this.time, p) === false) this.shown[i] = false; else this.places[i].copy(p.pos); }
     }
     const c = w.cell(h[0], h[1]); this.hub = c || null; const def = this.lib.modules.get('hub'), m = def.machine ??= def.anchors.find(a => a.t === 'machine') || { p: [0, 0, 0], r: Math.PI / 2 }, g = def.portal ??= def.anchors.find(a => a.t === 'portal') || { p: [2.6, 0, 0], r: Math.PI / 2 };
     this.machinePos.set(h[0] * CELL + m.p[0], m.p[1], h[1] * CELL + m.p[2]); this.machine.group.visible = !!c; this.machine.group.position.copy(this.machinePos); this.machine.group.rotation.y = m.r || 0; this.portal.group.position.set(h[0] * CELL + g.p[0], g.p[1], h[1] * CELL + g.p[2]); this.portal.group.rotation.y = g.r || 0;
@@ -122,14 +122,17 @@ export class Game {
   find() {
     const cam = this.cam, e = cam.matrixWorld.elements, f = this.f.set(-e[8], -e[9], -e[10]), eye = this.v.set(e[12], e[13], e[14]), P = this.player.pos; let best = null, bs = -1; if (this.busy > 0 && this.collecting >= 0) return null;
     const look = (p, reach, cone) => { const dx = p.x - eye.x, dy = p.y - eye.y, dz = p.z - eye.z, d = Math.hypot(dx, dy, dz); if (d > reach) return -1; const c = (dx * f.x + dy * f.y + dz * f.z) / (d || 1); return c > cone ? c + .2 * (1 - d / reach) : -1; };
-    for (let i = 0; i < 5; i++) if (!this.taken[i] && this.shown[i]) { const s = look(this.places[i], REACH, .86); if (s > bs) { bs = s; best = { kind: 'crystal', id: i, verb: 'Take the crystal' }; } }
+    for (let i = 0; i < 5; i++) if (!this.taken[i] && this.shown[i] && !this.pose[i].locked) { const s = look(this.places[i], REACH, .86); if (s > bs) { bs = s; best = { kind: 'crystal', id: i, verb: 'Take the crystal' }; } }
     for (const i of this.rooms.interactables()) { if (i.enabled === false) continue; const flat = Math.hypot(i.pos.x - P.x, i.pos.z - P.z); if (flat > i.radius) continue; const s = look(i.pos, i.radius + 1.6, .82) - .08; if (s > bs) { bs = s; best = { kind: 'room', verb: i.verb, use: i }; } }
     if (this.hub && this.carried.length && !this.machine.moving && this.machine.canInteract(cam)) { const s = 1.05; if (s > bs) { bs = s; best = { kind: 'machine', verb: `Insert ${CRYSTALS[this.carried[0]].name}` }; } }
+    if (!best) for (let i = 0; i < 5; i++) if (!this.taken[i] && this.shown[i] && this.pose[i].locked && look(this.places[i], REACH + .35, .80) > 0) best = { kind: 'locked', id: i, verb: 'Reach in' };
     return best;
   }
   interact() {
-    if (this.state !== 'play') return; const u = this.find(); if (!u) return; if (u.kind === 'crystal') this.take(u.id); else if (u.kind === 'room') u.use.act(); else this.insert();
+    if (this.state !== 'play') return; const u = this.find(); if (!u) return; if (u.kind === 'crystal') this.take(u.id); else if (u.kind === 'room') u.use.act(); else if (u.kind === 'locked') this.outOfReach(u.id); else this.insert();
   }
+  /** A hand is too short for the tunnel of a scanner. Say what would help. */
+  outOfReach(i) { this.audio?.play('tubeTick', { pos: this.places[i], gain: .5 }); this.ui?.caption?.('Too far in. The belt would have to bring it out.', { seconds: 4.5 }); }
   take(i) {
     this.taken[i] = true; this.carried.push(i); this.order.push(i); this.world.mood = this.order.length; this.collecting = i; this.busy = 1.3; this.crystals[i].object.position.copy(this.places[i]); this.crystals[i].collect(this.cam); this.audio?.play('pickup', { id: i }); this.director.breathe(.8, 1.1, 3.6); this.travellers.startle(1.1, 3.2 + this.stage * .6); this.glow(); this.syncMachine(); this.ui?.showCrystals?.(5); this.resign(); this.director.nextBlack = Math.min(this.director.nextBlack, 40);
   }
