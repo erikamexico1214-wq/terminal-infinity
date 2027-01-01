@@ -249,13 +249,13 @@ function facing(e, yaw, rear) {
 }
 
 /** What an anchor should show, as plain data (null: nothing). */
-function describe(a, k, nth, ctx, rear, all) {
+export function describe(a, k, nth, ctx, rear, all) {
   const W = Math.round(a.w * 1000), H = Math.round(a.h * 1000), n = a.n ?? nth, tag = lore.assetTag(ctx, k), seed = hash(ctx.seed || 1, ctx.i | 0, ctx.row | 0, k) & 0xffff, yaw = a.r || 0, turned = ctx.rot || 0;
   switch (a.t) {
     case 'way': {
       const hx = (rear ? 1 : -1) * Math.sin(yaw + turned), hz = (rear ? 1 : -1) * Math.cos(yaw + turned), along = Math.abs(hx) > .7;       // which way in the world its reader walks: piers and gate numbers run along x
       const room = Math.max(1, Math.round(W / H / 3.8) - (ctx.home && W / H < 8.5 ? 1 : 0));                                   // how many items fit without shrinking
-      const items = (a.ways || ctx.ways || lore.waysFor(ctx, n, along ? Math.sign(hx) : 0, Math.sign(-hz)).slice(0, room)).map((w, j) => ({ icon: w.icon, label: w.label, sub: w.sub ?? (a.ways ? '' : lore.waySub(w.icon, ctx, j)), dir: w.own ? w.dir : facing(w, yaw, rear) }));
+      const items = (a.ways || ctx.ways || lore.trueWays(lore.waysFor(ctx, n, along ? Math.sign(hx) : 0, Math.sign(-hz)), ctx, n, room)).map((w, j) => ({ icon: w.icon, label: w.label, sub: w.sub ?? (a.ways ? '' : lore.waySub(w.icon, ctx, j)), dir: w.own ? w.dir : facing(w, yaw, rear) }));
       const home = ctx.home ? { dir: facing(ctx.home, yaw, rear), dist: Math.round(ctx.home.dist) } : null;
       return { type: 'way', W, H, items, home, tag, ghost: seed % 5 === 0 ? 'Gates 1\u201319' : '', seed };
     }
@@ -510,13 +510,14 @@ class SignSet {
 
   /**
    * Tell the cell what has changed. Cheap enough for every frame; pass any of:
-   *   home, ways   new directions; overhead signs are repainted at the front of the queue
+   *   home, ways, places   new directions; overhead signs are repainted at the front of the queue
    *   looked       false while no camera can see the cell: only then do departures change, and signs pick up a new `stage`
    */
   update(ctx = {}) {
     const c = this.ctx; let turn = false;
     if ('home' in ctx) { const a = c.home, b = ctx.home; if (!a !== !b || (b && (a.dir !== b.dir || Math.round(a.dist) !== Math.round(b.dist) || a.to?.[0] !== b.to?.[0] || a.to?.[1] !== b.to?.[1]))) { c.home = b ? { ...b } : null; turn = true; } }
     if ('ways' in ctx && ctx.ways !== c.ways) { c.ways = ctx.ways; turn = true; }
+    if ('places' in ctx && String(ctx.places?.map(p => p.id + (p.found ? '-' : '+'))) !== String(c.places?.map(p => p.id + (p.found ? '-' : '+')))) { c.places = ctx.places; turn = true; }
     if (turn) this.#specify(f => f.a.t === 'way', true);
     if (ctx.looked !== false) return;
     if (ctx.stage !== undefined && ctx.stage !== c.stage) { c.stage = ctx.stage; this.#specify(f => f.a.t !== 'fids' && !f.a.t.startsWith('ad')); }

@@ -7,8 +7,9 @@ A first-person exploration game for the browser. One run takes seven to fifteen 
 
 ## Play
 
-`dist/terminal-infinity.html` is the whole game in one file: open it in a current Chrome, Edge, Firefox or Safari. It loads
-nothing from the network. `dist/site/` is the same game as separate files, for a web server.
+`dist/terminal-infinity.html` is the whole game in one file: open it in a current browser with WebGL 2. It loads nothing from
+the network. `dist/site/` is the same game as separate files, for a web server. Every test here runs in Chromium; Firefox and
+Safari use the same standard features but have not been tried.
 
 |                    | Keyboard and mouse   | Touch                    | Gamepad              |
 | ------------------ | -------------------- | ------------------------ | -------------------- |
@@ -52,6 +53,7 @@ npm test
 ```
 
 ```bash
+npx playwright install chromium
 node test/e2e/run.mjs --shots .cache/shots
 ```
 
@@ -62,6 +64,6 @@ node tools/build.mjs
 ```
 
 The baked rooms in `assets/` are checked in, so the pipeline is only needed after changing a room. It runs inside Blender's
-Python (`pip install bpy pillow`): `PY=/path/to/python pipeline/bake_all.sh final hub gate_a`.
+Python (`pip install bpy pillow scipy`): `PY=/path/to/python pipeline/bake_all.sh final hub gate_a`.
 
 Third-party material and licences: see `CREDITS.md`.

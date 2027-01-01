@@ -184,7 +184,7 @@ def floors(m):
 
 def ceiling(m):
     """Open black grid at 3.5 m; above it nothing but darkness and two ducts."""
-    m.add(K.floor_quad(-11.4,-12,11.4,12,4.95,'void_black',down=True),.12); y1=FRONT-.01
+    m.add(K.floor_quad(-11.72,-12,11.72,12,4.95,'void_black',down=True),.12); y1=FRONT-.01
     def blade(ax, a0, a1, c, z, w, h):                                                                    # nobody will ever see its upper edge
         n=max(1,math.ceil((a1-a0)/3.2)); P=[]; F=[]
         for i in range(n+1): a=a0+(a1-a0)*i/n; P+=[(c+u,a,z+v) if ax=='y' else (a,c+u,z+v) for u,v in ((-w/2,h/2),(-w/2,-h/2),(w/2,-h/2),(w/2,h/2))]

@@ -406,7 +406,7 @@ def build():
     for s in (-1,1): bench(m,7.6,s*4.6,90)
     m.put('mug',(.92,-4.4+1.98,.74),200); m.put('phone_flat',(.95,4.4+.86,.74),70)
     # left behind, on some nights
-    m.put('coat_on_seat',(7.6,4.9,.02),-90,1); m.put('backpack_floor',(7.0,3.9,0),-60,1); m.put('briefcase',(4.0,-4.4,.752),84,1)
+    m.put('newspaper',(7.6,4.9,.467),-90,1); m.put('backpack_floor',(7.0,3.9,0),-60,1); m.put('briefcase',(4.0,-4.4,.752),84,1)
     m.put('umbrella_folded',(7.62,-4.6,.468),88,2); m.put('book_open',(7.6,-3.98,.468),30,2); m.put('duffel',(-9.0,3.55,0),20,2)
     m.put('sign_wet',(4.9,-2.3,0),30,3); m.put('wheelchair',(1.5,-8.35,0),75,3)
     A.neighbours(m); markers(m)

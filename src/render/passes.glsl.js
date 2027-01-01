@@ -77,7 +77,10 @@ void main() {
   if (off) { outColor = vec4(dec(cur), 1.); return; }
   vec4 h = catmull(tHist, pv, uOutSize); vec3 hist = enc(max(h.rgb, 0.));
   float speed = length((pv - vUv) * uOutSize), g = mix(1.35, .85, clamp(speed * .08, 0., 1.)); vec3 lo = max(mn, m - sd * g), hi = min(mx, m + sd * g), ctr = .5 * (lo + hi), ext = .5 * (hi - lo) + 1e-4, dv = hist - ctr, u = abs(dv / ext); float mu = max(u.x, max(u.y, u.z));
-  if (mu > 1.) hist = ctr + dv / mu;
+  // While the picture stands still a thin line may fall between the samples for a frame, and a lamp may change: then give in slowly, or the
+  // slats of the ceiling break up into dashes. Another colour or a very
+  // different brightness means that somebody has walked in or out of this spot: that is believed at once.
+  if (mu > 1.) { vec3 fit = ctr + dv / mu, e = hist - fit; float other = (abs(e.x) + 3.5 * length(e.yz)) / (hist.x + fit.x + .02); hist = mix(hist, fit, max(mix(.35, 1., smoothstep(.16, .40, other)), clamp(speed * .5, 0., 1.))); }
   float a = uBlend * mix(.45, 1., best) + clamp(speed * .004, 0., .10); outColor = vec4(dec(mix(hist, cur, clamp(a, 0., 1.))), 1.);
 }`;
 

@@ -63,7 +63,7 @@ export default class Lounge {
     this.note = { pos: this.keyboard, radius: 1.45, verb: 'Play the next note', enabled: false, act: () => this.play() }; this.bell = { pos: new THREE.Vector3(), radius: 1.5, verb: 'Ring', enabled: false, act: () => this.ring() }; this.list = [this.note, this.bell];
     // --- lamps
     this.breathe = (cx, cz, t, m, cell) => {
-      if (cell !== this.cell || !cell) return; const b = breathing(this.t) - .5, k = this.calm ? 0 : this.alive, heard = this.calm ? 0 : this.heard;
+      if (cell !== this.cell || !cell) return; const b = breathing(this.audio?.breath ?? this.t) - .5, k = this.calm ? 0 : this.alive, heard = this.calm ? 0 : this.heard;
       m.acc *= (1 + .030 * 2 * b * k) * (.93 + .07 * this.alive) * (1 - .16 * heard); m.special *= 1 + (this.calm ? .16 : .46) * b;
     };
     this.reset(); this.sit(this.mute);
@@ -130,7 +130,7 @@ export default class Lounge {
   // ------------------------------------------------------------------ the crystal
   /** One slow turn over the strings, up with every breath in, leaning a little into the curve. */
   crystalPose(t, out) {
-    const a = this.crystal, c = this.cell; if (!a || !c) return; const q = t * TAU / ORBIT, r = a.orbit ?? .1, b = breathing(t); this.world.toWorld(c, a.p[0] + r * Math.cos(q), a.p[2] + r * .8 * Math.sin(q), this.w);
+    const a = this.crystal, c = this.cell; if (!a || !c) return; const q = t * TAU / ORBIT, r = a.orbit ?? .1, b = breathing(this.audio?.breath ?? t); this.world.toWorld(c, a.p[0] + r * Math.cos(q), a.p[2] + r * .8 * Math.sin(q), this.w);
     out.pos.set(this.w[0], a.p[1] + .060 * (b - .45) + .007 * Math.sin(t * .83), this.w[1]); out.quat?.set(.035 * Math.sin(q), 0, -.035 * Math.cos(q), 1).normalize();
   }
 

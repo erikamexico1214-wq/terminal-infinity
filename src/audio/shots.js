@@ -44,23 +44,25 @@ export const ONE_SHOTS = {
       e.shot(e.resolved ? 'chime.b' : 'chime.a', { pos, group: 'voice', ref: 6, wet: 0.9, gain: 0.6 * gain });
     },
   },
-  /** { count of cells that change, pos } A split-flap board turning over. Mixed afresh each time, so no two are alike. */
+  /** { count of cells that change, pos } A split-flap board turning over. A few cells are mixed afresh each time, so no two are alike;
+   *  a whole board would take longer than a frame to mix and is played from one of four takes. */
   flap: {
     duration: 2.4,
     play(e, { count = 24, pos, gain }) {
+      if (count > 10) return e.shot(`flap.many.${e.r.int(0, 3)}`, { pos, ref: 3.2, wet: 0.5, gain: gain * Math.min(1, 0.6 + count / 200), rate: e.r.range(0.94, 1.06) });
       const leaves = LEAVES.map(name => e.bank.get(name).getChannelData(0));
       e.shot('', { buffer: bufferOf(cascade(count, e.r, leaves)), pos, ref: 3.2, wet: 0.5, gain });
     },
   },
   tubeTick: {
     duration: 0.15,
-    play(e, { pos, gain }) {
-      e.shot(`tube.tick.${e.r.int(0, 3)}`, { pos, ref: 2, wet: 0.5, gain: gain * e.r.range(0.6, 1), rate: e.r.range(0.9, 1.12) });
+    play(e, { pos, gain, ref = 2 }) {
+      e.shot(`tube.tick.${e.r.int(0, 3)}`, { pos, ref, wet: 0.5, gain: gain * e.r.range(0.6, 1), rate: e.r.range(0.9, 1.12) });
     },
   },
   tubeRestrike: {
     duration: 1,
-    play: (e, { pos, gain }) => e.shot(`tube.strike.${e.r.int(0, 2)}`, { pos, ref: 2, wet: 0.5, gain, rate: e.pitch * e.r.range(0.998, 1.002) }),
+    play: (e, { pos, gain, ref = 2 }) => e.shot(`tube.strike.${e.r.int(0, 2)}`, { pos, ref, wet: 0.5, gain, rate: e.pitch * e.r.range(0.998, 1.002) }),
   },
   uiHover: { duration: 0.06, play: e => e.fire('ui.hover', e.ui, { rate: e.r.range(0.94, 1.06) }) },
   uiClick: { duration: 0.2, play: e => e.fire('ui.click', e.ui) },
@@ -79,7 +81,7 @@ export const ONE_SHOTS = {
   glassBurst: { duration: 3, play: at('glass.burst', 'tone', 3.5, 0.5) },
   portalOpen: { duration: 5.2, hold: 20, marks: { open: 3.1 }, play: at('portal.open', 'tone', 6, 0.5) },
   portalEnter: {
-    duration: 5, hold: 60, marks: { over: 1.35 },
+    duration: 5, hold: 60, marks: { over: 1.35 }, note: e => { e.pa.stop(.6); e.jobs = e.jobs.filter(j => !j.story); },
     play(e, { gain }) {
       e.dip(-40, 5, 1);
       e.shot('portal.enter', { group: 'tone', wet: 0.1, gain });

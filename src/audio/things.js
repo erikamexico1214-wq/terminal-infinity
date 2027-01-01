@@ -299,6 +299,7 @@ export const THING_RECIPES = {
     return yield* finishInSlices(x, -40, true);
   },
   ...takes('flap.leaf', 10, r => finish(leaf(r), -34)),
+  ...takes('flap.many', 4, r => cascade(80, r, Array.from({ length: 10 }, () => finish(leaf(r), -34)[0]))),
 
   // --- in the hand -------------------------------------------------------------------------------------------------
   'ui.hover': r => finish(leaf(r), -39),

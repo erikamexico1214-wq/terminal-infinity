@@ -255,15 +255,17 @@ export function waySub(icon, ctx, salt = 0) {
 const DISAGREE = [
   [['exit', 'Exit', '', 'left'], ['exit', 'Exit', 'Also an exit', 'right']],
   [['plane', 'All gates', '', 'left'], ['plane', 'All other gates', '', 'right']],
-  [['claim', 'Baggage reclaim', '', 'ahead'], ['claim', 'Baggage reclaim', 'If ahead is closed', 'back']],
+  [['umbrella', 'Lost property', '', 'ahead'], ['umbrella', 'Lost property', 'If ahead is closed', 'back']],
   [['transfer', 'Transfers', '', 'left'], ['transfer', 'Transfers', 'From transfers', 'right']],
-  [['security', 'Security', '', 'ahead'], ['lounge', 'After security', 'Before security', 'ahead']],
+  [['passport', 'Passport control', '', 'ahead'], ['meet', 'After passport control', 'Before passport control', 'ahead']],
   [['arrive', 'Arrivals', 'Same way', 'left'], ['depart', 'Departures', 'Same way', 'left']],
   [['wc', 'Toilets', 'This way', 'left'], ['wc', 'Toilets', 'That way', 'right']],
-  [['exit', 'Exit', 'Via baggage reclaim', 'right'], ['claim', 'Baggage reclaim', 'Via exit', 'left']],
+  [['exit', 'Exit', 'Via arrivals', 'right'], ['arrive', 'Arrivals', 'Via exit', 'left']],
   [['info', 'Information', 'Ask at the gate', 'left'], ['plane', 'All gates', 'Ask at information', 'right']],
   [['passport', 'All passports', '', 'left'], ['passport', 'Your passport', '', 'right']],
 ];
+/** The five rooms worth finding, by number of the crystal that waits there: icon and words on a sign. */
+const PLACES = [['claim', WAY.claim.label], ['shop', WAY.shop.label], ['lounge', WAY.lounge.label], ['security', WAY.security.label], ['plane', 'Gate \u221E']], PLACE_OF = { claim: 0, shop: 1, lounge: 2, security: 3 };
 const PLAIN = ['wc', 'claim', 'transfer', 'lounge', 'security', 'exit', 'shop', 'cafe', 'info', 'umbrella', 'rest', 'phone', 'train', 'meet', 'lift', 'arrive'];
 
 /**
@@ -274,7 +276,7 @@ const PLAIN = ['wc', 'claim', 'transfer', 'lounge', 'security', 'exit', 'shop', 
  */
 export function waysFor(ctx, n = 0, heading = 1, right = 1) {
   const r = rng(hash(ctx.seed || 1, ctx.i | 0, ctx.row | 0, n, 0x3a9)), w = strangeness(ctx);
-  if (r() < .12 + w * .14) return r.pick(DISAGREE).map(([icon, label, sub, dir]) => ({ icon, label, sub, dir }));
+  if (r() < .12 + w * .14) return r.pick(DISAGREE).map(([icon, label, sub, dir]) => ({ icon, label, sub, dir, joke: true }));
   const out = [], used = new Set(), gates = r.chance(.6), dirs = gates ? (heading ? ['left', 'right'] : ['ahead']) : r.chance(.5) ? ['left', 'ahead', 'right'] : ['left', 'right', 'right'], count = gates ? r.int(heading ? 1 : 0, dirs.length) : r.int(2, 3);
   if (gates) for (const [s, dir] of heading ? [[heading, 'ahead']] : [[-right, 'left'], [right, 'right']]) out.push({ icon: 'plane', label: gateRange(ctx, s), sub: '', dir, own: true });
   for (let k = 0; k < count; k++) {
@@ -282,6 +284,24 @@ export function waysFor(ctx, n = 0, heading = 1, right = 1) {
     out.push({ icon, label: WAY[icon].label, sub: waySub(icon, ctx, k), dir: !gates && count === 2 && k === 1 ? 'right' : dirs[(k + n) % (gates ? dirs.length : count)] });
   }
   return out;
+}
+
+/**
+ * Gate numbers may lie and lifts may lead nowhere, but a sign to one of the five rooms is right: it is the only help there is.
+ * Takes the items of a sign, turns those the way the rooms really lie, drops the room the sign hangs in, and names one that
+ * somebody still has to find, mostly the nearest.
+ * @param ctx.places [{ id, to: [dx, dz], dist, found }] nearest first, without the room itself
+ */
+export function trueWays(items, ctx, n = 0, room = 3) {
+  const places = ctx.places; if (!places) return items.slice(0, room);
+  const out = []; for (const it of items.slice(0, room)) { const id = PLACE_OF[it.icon]; if (id === undefined) { out.push(it); continue; } const p = places.find(q => q.id === id); if (p) out.push({ ...it, to: p.to, id }); }
+  const open = places.filter(p => !p.found), h = k => hash01(ctx.seed || 1, ctx.i | 0, ctx.row | 0, n, k);
+  const helps = n === 0 ? h(0x71) < .88 : !out[0]?.joke && h(0x71) < (room > 1 ? .55 : .35);                     // the first sign of a hall nearly always; the others may be as odd as they like
+  if (open.length && helps && !out.some(it => open.some(p => p.id === it.id))) {
+    const x = h(0x72), p = open[Math.min(open.length - 1, x < .6 ? 0 : x < .88 ? 1 : 2)], [icon, label] = PLACES[p.id], min = Math.max(1, Math.round(p.dist / 90));
+    const it = { icon, label, id: p.id, to: p.to, sub: p.id === 4 ? 'Last call' : h(0x73) < .5 ? min + (min > 1 ? ' minutes' : ' minute') : waySub(icon, ctx, n) }; if (out.length < room) out.push(it); else out[out.length - 1] = it;
+  }
+  return out.length ? out : [{ icon: 'wc', label: WAY.wc.label, sub: '', dir: 'ahead' }];
 }
 
 /* ====================================================== exits, lanes, belts ============================================== */

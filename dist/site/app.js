@@ -31713,12 +31713,15 @@ var Governor = class {
     this.now = 0;
     this.fps = 60;
     this.hold = 0;
+    this.pace = 0;
+    this.p0 = 0;
+    this.from = step;
   }
   /** 'auto' or a fixed tier. A fixed tier still gives way in resolution if it has to, so that walking never becomes a slide show. */
   setMode(mode) {
     this.mode = mode;
     if (mode !== "auto") this.step = TOP[mode];
-    this.good = this.bad = this.n = 0;
+    this.good = this.bad = this.n = this.pace = this.p0 = 0;
     this.block.fill(0);
     this.set(this.step);
   }
@@ -31744,19 +31747,31 @@ var Governor = class {
     this.n = 0;
     this.sorted.set(this.t);
     this.sorted.sort();
-    const p = this.sorted[30], lo = this.mode === "auto" ? 0 : FIRST[this.mode], hi = this.mode === "auto" ? 7 : TOP[this.mode];
+    const p = this.sorted[30], lo = this.mode === "auto" ? 0 : FIRST[this.mode];
     this.fps = 1 / this.sorted[20];
-    if (p > 0.0202) {
+    if (p < this.pace * 0.8) this.pace = 0;
+    const k = this.pace ? this.pace / 0.0185 : 1, hi = this.pace ? this.from : this.mode === "auto" ? 7 : TOP[this.mode];
+    if (p > 0.0202 * k) {
       this.good = 0;
-      if (++this.bad >= (p > 0.03 ? 1 : 2) && this.step > lo) {
-        this.bad = 0;
+      if (++this.bad < (p > 0.03 * k ? 1 : 2)) return;
+      this.bad = 0;
+      if (this.step > lo) {
+        if (!this.p0) {
+          this.p0 = p;
+          this.from = this.step;
+        }
         this.times[this.step] = Math.min(6, this.times[this.step] + 1);
         this.block[this.step] = this.now + 45 * 2 ** this.times[this.step];
-        this.set(this.step - (p > 0.034 && this.step - 2 >= lo ? 2 : 1));
+        this.set(this.step - (p > 0.034 * k && this.step - 2 >= lo ? 2 : 1));
+      } else if (p > this.p0 * 0.94 && this.p0) {
+        this.pace = p;
+        this.p0 = 0;
+        this.set(this.from);
       }
     } else {
       this.bad = 0;
-      if (p < 0.0176 && ++this.good >= 9 && this.step < hi && this.now > this.block[this.step + 1]) {
+      this.p0 = 0;
+      if (p < 0.0176 * k && ++this.good >= 9 && this.step < hi && this.now > this.block[this.step + 1]) {
         this.good = 0;
         this.set(this.step + 1);
       }
@@ -31903,7 +31918,7 @@ uniform samplerCube tEnvOwn; uniform samplerCube tEnvAcc; uniform vec3 uBoxMin; 
 vec3 toLocal(vec3 v) { return vec3(dot(v.xz, vAxis), v.y, dot(v.xz, vec2(-vAxis.y, vAxis.x))); }
 #endif
 #if defined(FLOOR) && !defined(MIRROR)
-uniform sampler2D tMirror; uniform mat4 uMirrorVP; uniform vec2 uMirrorSize; uniform float uMirrorOn; uniform sampler2D tWear; uniform float uFrame; uniform vec3 uHaze; uniform float uFogDensity;
+uniform sampler2D tMirror; uniform mat4 uMirrorVP; uniform vec2 uMirrorSize; uniform float uMirrorOn; uniform sampler2D tWear; uniform float uWorn; uniform float uFrame; uniform vec3 uHaze; uniform float uFogDensity;
 #endif
 #ifdef DYNAMIC
 uniform float uEmitScale; uniform vec3 uTintMul;
@@ -31961,7 +31976,7 @@ void main() {
 #if defined(FLOOR) && !defined(MIRROR)
   vec3 wear = texture(tWear, vPos.xz * .25).rgb, wear2 = texture(tWear, vPos.zx * .0713 + .37).rgb;
   float lane = 1. - smoothstep(2.4, 4.4, abs(vLocal.z)), scuff = wear.r * mix(.35, 1., lane) * mix(.4, 1.3, wear2.g), stain = wear.g * smoothstep(.35, .8, wear2.r + .2);
-  alb *= 1. - .16 * scuff - .30 * stain; rough = clamp(rough + scuff * .16 + stain * .22 + (wear2.g - .5) * .06, .05, 1.);
+  scuff = smoothstep(.10, .24, scuff) * uWorn; stain = smoothstep(.02, .16, stain) * uWorn; alb *= 1. - .34 * scuff - .30 * stain; rough = clamp(rough + scuff * .22 + stain * .22 + (wear2.g - .5) * .06, .05, 1.);
 #endif
 
   vec3 emission = vec3(0.);
@@ -32111,7 +32126,10 @@ void main() {
   if (off) { outColor = vec4(dec(cur), 1.); return; }
   vec4 h = catmull(tHist, pv, uOutSize); vec3 hist = enc(max(h.rgb, 0.));
   float speed = length((pv - vUv) * uOutSize), g = mix(1.35, .85, clamp(speed * .08, 0., 1.)); vec3 lo = max(mn, m - sd * g), hi = min(mx, m + sd * g), ctr = .5 * (lo + hi), ext = .5 * (hi - lo) + 1e-4, dv = hist - ctr, u = abs(dv / ext); float mu = max(u.x, max(u.y, u.z));
-  if (mu > 1.) hist = ctr + dv / mu;
+  // While the picture stands still a thin line may fall between the samples for a frame, and a lamp may change: then give in slowly, or the
+  // slats of the ceiling break up into dashes. Another colour or a very
+  // different brightness means that somebody has walked in or out of this spot: that is believed at once.
+  if (mu > 1.) { vec3 fit = ctr + dv / mu, e = hist - fit; float other = (abs(e.x) + 3.5 * length(e.yz)) / (hist.x + fit.x + .02); hist = mix(hist, fit, max(mix(.35, 1., smoothstep(.16, .40, other)), clamp(speed * .5, 0., 1.))); }
   float a = uBlend * mix(.45, 1., best) + clamp(speed * .004, 0., .10); outColor = vec4(dec(mix(hist, cur, clamp(a, 0., 1.))), 1.);
 }`
 );
@@ -32220,10 +32238,10 @@ var halton = (i, b) => {
 };
 var JITTER = Array.from({ length: 16 }, (_, i) => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
 var QUALITY = {
-  low: { scale: 0.62, dpr: 1, mirror: 0.34, steps: 5, ssr: 0, taps: 3 },
-  medium: { scale: 0.72, dpr: 1.25, mirror: 0.42, steps: 7, ssr: 12, taps: 5 },
-  high: { scale: 0.85, dpr: 1.5, mirror: 0.5, steps: 10, ssr: 20, taps: 7 },
-  ultra: { scale: 1, dpr: 2, mirror: 0.6, steps: 14, ssr: 28, taps: 7 }
+  low: { scale: 0.8, dpr: 1, px: 92e4, contact: 384, mirror: 0.34, steps: 5, ssr: 0, taps: 3 },
+  medium: { scale: 0.78, dpr: 1.25, px: 15e5, contact: 512, mirror: 0.42, steps: 7, ssr: 12, taps: 5 },
+  high: { scale: 0.85, dpr: 1.5, px: 26e5, contact: 768, mirror: 0.5, steps: 10, ssr: 20, taps: 7 },
+  ultra: { scale: 1, dpr: 2, px: 83e5, contact: 768, mirror: 0.6, steps: 14, ssr: 28, taps: 7 }
 };
 function clipAtFloor(cam, y = -0.01) {
   const q = cam.projectionMatrix.elements, v4 = cam.matrixWorldInverse.elements, a = v4[4], b = v4[5], c = v4[6], d = -(a * v4[12] + b * v4[13] + c * v4[14]) - y;
@@ -32313,11 +32331,11 @@ var Pipeline = class {
   }
   /** CSS size of the canvas; `scale` in 0.5..1 is the adaptive part of the internal resolution. */
   resize(w, h, dpr = window.devicePixelRatio || 1, scale2 = this.renderScale) {
-    const q = this.quality, d = Math.min(dpr, q.dpr), W2 = Math.max(2, Math.round(w * d)), H2 = Math.max(2, Math.round(h * d)), k = q.scale * scale2, iw = Math.max(2, Math.round(W2 * k)), ih = Math.max(2, Math.round(H2 * k)), mk = q.mirror;
+    const q = this.quality, d = Math.min(dpr, q.dpr, Math.sqrt(q.px / Math.max(1, w * h))), W2 = Math.max(2, Math.round(w * d)), H2 = Math.max(2, Math.round(h * d)), k = q.scale * scale2, iw = Math.max(2, Math.round(W2 * k)), ih = Math.max(2, Math.round(H2 * k)), mk = q.mirror;
     this.renderScale = scale2;
     const key = [W2, H2, iw, ih, mk].join();
     if (key === this.key) return;
-    const sameOut = this.key && this.size.x === W2 && this.size.y === H2;
+    const sameOut = this.size.x === W2 && this.size.y === H2;
     this.key = key;
     this.r.setPixelRatio(1);
     if (!sameOut) this.r.setSize(W2, H2, false);
@@ -32353,6 +32371,7 @@ var Pipeline = class {
         this.bloom.push({ d: new WebGLRenderTarget(bw, bh, HALF), u: new WebGLRenderTarget(bw, bh, HALF) });
       }
     }
+    if (this.contact[0].width !== q.contact) this.contact.forEach((t) => t.setSize(q.contact, q.contact));
     this.shared.tMirror.value = this.rtMirror.texture;
     this.shared.uMirrorSize.value.set(this.rtMirror.width, this.rtMirror.height);
   }
@@ -32385,7 +32404,7 @@ var Pipeline = class {
       r.getContext().clear(16640);
       r.render(scene, m);
     }
-    const cc = env.contactCenter, grid = SPAN / CONTACT;
+    const cc = env.contactCenter, grid = SPAN / this.contact[0].width;
     cc.x = Math.round(cc.x / grid) * grid;
     cc.z = Math.round(cc.z / grid) * grid;
     this.contactCam.position.set(cc.x, -1e-3, cc.z);
@@ -32635,18 +32654,18 @@ vec3 drops(vec2 p, float t) {
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy); if (texelFetch(tSceneDepth, px, 0).r < gl_FragCoord.z) discard;
   vec3 toCam = cameraPosition - vPos; float dist = length(toCam); vec3 V = toCam / dist, N = normalize(vNrm); if (dot(N, V) < 0.) N = -N; float nv = max(dot(N, V), .001); vec2 suv = gl_FragCoord.xy / uSceneSize;
-  vec2 wuv = vec2(vUv.x, vUv.y) * .31; vec3 w1 = texture(tWear, wuv).rgb, w2 = texture(tWear, wuv * .37 + .21).rgb; float hand = smoothstep(.55, 1.0, vUv.y) * smoothstep(2.0, 1.5, vUv.y), smudge = w1.b * (.25 + .95 * hand) + w2.b * .25;
+  vec2 wuv = vec2(vUv.x, vUv.y) * .31; vec3 w1 = texture(tWear, wuv).rgb, w2 = texture(tWear, wuv * .37 + .21).rgb; float hand = smoothstep(.55, 1.0, vUv.y) * smoothstep(2.0, 1.5, vUv.y), smudge = smoothstep(.05, .24, w1.b) * (.25 + .95 * hand) + w2.b * .25;
   vec3 R = reflect(-V, N); float F = .085 + .90 * pow(1. - nv, 5.), rough = .02 + .22 * smudge, j = ign(gl_FragCoord.xy, uFrame);
   vec3 refl = envAt(normalize(R + (vec3(hash12(gl_FragCoord.xy + 3.), hash12(gl_FragCoord.yx + 5.), hash12(gl_FragCoord.xy + 9.)) - .5) * smudge * .05), sqrt(rough) * 5.);
   if (uSsr > 0) { vec4 h = trace(vPos + N * .02, R, j); refl = mix(refl, h.rgb, h.a); }
   // the second pane sits 16 mm further out and reflects a second, fainter picture
   refl *= F * uMirrorK;
   vec3 ambient = textureLod(tEnvOwn, toLocal(N), 5.).rgb * mix(vOwn.rgb, vSpill, .3) + textureLod(tEnvAcc, toLocal(N), 5.).rgb * vOwn.a;
-  vec3 scatter = ambient * smudge * (.035 + .09 * pow(1. - nv, 2.)); float T = (1. - F) * (uTint - .10 * smudge), mask = 0.; vec3 thru = vec3(0.);
-  float near = uRain * smoothstep(9., 5., dist);
+  vec3 scatter = ambient * smudge * (.20 + .50 * pow(1. - nv, 2.)); float T = (1. - F) * (uTint - .10 * smudge), mask = 0.; vec3 thru = vec3(0.);
+  float near = uRain * smoothstep(14., 7., dist);
   if (near > .01) {
     vec3 d = drops(vUv, uTime); mask = clamp(d.z, 0., 1.) * near;
-    if (mask > .01) { vec2 off = -d.xy * vec2(1., 1.) * .035 / max(dist, .6); off.x *= uSceneSize.y / uSceneSize.x; vec3 bg = textureLod(tSceneColor, clamp(suv + off, .002, .998), 0.).rgb; float rim = smoothstep(.35, 1., length(d.xy)); thru = min(bg, vec3(12.)) * T * (1.25 - .75 * rim) + ambient * .02 * (1. - rim); }
+    if (mask > .01) { vec2 off = -d.xy * vec2(1., 1.) * .20; off.x *= uSceneSize.y / uSceneSize.x; vec3 bg = textureLod(tSceneColor, clamp(suv + off, .002, .998), 0.).rgb; float rim = smoothstep(.35, 1., length(d.xy)); thru = min(bg, vec3(12.)) * T * (1.25 - .75 * rim) + ambient * .02 * (1. - rim); }
   }
   vec3 o = refl + scatter + thru * mask; if (any(isnan(o)) || any(isinf(o))) o = vec3(0.);
   outColor = vec4(clamp(o, vec3(0.), vec3(60.)), clamp(T * (1. - mask), 0., 1.));
@@ -32756,6 +32775,61 @@ var EnvCapture = class {
     this.src.dispose();
     this.mat.dispose();
     this.states.forEach((t) => t.dispose());
+  }
+};
+
+// src/render/refine.js
+var FRAG3 = (
+  /* glsl */
+  `precision highp float; precision highp int; uniform sampler2D t; uniform int uStep; uniform vec2 uTol; uniform float uDither; layout(location = 0) out vec4 o;
+const vec3 LUMA = vec3(.299, .587, .114);
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy), last = textureSize(t, 0) - 1; vec3 c = texelFetch(t, p, 0).rgb; float y = dot(c, LUMA), sy = y, wy = 1., wc = 1.; vec3 sc = c - y, c0 = sc;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    if (i == 0 && j == 0) continue; vec3 q = texelFetch(t, clamp(p + ivec2(i, j) * uStep, ivec2(0), last), 0).rgb; float qy = dot(q, LUMA), dy = (qy - y) / uTol.x; vec3 qc = q - qy, d = (qc - c0) / uTol.y;
+    float k = max(0., 1. - dy * dy); k *= k; sy += qy * k; wy += k;
+    float m = max(0., 1. - dot(d, d)) * max(0., 1. - dy * dy * .08); m *= m; sc += qc * m; wc += m;
+  }
+  float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5; o = vec4(vec3(sy / wy) + sc / wc + n * uDither, 1.);
+}`
+);
+var PASSES = [[1, 2.6, 9], [2, 2.3, 8], [4, 2, 7], [8, 1.6, 5]];
+var TEN = { format: RGBAFormat, type: "UNSIGNED_INT_2_10_10_10_REV", internalFormat: "RGB10_A2", depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: LinearFilter, magFilter: LinearFilter };
+var Refiner = class {
+  constructor(renderer) {
+    this.renderer = renderer;
+    this.u = { t: { value: null }, uStep: { value: 1 }, uTol: { value: new Vector2() }, uDither: { value: 0 } };
+    this.cam = new Camera();
+    this.scene = new Scene();
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+    this.mesh = new Mesh(g, new ShaderMaterial({ glslVersion: GLSL3, vertexShader: "void main() { gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: FRAG3, uniforms: this.u, depthTest: false, depthWrite: false }));
+    this.mesh.frustumCulled = false;
+    this.scene.add(this.mesh);
+  }
+  /** Takes an 8-bit texture, gives back the better one and throws the first away. */
+  run(source) {
+    const r = this.renderer, { width, height } = source.image, before = r.getRenderTarget(), auto = r.autoClear, a = new WebGLRenderTarget(width, height, TEN), b = new WebGLRenderTarget(width, height, TEN);
+    let from = source, to = a;
+    r.autoClear = false;
+    PASSES.forEach(([step, light2, colour], i) => {
+      this.u.t.value = from;
+      this.u.uStep.value = step;
+      this.u.uTol.value.set(light2 / 255, colour / 255);
+      this.u.uDither.value = i === PASSES.length - 1 ? 1 / 1023 : 0;
+      r.setRenderTarget(to);
+      r.render(this.scene, this.cam);
+      from = to.texture;
+      to = to === a ? b : a;
+    });
+    r.setRenderTarget(before);
+    r.autoClear = auto;
+    const done = to === a ? b : a;
+    to.dispose();
+    source.dispose();
+    source.image.close?.();
+    done.texture.addEventListener("dispose", () => done.dispose());
+    return done.texture;
   }
 };
 
@@ -33011,6 +33085,7 @@ var Library = class {
     this.props = {};
     this.libs = {};
     this.env = new EnvCapture(renderer, shared);
+    this.refiner = renderer?.isWebGLRenderer ? new Refiner(renderer) : null;
     this.w8 = new Float32Array(8);
     this.i8 = new Int32Array(8);
   }
@@ -33155,8 +33230,7 @@ var ModuleDef = class {
       q.setIndex(new BufferAttribute(arrays["glass.i"].data, 1));
       q.computeBoundingSphere();
     }
-    const [bA, bB, bM] = bitmaps, tA = imageTexture(bA), tB = imageTexture(bB), tM = imageTexture(bM);
-    this.maps = [tA, tB, tM];
+    const [bA, bB, bM] = bitmaps, [tA, tB, tM] = this.maps = [bA, bB, bM].map((b) => lib.refiner ? lib.refiner.run(imageTexture(b)) : imageTexture(b));
     const hx = meta.half[0], hz = meta.half[1], through2 = this.extra.closed ? 0 : 18;
     this.envU = { tEnvOwn: v4(null), tEnvAcc: v4(null), uBoxMin: v4(new Vector3(-hx - through2, 0, -hz)), uBoxMax: v4(new Vector3(hx + through2, meta.height, hz)), uEnvPos: v4(new Vector3(...this.extra.env_pos || [0, 1.7, 0])), uEnvMips: v4(EnvCapture.MIPS - 1) };
     this.lmU = { tLmA: v4(tA), tLmB: v4(tB), tLmM: v4(tM), uLmRange: v4(new Vector4(lm.own, lm.accent, lm.left, lm.right)), uLmRange2: v4(new Vector4(lm.flick, lm.special, lm.flash, 0)) };
@@ -33164,7 +33238,7 @@ var ModuleDef = class {
     const one = { uUvScale: v4(1) };
     const mk = (d, u) => createSurfaceMaterial(d, sh, { ...one, ...u });
     this.matGlass = createGlassMaterial(sh, this.envU, this.extra.glass || {});
-    this.matFloor = mk({ LIGHTMAP: 1, FLOOR: 1 }, { ...this.lmU, ...this.envU });
+    this.matFloor = mk({ LIGHTMAP: 1, FLOOR: 1 }, { ...this.lmU, ...this.envU, uWorn: v4(name === "home" ? 0.12 : 1) });
     this.matShell = mk({ LIGHTMAP: 1 }, { ...this.lmU, ...this.envU });
     this.matProps = mk({ VLIGHT: 1 }, { ...this.vlU, ...this.envU });
     this.matShellM = mk({ LIGHTMAP: 1, MIRROR: 1 }, this.lmU);
@@ -33561,19 +33635,21 @@ function waySub(icon2, ctx, salt = 0) {
 var DISAGREE = [
   [["exit", "Exit", "", "left"], ["exit", "Exit", "Also an exit", "right"]],
   [["plane", "All gates", "", "left"], ["plane", "All other gates", "", "right"]],
-  [["claim", "Baggage reclaim", "", "ahead"], ["claim", "Baggage reclaim", "If ahead is closed", "back"]],
+  [["umbrella", "Lost property", "", "ahead"], ["umbrella", "Lost property", "If ahead is closed", "back"]],
   [["transfer", "Transfers", "", "left"], ["transfer", "Transfers", "From transfers", "right"]],
-  [["security", "Security", "", "ahead"], ["lounge", "After security", "Before security", "ahead"]],
+  [["passport", "Passport control", "", "ahead"], ["meet", "After passport control", "Before passport control", "ahead"]],
   [["arrive", "Arrivals", "Same way", "left"], ["depart", "Departures", "Same way", "left"]],
   [["wc", "Toilets", "This way", "left"], ["wc", "Toilets", "That way", "right"]],
-  [["exit", "Exit", "Via baggage reclaim", "right"], ["claim", "Baggage reclaim", "Via exit", "left"]],
+  [["exit", "Exit", "Via arrivals", "right"], ["arrive", "Arrivals", "Via exit", "left"]],
   [["info", "Information", "Ask at the gate", "left"], ["plane", "All gates", "Ask at information", "right"]],
   [["passport", "All passports", "", "left"], ["passport", "Your passport", "", "right"]]
 ];
+var PLACES = [["claim", WAY.claim.label], ["shop", WAY.shop.label], ["lounge", WAY.lounge.label], ["security", WAY.security.label], ["plane", "Gate ∞"]];
+var PLACE_OF = { claim: 0, shop: 1, lounge: 2, security: 3 };
 var PLAIN2 = ["wc", "claim", "transfer", "lounge", "security", "exit", "shop", "cafe", "info", "umbrella", "rest", "phone", "train", "meet", "lift", "arrive"];
 function waysFor(ctx, n = 0, heading2 = 1, right = 1) {
   const r = rng(hash(ctx.seed || 1, ctx.i | 0, ctx.row | 0, n, 937)), w = strangeness(ctx);
-  if (r() < 0.12 + w * 0.14) return r.pick(DISAGREE).map(([icon2, label2, sub, dir]) => ({ icon: icon2, label: label2, sub, dir }));
+  if (r() < 0.12 + w * 0.14) return r.pick(DISAGREE).map(([icon2, label2, sub, dir]) => ({ icon: icon2, label: label2, sub, dir, joke: true }));
   const out = [], used = /* @__PURE__ */ new Set(), gates = r.chance(0.6), dirs = gates ? heading2 ? ["left", "right"] : ["ahead"] : r.chance(0.5) ? ["left", "ahead", "right"] : ["left", "right", "right"], count = gates ? r.int(heading2 ? 1 : 0, dirs.length) : r.int(2, 3);
   if (gates) for (const [s, dir] of heading2 ? [[heading2, "ahead"]] : [[-right, "left"], [right, "right"]]) out.push({ icon: "plane", label: gateRange(ctx, s), sub: "", dir, own: true });
   for (let k = 0; k < count; k++) {
@@ -33585,6 +33661,29 @@ function waysFor(ctx, n = 0, heading2 = 1, right = 1) {
     out.push({ icon: icon2, label: WAY[icon2].label, sub: waySub(icon2, ctx, k), dir: !gates && count === 2 && k === 1 ? "right" : dirs[(k + n) % (gates ? dirs.length : count)] });
   }
   return out;
+}
+function trueWays(items, ctx, n = 0, room = 3) {
+  const places = ctx.places;
+  if (!places) return items.slice(0, room);
+  const out = [];
+  for (const it of items.slice(0, room)) {
+    const id = PLACE_OF[it.icon];
+    if (id === void 0) {
+      out.push(it);
+      continue;
+    }
+    const p = places.find((q) => q.id === id);
+    if (p) out.push({ ...it, to: p.to, id });
+  }
+  const open2 = places.filter((p) => !p.found), h = (k) => hash01(ctx.seed || 1, ctx.i | 0, ctx.row | 0, n, k);
+  const helps = n === 0 ? h(113) < 0.88 : !out[0]?.joke && h(113) < (room > 1 ? 0.55 : 0.35);
+  if (open2.length && helps && !out.some((it) => open2.some((p) => p.id === it.id))) {
+    const x = h(114), p = open2[Math.min(open2.length - 1, x < 0.6 ? 0 : x < 0.88 ? 1 : 2)], [icon2, label2] = PLACES[p.id], min3 = Math.max(1, Math.round(p.dist / 90));
+    const it = { icon: icon2, label: label2, id: p.id, to: p.to, sub: p.id === 4 ? "Last call" : h(115) < 0.5 ? min3 + (min3 > 1 ? " minutes" : " minute") : waySub(icon2, ctx, n) };
+    if (out.length < room) out.push(it);
+    else out[out.length - 1] = it;
+  }
+  return out.length ? out : [{ icon: "wc", label: WAY.wc.label, sub: "", dir: "ahead" }];
 }
 function exitPose(ctx, n = 0) {
   const w = strangeness(ctx), x = hash01(ctx.seed || 1, ctx.i | 0, ctx.row | 0, n, 3649);
@@ -36882,7 +36981,7 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
 }`
 );
-var FRAG3 = (
+var FRAG4 = (
   /* glsl */
   `
 precision highp float; precision highp sampler2DArray;
@@ -37011,7 +37110,7 @@ function describe(a, k, nth, ctx, rear, all) {
     case "way": {
       const hx = (rear ? 1 : -1) * Math.sin(yaw + turned), hz = (rear ? 1 : -1) * Math.cos(yaw + turned), along = Math.abs(hx) > 0.7;
       const room = Math.max(1, Math.round(W2 / H2 / 3.8) - (ctx.home && W2 / H2 < 8.5 ? 1 : 0));
-      const items = (a.ways || ctx.ways || waysFor(ctx, n, along ? Math.sign(hx) : 0, Math.sign(-hz)).slice(0, room)).map((w, j) => ({ icon: w.icon, label: w.label, sub: w.sub ?? (a.ways ? "" : waySub(w.icon, ctx, j)), dir: w.own ? w.dir : facing(w, yaw, rear) }));
+      const items = (a.ways || ctx.ways || trueWays(waysFor(ctx, n, along ? Math.sign(hx) : 0, Math.sign(-hz)), ctx, n, room)).map((w, j) => ({ icon: w.icon, label: w.label, sub: w.sub ?? (a.ways ? "" : waySub(w.icon, ctx, j)), dir: w.own ? w.dir : facing(w, yaw, rear) }));
       const home = ctx.home ? { dir: facing(ctx.home, yaw, rear), dist: Math.round(ctx.home.dist) } : null;
       return { type: "way", W: W2, H: H2, items, home, tag, ghost: seed % 5 === 0 ? "Gates 1–19" : "", seed };
     }
@@ -37066,7 +37165,7 @@ var SignSystem = class {
     this.material = new ShaderMaterial({
       name: "signs",
       vertexShader: VERT3,
-      fragmentShader: FRAG3,
+      fragmentShader: FRAG4,
       toneMapped: false,
       fog: false,
       uniforms: {
@@ -37480,7 +37579,7 @@ var SignSet = class {
   }
   /**
    * Tell the cell what has changed. Cheap enough for every frame; pass any of:
-   *   home, ways   new directions; overhead signs are repainted at the front of the queue
+   *   home, ways, places   new directions; overhead signs are repainted at the front of the queue
    *   looked       false while no camera can see the cell: only then do departures change, and signs pick up a new `stage`
    */
   update(ctx = {}) {
@@ -37495,6 +37594,10 @@ var SignSet = class {
     }
     if ("ways" in ctx && ctx.ways !== c.ways) {
       c.ways = ctx.ways;
+      turn2 = true;
+    }
+    if ("places" in ctx && String(ctx.places?.map((p) => p.id + (p.found ? "-" : "+"))) !== String(c.places?.map((p) => p.id + (p.found ? "-" : "+")))) {
+      c.places = ctx.places;
       turn2 = true;
     }
     if (turn2) this.#specify((f2) => f2.a.t === "way", true);
@@ -37751,7 +37854,7 @@ void main() {
   if (abs(dz) < 12.35 || (bx < 4.4 && p.y < 4.6) || (j < 2.6 && dz < 0. && dz > -46. && p.y < 4.) || d < 1.2) { gl_Position = vec4(2., 2., 2., 1.); vC = vec3(0.); vQ = vec2(0.); return; }
   vec3 c = vec3(.010, .010, .009); for (int k = 0; k < NL; k++) { vec3 L = uLamp[k].xyz - p; float d2 = dot(L, L); if (uLamp[k].w < 0.) c += uLampCol[k] / (d2 + 9.) * (.10 + .9 * pow(max(dot(L * inversesqrt(d2), to / d), 0.), 6.)) * .16; }
   vec2 b = texelFetch(tBays, ivec2(int(floor(p.x / 24. + .5)) & ${BW - 1}, int(ap) & ${BH - 1}), 0).rg; float zc = p.z - ap * 96. - 48.; c += vec3(.30, .30, .26) * (b.g * exp(-(36. - zc) * .30) + b.r * exp(-(36. + zc) * .30)) * smoothstep(-5., 1., p.y);
-  vec3 dir = normalize(v), side = normalize(cross(dir, to)); float w = max(.0035, d * .00075); p += side * position.x * w + dir * position.y * (.16 + .20 * h.z); vQ = position.xy; vC = c * .0115 / w * (.5 + h.y) * smoothstep(1.2, 3., d) * smoothstep(23., 15., d); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+  vec3 dir = normalize(v), side = normalize(cross(dir, to)); float w = max(.0035, d * .00075); p += side * position.x * w + dir * position.y * (.16 + .20 * h.z); vQ = position.xy; vC = c * .10 / w * (.5 + h.y) * smoothstep(1.2, 3., d) * smoothstep(23., 15., d); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`
 );
 var RAIN_FRAG = (
@@ -37866,7 +37969,10 @@ function bridgeShape() {
     const at2 = run(0, -0.95, 0);
     s.box(-w, w, h0, h1, t0, t1, [0.34, 0.345, 0.33], { at: at2 });
     for (let t = t0 + 0.5; t < t1 - 0.4; t += 1.05) for (const d of [-1, 1]) s.box(Math.min(d * w, d * (w + 0.05)), Math.max(d * w, d * (w + 0.05)), h0, h1, t, t + 0.09, STEEL2, { at: at2, code: METAL });
-    for (const d of [-1, 1]) s.box(Math.min(d * w, d * (w + 0.02)), Math.max(d * w, d * (w + 0.02)), 1.25, 1.75, t0 + 0.8, t1 - 0.6, [0.085, 0.078, 0.06], { at: at2, code: GLOW, skip: "tblrkf".replace(d > 0 ? "r" : "l", "") });
+    for (const d of [-1, 1]) for (let t = t0 + 0.59, k = 0; t < t1 - 1.2; t += 1.05, k++) for (const [y0, y1, q] of [[1.15, 1.36, 0.3], [1.36, 1.64, 0.75], [1.64, 1.69, 5], [1.69, 1.8, 1.3]]) {
+      const g2 = q * [1, 0.85, 1.1, 0.06, 0.9, 1, 0.5][(k * 3 + (d > 0 ? 1 : 0)) % 7];
+      s.box(Math.min(d * w, d * (w + 0.02)), Math.max(d * w, d * (w + 0.02)), y0, y1, t, t + 0.8, [0.085 * g2, 0.078 * g2, 0.06 * g2], { at: at2, code: GLOW, skip: "tblrkf".replace(d > 0 ? "r" : "l", "") });
+    }
   }
   s.box(2.2, 5.4, -1.15, 1.75, 10.6, 13.8, [0.34, 0.345, 0.33]).box(2.05, 2.3, -1.2, 1.85, 10.9, 13.2, BLACK, { code: RUBBER });
   const g = [a[0] + ux * L * 0.72, a[1] + uz * L * 0.72];
@@ -38186,7 +38292,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`
 );
-var FRAG4 = (
+var FRAG5 = (
   /* glsl */
   `
 precision highp float; precision highp int;
@@ -39572,13 +39678,13 @@ var Human = class {
       m.matrixWorld = this.object.matrixWorld;
       this.object.add(m);
       return m;
-    }, mat = (defines, v4 = VERT4, f = FRAG4, extra = {}) => {
+    }, mat = (defines, v4 = VERT4, f = FRAG5, extra = {}) => {
       const m = new ShaderMaterial({ glslVersion: GLSL3, vertexShader: v4, fragmentShader: f, defines, ...extra });
       m.uniforms = uniforms;
       return m;
     };
-    const p = { geo, main: make(mat({}, VERT4, FRAG4, { side: DoubleSide }), L.main), mirror: null, contact: null };
-    if (L.mirror !== null) p.mirror = make(mat({ MIRROR: 1 }, VERT4, FRAG4, { side: DoubleSide }), L.mirror);
+    const p = { geo, main: make(mat({}, VERT4, FRAG5, { side: DoubleSide }), L.main), mirror: null, contact: null };
+    if (L.mirror !== null) p.mirror = make(mat({ MIRROR: 1 }, VERT4, FRAG5, { side: DoubleSide }), L.mirror);
     if (L.contact !== null) p.contact = make(mat({}, CONTACT_VERT, lib.contact === "flat" ? FLAT_FRAG : CONTACT_FRAG, lib.contact === "flat" ? { side: DoubleSide } : { side: DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: CustomBlending, blendEquation: MaxEquation, blendSrc: OneFactor, blendDst: OneFactor }), L.contact);
     this.parts.push(p);
     if (this.lod >= 0) this.refreshLod();
@@ -40070,7 +40176,7 @@ function weigh(ch, cells) {
   const hop = SR * CELL3, a = coef("hs", 1682, 0.7072, 4), b = coef("hp", 38.1, 0.5);
   let p1 = 0, p2 = 0, q1 = 0, q2 = 0;
   for (let i = 0; i < ch.length; i++) {
-    const s = ch[i], u = a[0] * s + p1;
+    const s = ch[i] + (i & 1 ? 1e-9 : -1e-9), u = a[0] * s + p1;
     p1 = a[1] * s - a[3] * u + p2;
     p2 = a[2] * s - a[4] * u;
     const y = b[0] * u + q1;
@@ -41385,6 +41491,7 @@ var THING_RECIPES = {
     return yield* finishInSlices(x, -40, true);
   },
   ...takes("flap.leaf", 10, (r) => finish(leaf(r), -34)),
+  ...takes("flap.many", 4, (r) => cascade(80, r, Array.from({ length: 10 }, () => finish(leaf(r), -34)[0]))),
   // --- in the hand -------------------------------------------------------------------------------------------------
   "ui.hover": (r) => finish(leaf(r), -39),
   "ui.click": (r) => {
@@ -42427,23 +42534,25 @@ var ONE_SHOTS = {
       e.shot(e.resolved ? "chime.b" : "chime.a", { pos, group: "voice", ref: 6, wet: 0.9, gain: 0.6 * gain });
     }
   },
-  /** { count of cells that change, pos } A split-flap board turning over. Mixed afresh each time, so no two are alike. */
+  /** { count of cells that change, pos } A split-flap board turning over. A few cells are mixed afresh each time, so no two are alike;
+   *  a whole board would take longer than a frame to mix and is played from one of four takes. */
   flap: {
     duration: 2.4,
     play(e, { count = 24, pos, gain }) {
+      if (count > 10) return e.shot(`flap.many.${e.r.int(0, 3)}`, { pos, ref: 3.2, wet: 0.5, gain: gain * Math.min(1, 0.6 + count / 200), rate: e.r.range(0.94, 1.06) });
       const leaves = LEAVES.map((name) => e.bank.get(name).getChannelData(0));
       e.shot("", { buffer: bufferOf(cascade(count, e.r, leaves)), pos, ref: 3.2, wet: 0.5, gain });
     }
   },
   tubeTick: {
     duration: 0.15,
-    play(e, { pos, gain }) {
-      e.shot(`tube.tick.${e.r.int(0, 3)}`, { pos, ref: 2, wet: 0.5, gain: gain * e.r.range(0.6, 1), rate: e.r.range(0.9, 1.12) });
+    play(e, { pos, gain, ref = 2 }) {
+      e.shot(`tube.tick.${e.r.int(0, 3)}`, { pos, ref, wet: 0.5, gain: gain * e.r.range(0.6, 1), rate: e.r.range(0.9, 1.12) });
     }
   },
   tubeRestrike: {
     duration: 1,
-    play: (e, { pos, gain }) => e.shot(`tube.strike.${e.r.int(0, 2)}`, { pos, ref: 2, wet: 0.5, gain, rate: e.pitch * e.r.range(0.998, 1.002) })
+    play: (e, { pos, gain, ref = 2 }) => e.shot(`tube.strike.${e.r.int(0, 2)}`, { pos, ref, wet: 0.5, gain, rate: e.pitch * e.r.range(0.998, 1.002) })
   },
   uiHover: { duration: 0.06, play: (e) => e.fire("ui.hover", e.ui, { rate: e.r.range(0.94, 1.06) }) },
   uiClick: { duration: 0.2, play: (e) => e.fire("ui.click", e.ui) },
@@ -42464,6 +42573,10 @@ var ONE_SHOTS = {
     duration: 5,
     hold: 60,
     marks: { over: 1.35 },
+    note: (e) => {
+      e.pa.stop(0.6);
+      e.jobs = e.jobs.filter((j) => !j.story);
+    },
     play(e, { gain }) {
       e.dip(-40, 5, 1);
       e.shot("portal.enter", { group: "tone", wet: 0.1, gain });
@@ -42970,7 +43083,9 @@ async function render(speech, { chimeBuffer, hall, at: at2, length, own, rate, r
     }
     const reverb = off.createConvolver(), split = off.createChannelSplitter(2);
     reverb.normalize = false;
+    await new Promise((ok) => setTimeout(ok));
     reverb.buffer = hall;
+    await new Promise((ok) => setTimeout(ok));
     for (const [c, ear] of ears.entries()) {
       ear.connect(room);
       ear.connect(out, 0, 1 + c);
@@ -44344,7 +44459,7 @@ var css2 = () => (
 .ti-guide { position: absolute; left: 50%; top: calc(var(--st) + 3 * var(--u)); width: 0; opacity: 0; transition: opacity .5s; font: 400 var(--f1)/1 var(--mono); will-change: transform } .ti-guide.on { opacity: 1 }
 .ti-guide i { position: absolute; left: -1px; top: 0; width: 2px; height: calc(1.5 * var(--u)); background: var(--yellow); box-shadow: 0 0 0 1px rgba(9, 10, 11, .35) } .ti-guide svg { position: absolute; top: 0; left: calc(-.75 * var(--u)); width: calc(1.5 * var(--u)); height: calc(1.5 * var(--u)); fill: none; stroke: var(--yellow); stroke-width: 3; opacity: 0 }
 .ti-guide > span { position: absolute; top: calc(2.4 * var(--u)); left: 0; transform: translateX(-50%); white-space: nowrap; word-spacing: -.2em; text-shadow: var(--lift); transition: opacity .3s } .ti-guide.side i { opacity: 0 } .ti-guide.side svg { opacity: 1 } .ti-guide.side.left svg { transform: scaleX(-1) }
-.ti:not([data-state=hud]) .ti-captions { visibility: hidden } .ti-captions { position: absolute; left: 50%; bottom: calc(var(--sb) + 9.5 * var(--u)); width: min(92cqw, 92 * var(--u)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: calc(.75 * var(--u)); text-align: center; font-size: var(--f3); line-height: 1.55 } .ti-captions.off { display: none }
+.ti:not([data-state=hud]) .ti-captions { visibility: hidden } .ti-captions { position: absolute; left: 50%; bottom: calc(var(--sb) + 9.5 * var(--u)); width: min(92cqw, 92 * var(--u)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: calc(.75 * var(--u)); text-align: center; font-size: var(--f3); line-height: 1.55 } .ti-captions.off .ti-cue:not(.hint) { display: none }
 .ti-cue { max-width: 36em; text-wrap: balance; opacity: 0; transition: opacity .3s } .ti-cue.on { opacity: 1; transition-duration: .12s } .ti-cue > span { background: rgba(12, 13, 14, .84); padding: .18em .55em .22em; -webkit-box-decoration-break: clone; box-decoration-break: clone }
 .ti-lost { display: inline-block; height: .74em; vertical-align: -.03em; margin: 0 .06em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' fill='%23f1efe9'%3E%3Cpath d='M0 0h2v2H0zM3 0h2v2H3zM1.5 3h2v2h-2zM4.5 3H6v2H4.5zM0 3h.5v2H0z'/%3E%3C/svg%3E") 0 0 / .37em .37em; opacity: .62; animation: ti-static .5s steps(1) infinite } @keyframes ti-static { 0% { background-position: 0 0 } 25% { background-position: .15em .07em } 50% { background-position: .05em .2em } 75% { background-position: .22em .13em } }
 .ti-pass { position: absolute; left: 0; top: 0; transform-origin: 62% 120%; will-change: transform; transition: opacity .16s } .ti:not([data-state=hud]) .ti-pass { opacity: 0 }
@@ -44402,7 +44517,8 @@ var css2 = () => (
 }
 /* the same height with less width: a small frame inside a page */
 @container ti (max-width: 800px) and (max-height: 480px) {
-  .ti-foot { grid-template-columns: minmax(0, 47fr) minmax(0, 50fr); column-gap: 3cqw } .ti-notes p:last-of-type { display: none } .ti-keys { column-gap: 16px } .ti-keys .ti-cap { padding: 0 .35em; min-width: 1.5em }
+  .ti-foot { grid-template-columns: minmax(0, 47fr) minmax(0, 50fr); column-gap: 3cqw } .ti-premise { font-size: calc(var(--f3) * .86); line-height: 1.3 } .ti-notes p:last-of-type { display: none } .ti-keys { column-gap: 16px } .ti-keys .ti-cap { padding: 0 .35em; min-width: 1.5em }
+  .ti-end { grid-template: 'head stub' 1fr 'acts stub' 1fr / minmax(0, 1fr) 46cqw } .ti-ehead { grid-area: head } .ti-used { grid-area: stub } .ti-acts { grid-area: acts }
 }
 
 /* --- the pass is up ------------------------------------------------------------------------------------------------------
@@ -45565,7 +45681,8 @@ var Captions = class {
     this.box.classList.toggle("off", !on);
     if (!on) this.live.textContent = "";
   }
-  say(text3, { seconds, speaker } = {}) {
+  /** hint: words that are not the sound of anything. They are shown even to somebody who has switched captions off. */
+  say(text3, { seconds, speaker, hint = false } = {}) {
     if (!text3) {
       this.cues.splice(0).forEach((c) => this.end(c));
       return;
@@ -45573,7 +45690,7 @@ var Captions = class {
     const line3 = el("span");
     if (speaker) line3.append(speaker + ": ");
     for (const part of text3.split(/([\u2591-\u2593]+)/)) if (part) line3.append(/[\u2591-\u2593]/.test(part) ? el("i.ti-lost", { style: `width:${(part.length * 0.56).toFixed(2)}em` }) : part);
-    const cue = { node: el("div.ti-cue", null, line3), timer: 0 };
+    const cue = { node: el(hint ? "div.ti-cue.hint" : "div.ti-cue", null, line3), timer: 0 };
     this.box.append(cue.node);
     this.cues.push(cue);
     while (this.cues.length > 2) this.end(this.cues.shift());
@@ -45583,7 +45700,7 @@ var Captions = class {
       if (i >= 0) this.cues.splice(i, 1);
       this.end(cue);
     }, 1e3 * (seconds || Math.min(9, Math.max(2.4, 1.3 + text3.length * 0.058))));
-    if (this.enabled) this.live.textContent = (speaker ? speaker + ": " : "") + text3.replace(/[\u2591-\u2593]+/g, "(inaudible)");
+    if (this.enabled || hint) this.live.textContent = (speaker ? speaker + ": " : "") + text3.replace(/[\u2591-\u2593]+/g, "(inaudible)");
   }
   end(cue) {
     clearTimeout(cue.timer);
@@ -45638,7 +45755,7 @@ var Title = class {
       el(
         "div.ti-foot",
         null,
-        el("div", null, el("p.ti-premise", null, "Would the last passenger please collect five crystals, pay the machine, and go home."), this.ticket, this.progress),
+        el("div", null, el("p.ti-premise", null, "Would the last passenger please collect the five Forbidden Crystals, pay the machine, and go home."), this.ticket, this.progress),
         this.keys,
         el(
           "div.ti-notes",
@@ -46732,7 +46849,18 @@ var UI = class extends EventTarget {
     e.stopImmediatePropagation();
     if (k === "Escape" || k === "KeyP" && this.state === "pause") {
       e.preventDefault();
-      if (!e.repeat && (this.sheetOpen || performance.now() - this.openedAt > 250)) this.back();
+      if (!e.repeat && !this.leaving && (this.sheetOpen || performance.now() - this.openedAt > 250)) {
+        this.leaving = true;
+        const up = (u) => {
+          if (u.type === "keyup" && u.code !== k) return;
+          removeEventListener("keyup", up, true);
+          removeEventListener("blur", up);
+          this.leaving = false;
+          if (u.type === "keyup") this.back();
+        };
+        addEventListener("keyup", up, true);
+        addEventListener("blur", up);
+      }
     } else if (k === "ArrowDown" || k === "ArrowUp" || k === "KeyS" || k === "KeyW") {
       e.preventDefault();
       this.moveFocus(k === "ArrowDown" || k === "KeyS" ? 1 : -1);
@@ -46967,6 +47095,7 @@ var Input = class extends EventTarget {
     else if (c === "KeyP") this.emit("pause");
   }
   release() {
+    if (this.keys.has("KeyC") && !this.crouchWas) this.crouch = false;
     this.keys.clear();
     this.dragging = false;
     this.dx = this.dy = 0;
@@ -46999,7 +47128,11 @@ var Input = class extends EventTarget {
         this.crouch = t.crouch;
       }
     }
-    const pad = navigator.getGamepads ? [...navigator.getGamepads()].find((p) => p && p.connected && p.mapping === "standard") : null;
+    let pad = null;
+    try {
+      pad = [...navigator.getGamepads?.() ?? []].find((p) => p && p.connected && p.mapping === "standard");
+    } catch {
+    }
     if (pad) {
       const dz = (v4) => {
         const a = Math.abs(v4);
@@ -47017,7 +47150,7 @@ var Input = class extends EventTarget {
       }
       const b = pad.buttons.map((q) => q.pressed), hit = (i) => b[i] && !this.padButtons[i];
       if (hit(0) || hit(2)) this.emit("interact");
-      if (hit(1)) this.crouch = !this.crouch;
+      if (hit(1) && this.enabled) this.crouch = !this.crouch;
       if (hit(3)) this.emit("pass");
       if (hit(9)) this.emit("pause");
       if (b[4] || b[5] || b[7] || b[10]) this.sprint = true;
@@ -47256,7 +47389,7 @@ var World = class _World {
       m.acc = 0.85;
     }
     if (this.pulse) {
-      const q = this.pulse, d = this.walkDistance(cx * CELL, cz * CELL, q.x, q.z) / CELL, w = 0.5 + 0.5 * Math.cos((d * 0.9 + t * 1.05) * Math.PI * 2 / 3.2), k = q.k * w ** 6 * Math.max(0, 1 - d / 9) * (p.kind === "dark" ? 0.25 : 1);
+      const q = this.pulse, d = this.walkDistance(cx * CELL, cz * CELL, q.x, q.z) / CELL, w = 0.5 + 0.5 * Math.cos((d * 0.9 + t * 1.05) * Math.PI * 2 / 3.2), k = q.k * w ** 6 * Math.max(0.55, 1 - d / 12) * (p.kind === "dark" ? 0.5 : 1);
       m.r = 1 + (q.r * 1.7 - 1) * k;
       m.g = 1 + (q.g * 1.7 - 1) * k;
       m.b = 1 + (q.b * 1.7 - 1) * k;
@@ -47528,8 +47661,9 @@ var Surroundings = class {
       uAmbHi: v4(Array.from({ length: 6 }, () => new Vector3(0.13, 0.14, 0.145)))
     };
   }
-  /** Called with the world when it is known (cheap: refreshes light every few frames). y0/y1 = heights at which the light is sampled. */
-  relight(world, p, y0, y1, force = false) {
+  /** Called with the world when it is known (cheap: refreshes light every few frames). y0/y1 = heights at which the light is sampled.
+   *  Something as big as a wardrobe passes its reach: in its own middle it is dark, so each side takes the light from that far in front of it. */
+  relight(world, p, y0, y1, force = false, reach = 0) {
     const c = world.cellAt(p.x, p.z);
     if (!c) return;
     this.known = true;
@@ -47538,10 +47672,10 @@ var Surroundings = class {
     u.uCellPos.value.set(c.cx * CELL, 0, c.cz * CELL);
     u.uAxis.value.set(c.cos, -c.sin);
     if (!force && (this.tick = this.tick + 1 & 3)) return;
-    world.ambientAt(p.x, y0, p.z, this.amb);
-    for (let i = 0; i < 6; i++) u.uAmbLo.value[i].fromArray(this.amb, i * 3);
-    world.ambientAt(p.x, y1, p.z, this.amb);
-    for (let i = 0; i < 6; i++) u.uAmbHi.value[i].fromArray(this.amb, i * 3);
+    for (const [y, U] of [[y0, u.uAmbLo], [y1, u.uAmbHi]]) for (let i = 0; i < 6; i++) {
+      if (!i || reach) world.ambientAt(p.x + (i === 0 ? reach : i === 1 ? -reach : 0), y, p.z + (i === 4 ? reach : i === 5 ? -reach : 0), this.amb);
+      U.value[i].fromArray(this.amb, i * 3);
+    }
   }
   /** Every frame: pick up the current cubes (they may be captured later than this object was made). */
   update(p) {
@@ -47898,7 +48032,7 @@ vec3 living(vec3 o, vec3 d, float t, int n, float j) {
 }
 `
 );
-var FRAG5 = (
+var FRAG6 = (
   /* glsl */
   `
 precision highp float; precision highp int;
@@ -48022,7 +48156,7 @@ void main() {
 var LOOK2 = [
   { ior: [1.42, 0.016], sigma: [24, 4.4, 2.4], hot: [0.7, 1, 1.05], core: [0.022, 0.05, 0.022, 34], body: [0.75, 0.035, 0.5], frost: 0.62, surface: 0.04, steps: 6 },
   { ior: [1.74, 0.026], sigma: [3.5, 95, 80], hot: [1, 0.34, 0.22], core: [0.027, 0.027, 0.02, 38], body: [0, 0.06, 0.2], frost: 0, surface: 6e-3, steps: 7 },
-  { ior: [1.54, 0.014], sigma: [7, 52, 210], hot: [1, 0.72, 0.32], core: [0.0135, 0.046, 0.0135, 62], body: [0.1, 0.34, 0.8], frost: 0, surface: 0.04, steps: 5 },
+  { ior: [1.54, 0.014], sigma: [7, 52, 210], hot: [1, 0.72, 0.32], core: [0.02, 0.06, 0.02, 200], body: [0.1, 0.34, 0.8], frost: 0, surface: 0.04, steps: 5 },
   { ior: [1.58, 0.026], sigma: [11, 34, 2.2], hot: [0.84, 0.62, 1], core: [0.04, 0.078, 0.036, 52], body: [0.2, 0.02, 0.7], frost: 0, surface: 0.01, steps: 7 },
   { ior: [1.6, 0.022], sigma: [105, 10, 33], hot: [0.62, 1, 0.78], core: [0.034, 0.1, 0.034, 44], body: [0.18, 0.1, 0.4], frost: 0, surface: 0.018, steps: 7 }
 ];
@@ -48089,14 +48223,14 @@ var Gem = class {
       return m;
     }, order = opts.order ?? 10;
     this.mats = [];
-    this.mats.push(this.mat = mk("gem", VERT5, FRAG5, {}, overlay({})));
+    this.mats.push(this.mat = mk("gem", VERT5, FRAG6, {}, overlay({})));
     this.mesh = add2(this.mat, LAYER.GLASS, order);
     if (opts.depth !== false) {
       this.mats.push(this.matD = mk("gem depth", VERT5, DEPTH_FRAG, { DEPTH: 1 }, { colorWrite: false }));
       this.depth = add2(this.matD, LAYER.WORLD, 9e3);
     }
     if (opts.mirror !== false) {
-      this.mats.push(this.matM = mk("gem mirror", VERT5, FRAG5, { MIRROR: 1 }, {}, { uSteps: v4(3), uMarch: v4(2) }));
+      this.mats.push(this.matM = mk("gem mirror", VERT5, FRAG6, { MIRROR: 1 }, {}, { uSteps: v4(3), uMarch: v4(2) }));
       this.mirror = add2(this.matM, LAYER.MIRROR);
     }
     if (hollow) {
@@ -48107,7 +48241,7 @@ var Gem = class {
     }
     this.ghosts = [];
     for (let i = 0; i < (opts.ghosts || 0); i++) {
-      const g = v4(new Vector4()), m = mk("gem", VERT5, FRAG5, {}, overlay({}), { uGhost: g, uSteps: v4(3), uMarch: v4(3), uSigma: v4(this.u.uSigma.value.clone()), uColor: v4(V3(color)), uHot: v4(V3(look.hot)) });
+      const g = v4(new Vector4()), m = mk("gem", VERT5, FRAG6, {}, overlay({}), { uGhost: g, uSteps: v4(3), uMarch: v4(3), uSigma: v4(this.u.uSigma.value.clone()), uColor: v4(V3(color)), uHot: v4(V3(look.hot)) });
       this.mats.push(m);
       this.ghosts.push({ mat: m, mesh: add2(m, LAYER.GLASS, order + 2 + i), offset: g.value });
     }
@@ -48303,7 +48437,7 @@ var CrystalView = class {
     const a = this.gem.room.u.uAmbHi.value, o = this.aura.u.uAmbient.value.set(0, 0, 0);
     for (let i = 0; i < 6; i++) o.addScaledVector(a[i], 1 / 6);
   }
-  update(t, dt, { near = 0, stage = 0, reduceFlashing = false } = {}) {
+  update(t, dt, { near = 0, stage = 0, reduceFlashing = false, beat = null, breath: breath2 = null } = {}) {
     if (this.done) return;
     const id = this.id, u = this.gem.u, calm = reduceFlashing ? 0.35 : 1;
     this.near = damp2(this.near, near, 3, dt);
@@ -48319,10 +48453,10 @@ var CrystalView = class {
       glow = 1 + 0.1 * Math.sin(t * 0.8) + 0.25 * n;
       _p.y = 6e-3 * Math.sin(t * 0.6);
     } else if (id === 1) {
-      this.beatAt += dt;
-      const T = 1 / lerp3(HEART2.far, HEART2.near, n);
-      if (this.beatAt >= T) {
-        this.beatAt %= T;
+      const was = this.beatAt, T = 1 / lerp3(HEART2.far, HEART2.near, n);
+      this.beatAt = beat ?? was + dt;
+      if (beat === null ? this.beatAt >= T : beat < was) {
+        if (beat === null) this.beatAt %= T;
         this.lub = this.dubbed = false;
         this.beatNo++;
       }
@@ -48345,12 +48479,13 @@ var CrystalView = class {
       this.pulse = b;
       energy2 = lerp3(1, 0.55 + 1.2 * b, calm);
     } else if (id === 2) {
-      const b = this.pulse = breathing(t);
+      const b = this.pulse = breathing(breath2 ?? t);
       _p.set(0.022 * Math.cos(t * 0.31), 0.016 * Math.sin(t * 1.013 * 0.5) + 0.014 * (b - 0.5), 0.022 * Math.sin(t * 0.31));
       this.shells(t, b);
-      glow = 0.62 + 0.75 * b;
-      energy2 = 0.65 + 0.55 * b;
-      size = 1 + 0.02 * b;
+      const out = this.frame ? 0 : 1;
+      glow = 0.62 + 0.75 * b + out * (0.68 + 0.75 * b);
+      energy2 = 0.65 + 0.55 * b + out * (2.55 + 2.15 * b);
+      size = 1 + 0.02 * b + 0.45 * out;
       this.phase = t % BREATH2 / BREATH2;
     } else if (id === 3) this.stutter(t, dt, calm);
     else {
@@ -48686,6 +48821,7 @@ var Travellers = class {
     this.cast = WARDROBE2.filter((id) => people.models?.has(id) ?? true);
     this.seatCache = /* @__PURE__ */ new Map();
     this.noticed = 0;
+    this.met = /* @__PURE__ */ new Set();
     this.frozenCrowd = 0;
     this.stage = 0;
     this.target = null;
@@ -48762,6 +48898,10 @@ var Travellers = class {
     switch (c.name) {
       case "gate_a":
       case "gate_b": {
+        for (const f of A) if (f.t === "fids" && screenFor({ i: c.cx, row: Math.round(c.cz / 4), seed: this.world.seed }, f.n ?? 0).mode === "cursor") {
+          const x = f.p[0] + Math.sin(f.r) * 3.2, z = f.p[2] + Math.cos(f.r) * 3.2, q = this.world.toWorld(c, x, z, [0, 0]);
+          if (this.world.clearance(q[0], q[1]) > 0.5) out.push({ role: "stander", x, z, yaw: f.r + Math.PI, at: "board" });
+        }
         const busy = r();
         if (near0) {
           sit(2);
@@ -48937,6 +49077,7 @@ var Travellers = class {
     this.gathered.length = 0;
     this.jolt = null;
     this.noticed = 0;
+    this.met.clear();
     this.focus = null;
     this.stage = 0;
     this.target = null;
@@ -49029,7 +49170,10 @@ var Travellers = class {
     t.h.lookAt(t.look, { head: 0.92, eyes: 1, torso: s.stage >= 3 ? 0.35 : 0.12, speed: 0.9 });
     if (!t.noticed && t.seen && t.dist < 12) {
       t.noticed = true;
-      this.noticed++;
+      if (!this.met.has(t.h0)) {
+        this.met.add(t.h0);
+        this.noticed++;
+      }
     }
     t.stare = t.cos > 0.985 ? t.stare + dt : 0;
     if (t.stare > 2.6 + 3 * t.eager && t.role !== "companion") {
@@ -49380,7 +49524,7 @@ var Director = class {
       p.r = c[0];
       p.g = c[1];
       p.b = c[2];
-      p.k += ((0.13 + 0.5 * this.strength + 0.14 * clamp9((this.idle - 45) / 60)) * (this.calm ? 0.6 : 1) - p.k) * Math.min(1, dt * 0.8);
+      p.k += ((0.27 + 0.38 * this.strength + 0.14 * clamp9((this.idle - 45) / 60)) * (this.calm ? 0.6 : 1) - p.k) * Math.min(1, dt * 0.8);
       w.pulse = p;
     } else w.pulse = null;
     if (this.dip) {
@@ -49396,7 +49540,7 @@ var Director = class {
         const off = (b.n - 1 - i) * 0.62, on = b.hold + i * 0.5;
         for (const [at2, bit, name] of [[off, 1, "tubeTick"], [on, 2, "tubeRestrike"]]) if (b.t > at2 && !(b.done[i] & bit)) {
           b.done[i] |= bit;
-          this.audio?.play(name, { pos: { x: (b.cx + i * b.dir) * CELL, y: 4.6, z: b.cz * CELL }, gain: name === "tubeTick" ? 1.6 : 1 });
+          this.audio?.play(name, { pos: { x: (b.cx + i * b.dir) * CELL, y: 4.6, z: b.cz * CELL }, gain: name === "tubeTick" ? 1.6 : 1, ref: 40 });
         }
       }
       if (b.t > b.hold + b.n * 0.5 + 1) this.black = null;
@@ -49636,6 +49780,7 @@ var SoloWorld = class extends World {
 
 // src/game/game.js
 var HOLDS = ["baggage", "dutyfree", "lounge", "security", "jetway"];
+var LANDMARK_OF = { jetway: "gate_inf" };
 var REACH2 = 2.15;
 var SIGNED = /* @__PURE__ */ new Set(["way", "gate", "fids", "ad_v", "ad_h", "exit", "notice", "lane", "carousel"]);
 var WARM = [1, 0.62, 0.32];
@@ -49756,7 +49901,7 @@ var Game = class {
         this.portal.warm?.(true);
       }
       show(this.scene);
-      if (R.compileAsync) await R.compileAsync(this.scene, this.cam);
+      if (R.extensions?.has("KHR_parallel_shader_compile")) await R.compileAsync(this.scene, this.cam);
       this.render(1 / 60);
       this.signs?.flush?.();
       dress2();
@@ -49770,7 +49915,7 @@ var Game = class {
       await breath2();
     }
     show(this.homeScene);
-    if (R.compileAsync) await R.compileAsync(this.homeScene, this.cam);
+    if (R.extensions?.has("KHR_parallel_shader_compile")) await R.compileAsync(this.homeScene, this.cam);
     this.state = "home";
     this.player.place(4 * CELL, 2 * CELL, 0);
     this.player.update(0, this.still);
@@ -49931,7 +50076,7 @@ var Game = class {
     if (!this.signs) return;
     const anchors = c.signs ??= c.def.signs ??= c.def.anchors.filter((a) => SIGNED.has(a.t));
     if (!anchors.length) return;
-    const set = this.signs.acquire(c.key, anchors, { i: c.cx, row: Math.round(c.cz / 4), lap: 0, seed: this.seed, stage: this.stage, home: this.homeFor(c), tubes: BARE.has(c.name) ? 0 : 1 });
+    const set = this.signs.acquire(c.key, anchors, { i: c.cx, row: Math.round(c.cz / 4), lap: 0, seed: this.seed, stage: this.stage, home: this.homeFor(c), places: this.placesFor(c), tubes: BARE.has(c.name) ? 0 : 1 });
     set.mesh.layers.set(LAYER.WORLD);
     set.mesh.matrixAutoUpdate = false;
     c.inst.root.add(set.mesh);
@@ -49958,11 +50103,23 @@ var Game = class {
     if (!this.stage || !this.machinePos) return null;
     const w = this.world, x = c.cx * CELL, z = c.cz * CELL, h = w.locate("hub", x, z), tx = h[0] * CELL, tz = h[1] * CELL, d = w.walkDistance(x, z, tx, tz);
     if (d < 13) return null;
-    w.route(x, z, tx, tz, this.r2);
-    return { to: [this.r2[0] * c.cos - this.r2[1] * c.sin, this.r2[0] * c.sin + this.r2[1] * c.cos], dist: Math.max(5, Math.round(d / 5) * 5) };
+    return { to: this.wayTo(c, tx, tz), dist: Math.max(5, Math.round(d / 5) * 5) };
+  }
+  /** First step from the middle of a cell towards a place, in the cell's own axes. */
+  wayTo(c, tx, tz) {
+    const r = this.world.route(c.cx * CELL, c.cz * CELL, tx, tz, this.r2);
+    return [r[0] * c.cos - r[1] * c.sin, r[0] * c.sin + r[1] * c.cos];
+  }
+  /** Where the five rooms lie, seen from a cell, nearest first. */
+  placesFor(c) {
+    const w = this.world, x = c.cx * CELL, z = c.cz * CELL;
+    return HOLDS.map((name, id) => {
+      const at2 = w.locate(LANDMARK_OF[name] || name, x, z), tx = at2[0] * CELL, tz = at2[1] * CELL;
+      return { id, to: this.wayTo(c, tx, tz), dist: w.walkDistance(x, z, tx, tz), found: this.taken[id] };
+    }).filter((p) => p.dist > 13).sort((a, b) => a.dist - b.dist);
   }
   resign() {
-    for (const c of this.world.list) this.signSets.get(c.key)?.update({ home: this.homeFor(c), stage: this.stage, looked: true });
+    for (const c of this.world.list) this.signSets.get(c.key)?.update({ home: this.homeFor(c), places: this.placesFor(c), stage: this.stage, looked: true });
   }
   // ------------------------------------------------------------------ crystals and the machine
   /** Where every crystal is right now, near or far. */
@@ -50062,7 +50219,7 @@ var Game = class {
   /** A hand is too short for the tunnel of a scanner. Say what would help. */
   outOfReach(i) {
     this.audio?.play("tubeTick", { pos: this.places[i], gain: 0.5 });
-    this.ui?.caption?.("Too far in. The belt would have to bring it out.", { seconds: 4.5 });
+    this.ui?.caption?.("Too far in. The belt would have to bring it out.", { seconds: 4.5, hint: true });
   }
   take(i) {
     this.taken[i] = true;
@@ -50155,7 +50312,7 @@ var Game = class {
     const s = this.pipe.size, W2 = Math.max(2, Math.round(s.x * 0.6)), H2 = Math.max(2, Math.round(s.y * 0.6));
     if (!this.view || this.view.width !== W2 || this.view.height !== H2) {
       this.view?.dispose();
-      this.view = new WebGLRenderTarget(W2, H2, { type: HalfFloatType, depthBuffer: true, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false });
+      this.view = new WebGLRenderTarget(W2, H2, { samples: Math.min(4, this.renderer?.capabilities?.maxSamples ?? 4), type: HalfFloatType, depthBuffer: true, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false });
       this.portal.setView(this.view.texture);
     }
     this.homeScene.updateMatrixWorld();
@@ -50168,6 +50325,7 @@ var Game = class {
     this.voice?.stop(1.2);
     this.voice = null;
     this.audio?.play("portalEnter");
+    this.ui?.caption?.(null);
     this.travellers.enabled = false;
     this.stats = { time: this.clock, distance: p.distance, gates: this.gates, noticed: this.travellers.noticed, order: this.order.slice() };
     const g = this.portal.group, back = (this.prev.x - g.position.x) * Math.sin(g.rotation.y) + (this.prev.z - g.position.z) * Math.cos(g.rotation.y) < 0;
@@ -50202,8 +50360,12 @@ var Game = class {
   }
   surfaceAt(c, p) {
     if (!c) return "terrazzo";
-    if (c.name === "jetway") return "rubber";
-    if (c.name === "bridge") return "carpet";
+    const o = this.r3 ??= [0, 0];
+    if (this.rooms.many.some((r) => r.flowAt?.(p.x, p.z, o))) return "metal";
+    const l = this.world.toLocal(c, p.x, p.z, o);
+    if (c.name === "jetway") return l[0] < -3.1 ? "carpet" : "rubber";
+    if (c.name === "bridge") return l[1] > 0.95 && l[1] < 3.2 ? "carpet" : "terrazzo";
+    if (c.name === "junction" && Math.abs(l[0]) < 4.6) return "terrazzo";
     if (["hub", "security", "baggage", "dutyfree"].includes(c.name)) return "terrazzo";
     const dz = Math.abs(p.z - Math.round(p.z / 96) * 96);
     return dz > 5.2 && c.name !== "transit" ? "carpet" : "terrazzo";
@@ -50212,6 +50374,10 @@ var Game = class {
     if (this.state === "home" || this.state === "end") return "home";
     if (!c) return "concourse";
     const P = this.player.pos, dz = Math.abs(P.z - Math.round(P.z / 96) * 96);
+    if (c.name === "dutyfree") {
+      const l = this.world.toLocal(c, P.x, P.z, this.r3 ??= [0, 0]);
+      if (l[1] < -5.7 && Math.abs(l[0]) < 6.2) return "carpeted";
+    }
     return c.name === "hub" ? "hub" : c.name === "bridge" ? "bridge" : c.name === "jetway" ? "tunnel" : c.name === "lounge" && dz > 5 ? "carpeted" : "concourse";
   }
   /** @param dt seconds (already clamped)  @param input Input or null while nobody is steering */
@@ -50307,7 +50473,7 @@ var Game = class {
         this.passDown = 6.5;
         this.passFrom = p.distance;
       }
-      if (this.passDown > 0 && ((this.passDown -= dt) <= 0 || p.distance > this.passFrom + 2.2)) {
+      if (this.passDown > 0 && ((this.passDown -= dt) <= 0 || this.passDown < 2 && p.distance > this.passFrom + 2.2)) {
         this.passDown = 0;
         ui2?.togglePass?.(false);
       }
@@ -50353,7 +50519,7 @@ var Game = class {
       }
       v4.object.updateMatrixWorld();
       v4.relight(w);
-      v4.update(t, dt, { near: i === D2.id ? D2.strength : 0, stage, reduceFlashing: this.calm });
+      v4.update(t, dt, { near: i === D2.id ? D2.strength : 0, stage, reduceFlashing: this.calm, beat: i === 1 ? this.audio?.beat ?? null : null, breath: i === 2 ? this.audio?.breath ?? null : null });
     }
     if (this.hub) {
       this.machine.update(t, dt, { player: p.pos, camera: cam, reduceFlashing: this.calm, world: w });
@@ -51443,7 +51609,7 @@ var Machine = class {
   }
   /** Reflections and hall light. Call every frame or every few; it paces itself. */
   relight(world, force) {
-    this.room.relight(world, _v4.setFromMatrixPosition(this.group.matrixWorld), 0.5, 1.6, force);
+    this.room.relight(world, _v4.setFromMatrixPosition(this.group.matrixWorld), 0.5, 1.6, force, 1.3);
   }
   /** Make everything visible that can ever be seen, so that one hidden frame compiles and uploads it all. */
   warm(on) {
@@ -51799,7 +51965,7 @@ void main() {
   vP = vec3(spine(y) + s * (min(q, 1.) * w + f), y, lift); gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 1.);
 }`
 );
-var FRAG6 = (
+var FRAG7 = (
   /* glsl */
   `
 precision highp float; precision highp int; in vec3 vP; layout(location = 0) out vec4 outColor;
@@ -51999,7 +52165,7 @@ var Portal = class {
     dust.instanceCount = MOTES;
     const screen3 = new BufferGeometry();
     screen3.setAttribute("at", new BufferAttribute(new Float32Array([-1, -1, 3, -1, -1, 3]), 2));
-    this.parts = [mesh("floor", grid([-1, 1], 2), FLOOR_VERT, FLOOR_FRAG, 20), mesh("film", grid(xs, ROWS), VERT6, FRAG6, 21), mesh("shaft", screen3, AIR_VERT, SHAFT_FRAG, 22), mesh("threads", ribbon, THREAD_VERT, THREAD_FRAG, 23), mesh("dust", dust, DUST_VERT, DUST_FRAG, 24)];
+    this.parts = [mesh("floor", grid([-1, 1], 2), FLOOR_VERT, FLOOR_FRAG, 20), mesh("film", grid(xs, ROWS), VERT6, FRAG7, 21), mesh("shaft", screen3, AIR_VERT, SHAFT_FRAG, 22), mesh("threads", ribbon, THREAD_VERT, THREAD_FRAG, 23), mesh("dust", dust, DUST_VERT, DUST_FRAG, 24)];
     this.reset();
   }
   reset() {
@@ -52219,7 +52385,7 @@ void main() {
   vPos = p; vNrm = normalize(mat3(modelMatrix) * n); vFront = normalize(modelMatrix[2].xyz); vFlip = vec4(from, to, down, turn); vec4 w = modelMatrix * vec4(p, 1.); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
 }`
 );
-var FRAG7 = (
+var FRAG8 = (
   /* glsl */
   `
 precision highp float;
@@ -52314,7 +52480,7 @@ var FlipBoard = class {
     blank.needsUpdate = true;
     this.grain = grainTexture();
     const v4 = (value) => ({ value }), zero = (make) => Array.from({ length: NUM_POINT_LIGHTS }, make);
-    this.material = new ShaderMaterial({ name: "flipboard", vertexShader: VERT7, fragmentShader: FRAG7, side: DoubleSide, toneMapped: false, fog: false, uniforms: {
+    this.material = new ShaderMaterial({ name: "flipboard", vertexShader: VERT7, fragmentShader: FRAG8, side: DoubleSide, toneMapped: false, fog: false, uniforms: {
       tState: v4(t),
       tPrint: v4(blank),
       uGrain: v4(this.grain),
@@ -52596,7 +52762,7 @@ void main() {
   vLocal = p; vNrm = mat3(modelMatrix) * normal; vec4 w = modelMatrix * vec4(p, 1.); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
 }`
 );
-var FRAG8 = (
+var FRAG9 = (
   /* glsl */
   `
 precision highp float; precision highp int;
@@ -53128,7 +53294,7 @@ var Hub = class {
     const v4 = (value) => ({ value }), blank = this.blank = new DataTexture(new Uint8Array([20, 20, 20, 255]), 1, 1);
     blank.needsUpdate = true;
     this.shelf = new Vector3();
-    this.mat = new ShaderMaterial({ name: "rotunda print", glslVersion: GLSL3, vertexShader: VERT8, fragmentShader: FRAG8, side: DoubleSide, toneMapped: false, fog: false, uniforms: { tSheet: v4(blank), uTime: this.shared.uTime, uPower: v4(this.power), uShelf: v4(this.shelf), uEyeLocal: v4(this.eye), uPt: this.shared.uPt, uPtCol: this.shared.uPtCol, uAmb: v4(Array.from({ length: 6 }, () => new Vector3())) } });
+    this.mat = new ShaderMaterial({ name: "rotunda print", glslVersion: GLSL3, vertexShader: VERT8, fragmentShader: FRAG9, side: DoubleSide, toneMapped: false, fog: false, uniforms: { tSheet: v4(blank), uTime: this.shared.uTime, uPower: v4(this.power), uShelf: v4(this.shelf), uEyeLocal: v4(this.eye), uPt: this.shared.uPt, uPtCol: this.shared.uPtCol, uAmb: v4(Array.from({ length: 6 }, () => new Vector3())) } });
     this.mesh = new Mesh(this.geo = p.geometry(), this.mat);
     this.mesh.layers.enable(LAYER.MIRROR);
     this.mesh.frustumCulled = false;
@@ -53371,7 +53537,7 @@ var Sheet = class {
   }
 };
 var VERT9 = "out vec3 vP; flat out vec3 vN; flat out float vK; in float kind; void main() { vP = position; vN = normal; vK = kind; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }";
-var FRAG9 = (
+var FRAG10 = (
   /* glsl */
   `
 precision highp float; in vec3 vP; flat in vec3 vN; flat in float vK; layout(location = 0) out vec4 o;                 // everything in the axes of the cell
@@ -53589,7 +53755,7 @@ var DutyFree = class {
     g.setIndex(I);
     g.computeBoundingSphere();
     const v4 = (value) => ({ value }), u = { tBeams: v4(paintBeams()), uAt: v4(new Vector3(...this.at)), uTurn: v4(new Vector4(1, 0, 1, 0)), uFacets: v4(0), uThreads: v4(0), uColor: v4(new Vector3(1, 0.1, 0.12)), uHot: v4(new Vector3(0.8, 0.22, 0.18)) };
-    const m = new ShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT9, fragmentShader: FRAG9, uniforms: u, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor });
+    const m = new ShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT9, fragmentShader: FRAG10, uniforms: u, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor });
     m.name = "beams of the heart";
     const mesh = new Mesh(g, m);
     mesh.matrixAutoUpdate = false;
@@ -54154,7 +54320,7 @@ void main() {
   vUv = uv; vAt = p; vInfo = info; vOwn = cellTexel(cellOf(modelMatrix[3].xz), 0); gl_Position = projectionMatrix * viewMatrix * w;
 }`
 );
-var FRAG10 = (
+var FRAG11 = (
   /* glsl */
   `
 precision highp float; precision highp int;
@@ -54416,7 +54582,7 @@ var Security = class {
       uLamp: v4([new Vector3(), new Vector3()]),
       uTray: v4(V4())
     };
-    this.mat = new ShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT10, fragmentShader: FRAG10, side: DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor });
+    this.mat = new ShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT10, fragmentShader: FRAG11, side: DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor });
     this.mat.uniforms = { ...this.shared, ...this.u };
     this.mat.name = "security sheets";
     this.sheet = this.mesh(this.geo, this.mat, LAYER.WORLD);
@@ -55579,7 +55745,7 @@ var Lounge = class {
     this.list = [this.note, this.bell];
     this.breathe = (cx, cz, t, m, cell) => {
       if (cell !== this.cell || !cell) return;
-      const b = breathing(this.t) - 0.5, k = this.calm ? 0 : this.alive, heard = this.calm ? 0 : this.heard;
+      const b = breathing(this.audio?.breath ?? this.t) - 0.5, k = this.calm ? 0 : this.alive, heard = this.calm ? 0 : this.heard;
       m.acc *= (1 + 0.03 * 2 * b * k) * (0.93 + 0.07 * this.alive) * (1 - 0.16 * heard);
       m.special *= 1 + (this.calm ? 0.16 : 0.46) * b;
     };
@@ -55759,7 +55925,7 @@ var Lounge = class {
   crystalPose(t, out) {
     const a = this.crystal, c = this.cell;
     if (!a || !c) return;
-    const q = t * TAU6 / ORBIT2, r = a.orbit ?? 0.1, b = breathing(t);
+    const q = t * TAU6 / ORBIT2, r = a.orbit ?? 0.1, b = breathing(this.audio?.breath ?? t);
     this.world.toWorld(c, a.p[0] + r * Math.cos(q), a.p[2] + r * 0.8 * Math.sin(q), this.w);
     out.pos.set(this.w[0], a.p[1] + 0.06 * (b - 0.45) + 7e-3 * Math.sin(t * 0.83), this.w[1]);
     out.quat?.set(0.035 * Math.sin(q), 0, -0.035 * Math.cos(q), 1).normalize();
@@ -56919,7 +57085,7 @@ async function boot() {
   canvas2.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
     lost = true;
-    ui.setError("The picture has gone", "The graphics driver took a break. Reload the page to carry on from the beginning.");
+    ui.setError("The picture has gone", "The graphics driver took a break. Press here to start again.", () => location.reload());
     ui.showTitle();
   });
   const lib = new Library({ getAsset, renderer, shared, texScale: guess.small ? 0.5 : 1 }), audio = new AudioEngine({ getAsset }), signs = new SignSystem({ renderer, getAsset, shared, layers: guess.small ? 2 : 3 }), outside = new Outside({ getAsset, renderer, shared });
@@ -56956,12 +57122,13 @@ async function boot() {
   await prints;
   mark("signs");
   const input = new Input(canvas2), game = new Game({ renderer, pipe, shared, lib, audio, ui, people, signs, outside, kit: { CrystalView, Machine, Portal }, rooms: ROOMS });
-  let W2 = 0, H2 = 0;
+  let W2 = 0, H2 = 0, D2 = 0;
   const fit = (force) => {
-    const w = Math.max(2, innerWidth), h = Math.max(2, innerHeight);
-    if (!force && w === W2 && h === H2) return;
+    const w = Math.max(2, innerWidth), h = Math.max(2, innerHeight), d = devicePixelRatio || 1;
+    if (!force && w === W2 && h === H2 && d === D2) return;
     W2 = w;
     H2 = h;
+    D2 = d;
     game.cam.aspect = w / h;
     game.cam.updateProjectionMatrix();
     pipe.resize(w, h, devicePixelRatio || 1, gov.scale || 1);
@@ -57011,6 +57178,7 @@ async function boot() {
     if (veiled) return;
     veiled = true;
     input.release();
+    input.crouch = false;
     input.enabled = false;
     mode = "cut";
     await ui.fade("#000", 1, 0.55);
@@ -57039,6 +57207,13 @@ async function boot() {
     input.lock();
     enter();
   };
+  canvas2.addEventListener("webglcontextlost", () => {
+    mode = "lost";
+    input.enabled = false;
+    input.release();
+    input.unlock();
+    audio.suspend();
+  });
   ui.addEventListener("start", () => {
     audio.unlock();
     input.lock();
@@ -57126,6 +57301,7 @@ async function boot() {
       return;
     }
     input.poll(dt);
+    gov.sample(raw);
     try {
       game.update(dt, playing() && input.enabled ? input : null);
     } catch (e) {
@@ -57133,7 +57309,6 @@ async function boot() {
     }
     game.render(dt);
     dirty = false;
-    gov.sample(raw);
     if ((frame.n = (frame.n | 0) + 1) % 30 === 0) ui.setPerformance({ fps: gov.fps, quality: gov.tier });
   };
   ui.setLoading(1, "Now boarding");

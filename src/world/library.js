@@ -7,6 +7,7 @@ import { readTpak } from '../core/tpak.js';
 import { buildMaterialTable, createSurfaceMaterial } from '../render/surface.js';
 import { createGlassMaterial } from '../render/glass.js';
 import { EnvCapture } from '../render/env.js';
+import { Refiner } from '../render/refine.js';
 import { LAYER } from '../render/pipeline.js';
 import { contactMaterial } from './dynamic.js';
 
@@ -100,7 +101,7 @@ export class ProbeGrid {
 
 // ------------------------------------------------------------------ the library
 export class Library {
-  constructor({ getAsset, renderer, shared, texScale = 1 }) { Object.assign(this, { getAsset, renderer, shared, texScale }); this.modules = new Map(); this.props = {}; this.libs = {}; this.env = new EnvCapture(renderer, shared); this.w8 = new Float32Array(8); this.i8 = new Int32Array(8); }
+  constructor({ getAsset, renderer, shared, texScale = 1 }) { Object.assign(this, { getAsset, renderer, shared, texScale }); this.modules = new Map(); this.props = {}; this.libs = {}; this.env = new EnvCapture(renderer, shared); this.refiner = renderer?.isWebGLRenderer ? new Refiner(renderer) : null; this.w8 = new Float32Array(8); this.i8 = new Int32Array(8); }
 
   /** Materials, texture arrays and props. progress(0..1) */
   async load(progress = () => {}) {
@@ -168,12 +169,13 @@ export class ModuleDef {
     // ---- glass panes
     if (arrays['glass.p']) { const q = this.geoGlass = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(arrays['glass.p'].data, 3)); const n = arrays['glass.n'], a = new Int8Array(n.n * 4); for (let i = 0; i < n.n; i++) for (let c = 0; c < 3; c++) a[i * 4 + c] = n.data[i * 3 + c]; q.setAttribute('normal', new THREE.BufferAttribute(a, 4, true)); q.setAttribute('uv', new THREE.BufferAttribute(arrays['glass.t'].data, 2)); q.setIndex(new THREE.BufferAttribute(arrays['glass.i'].data, 1)); q.computeBoundingSphere(); }
     // ---- materials
-    const [bA, bB, bM] = bitmaps, tA = imageTexture(bA), tB = imageTexture(bB), tM = imageTexture(bM); this.maps = [tA, tB, tM]; const hx = meta.half[0], hz = meta.half[1], through = this.extra.closed ? 0 : 18;
+    const [bA, bB, bM] = bitmaps, [tA, tB, tM] = this.maps = [bA, bB, bM].map(b => lib.refiner ? lib.refiner.run(imageTexture(b)) : imageTexture(b)); const hx = meta.half[0], hz = meta.half[1], through = this.extra.closed ? 0 : 18;
     this.envU = { tEnvOwn: v(null), tEnvAcc: v(null), uBoxMin: v(new THREE.Vector3(-hx - through, 0, -hz)), uBoxMax: v(new THREE.Vector3(hx + through, meta.height, hz)), uEnvPos: v(new THREE.Vector3(...(this.extra.env_pos || [0, 1.7, 0]))), uEnvMips: v(EnvCapture.MIPS - 1) };
     this.lmU = { tLmA: v(tA), tLmB: v(tB), tLmM: v(tM), uLmRange: v(new THREE.Vector4(lm.own, lm.accent, lm.left, lm.right)), uLmRange2: v(new THREE.Vector4(lm.flick, lm.special, lm.flash, 0)) }; this.vlU = { uRangeV0: v(new THREE.Vector4(own, acc, left, right)), uRangeV1: v(new THREE.Vector4(flick, special, flash, 0)) }; const one = { uUvScale: v(1) };
     const mk = (d, u) => createSurfaceMaterial(d, sh, { ...one, ...u });
     this.matGlass = createGlassMaterial(sh, this.envU, this.extra.glass || {});
-    this.matFloor = mk({ LIGHTMAP: 1, FLOOR: 1 }, { ...this.lmU, ...this.envU }); this.matShell = mk({ LIGHTMAP: 1 }, { ...this.lmU, ...this.envU }); this.matProps = mk({ VLIGHT: 1 }, { ...this.vlU, ...this.envU }); this.matShellM = mk({ LIGHTMAP: 1, MIRROR: 1 }, this.lmU); this.matPropsM = mk({ VLIGHT: 1, MIRROR: 1 }, this.vlU);
+    // thirty years of trolleys on every floor, but not at home
+    this.matFloor = mk({ LIGHTMAP: 1, FLOOR: 1 }, { ...this.lmU, ...this.envU, uWorn: v(name === 'home' ? .12 : 1) }); this.matShell = mk({ LIGHTMAP: 1 }, { ...this.lmU, ...this.envU }); this.matProps = mk({ VLIGHT: 1 }, { ...this.vlU, ...this.envU }); this.matShellM = mk({ LIGHTMAP: 1, MIRROR: 1 }, this.lmU); this.matPropsM = mk({ VLIGHT: 1, MIRROR: 1 }, this.vlU);
   }
   /** Photograph the module from its middle, with copies of itself on both sides so that corridors do not end in a void. */
   /** The floodlights of the apron, which exist for reflections only: rectangles [centre, half axis u, half axis v, radiance] of the bake. */

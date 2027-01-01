@@ -34,11 +34,12 @@ export class Surroundings {
     this.u = { tEnvOwn: v(null), tEnvAcc: v(null), uBoxMin: v(new THREE.Vector3(-30, 0, -12)), uBoxMax: v(new THREE.Vector3(30, 5.2, 12)), uEnvPos: v(new THREE.Vector3(0, 1.7, 0)), uEnvMips: v(5), uCellPos: v(new THREE.Vector3()), uAxis: v(new THREE.Vector2(1, 0)),
       uAmbLo: v(Array.from({ length: 6 }, () => new THREE.Vector3(.10, .11, .115))), uAmbHi: v(Array.from({ length: 6 }, () => new THREE.Vector3(.13, .14, .145))) };
   }
-  /** Called with the world when it is known (cheap: refreshes light every few frames). y0/y1 = heights at which the light is sampled. */
-  relight(world, p, y0, y1, force = false) {
+  /** Called with the world when it is known (cheap: refreshes light every few frames). y0/y1 = heights at which the light is sampled.
+   *  Something as big as a wardrobe passes its reach: in its own middle it is dark, so each side takes the light from that far in front of it. */
+  relight(world, p, y0, y1, force = false, reach = 0) {
     const c = world.cellAt(p.x, p.z); if (!c) return; this.known = true; this.env = c.def.envU; const u = this.u; u.uCellPos.value.set(c.cx * CELL, 0, c.cz * CELL); u.uAxis.value.set(c.cos, -c.sin);
     if (!force && (this.tick = (this.tick + 1) & 3)) return;
-    world.ambientAt(p.x, y0, p.z, this.amb); for (let i = 0; i < 6; i++) u.uAmbLo.value[i].fromArray(this.amb, i * 3); world.ambientAt(p.x, y1, p.z, this.amb); for (let i = 0; i < 6; i++) u.uAmbHi.value[i].fromArray(this.amb, i * 3);
+    for (const [y, U] of [[y0, u.uAmbLo], [y1, u.uAmbHi]]) for (let i = 0; i < 6; i++) { if (!i || reach) world.ambientAt(p.x + (i === 0 ? reach : i === 1 ? -reach : 0), y, p.z + (i === 4 ? reach : i === 5 ? -reach : 0), this.amb); U.value[i].fromArray(this.amb, i * 3); }
   }
   /** Every frame: pick up the current cubes (they may be captured later than this object was made). */
   update(p) {

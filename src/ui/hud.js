@@ -97,14 +97,15 @@ export class Captions {
     this.box = el('div.ti-captions', { 'aria-hidden': 'true' }); this.live = el('div.ti-quiet', { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }); this.cues = []; host.append(this.box, this.live); this.enabled = true;
   }
   setEnabled(on) { this.enabled = on; this.box.classList.toggle('off', !on); if (!on) this.live.textContent = ''; }
-  say(text, { seconds, speaker } = {}) {
+  /** hint: words that are not the sound of anything. They are shown even to somebody who has switched captions off. */
+  say(text, { seconds, speaker, hint = false } = {}) {
     if (!text) { this.cues.splice(0).forEach(c => this.end(c)); return; }
     const line = el('span'); if (speaker) line.append(speaker + ': ');
     for (const part of text.split(/([\u2591-\u2593]+)/)) if (part) line.append(/[\u2591-\u2593]/.test(part) ? el('i.ti-lost', { style: `width:${(part.length * .56).toFixed(2)}em` }) : part);
-    const cue = { node: el('div.ti-cue', null, line), timer: 0 }; this.box.append(cue.node); this.cues.push(cue); while (this.cues.length > 2) this.end(this.cues.shift());
+    const cue = { node: el(hint ? 'div.ti-cue.hint' : 'div.ti-cue', null, line), timer: 0 }; this.box.append(cue.node); this.cues.push(cue); while (this.cues.length > 2) this.end(this.cues.shift());
     requestAnimationFrame(() => cue.node.classList.add('on'));
     cue.timer = setTimeout(() => { const i = this.cues.indexOf(cue); if (i >= 0) this.cues.splice(i, 1); this.end(cue); }, 1000 * (seconds || Math.min(9, Math.max(2.4, 1.3 + text.length * .058))));
-    if (this.enabled) this.live.textContent = (speaker ? speaker + ': ' : '') + text.replace(/[\u2591-\u2593]+/g, '(inaudible)');
+    if (this.enabled || hint) this.live.textContent = (speaker ? speaker + ': ' : '') + text.replace(/[\u2591-\u2593]+/g, '(inaudible)');
   }
   end(cue) { clearTimeout(cue.timer); cue.node.classList.remove('on'); setTimeout(() => cue.node.remove(), 320); }
   destroy() { this.cues.forEach(c => clearTimeout(c.timer)); }

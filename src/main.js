@@ -29,7 +29,7 @@ async function boot() {
   let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' }); } catch { ui.setError(); return; }
   const gl = renderer.getContext(); if (!renderer.capabilities.isWebGL2 || !(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) { ui.setError(); return; }
   renderer.debug.checkShaderErrors = params.has('debug'); const guess = guessTier(gl), shared = createShared(), pipe = new Pipeline(renderer, shared);
-  let lost = false; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; ui.setError('The picture has gone', 'The graphics driver took a break. Reload the page to carry on from the beginning.'); ui.showTitle(); });
+  let lost = false; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; ui.setError('The picture has gone', 'The graphics driver took a break. Press here to start again.', () => location.reload()); ui.showTitle(); });
 
   // ---- fetch and unpack, in an order that keeps the progress bar honest
   const lib = new Library({ getAsset, renderer, shared, texScale: guess.small ? .5 : 1 }), audio = new AudioEngine({ getAsset }), signs = new SignSystem({ renderer, getAsset, shared, layers: guess.small ? 2 : 3 }), outside = new Outside({ getAsset, renderer, shared });
@@ -41,7 +41,7 @@ async function boot() {
   const input = new Input(canvas), game = new Game({ renderer, pipe, shared, lib, audio, ui, people, signs, outside, kit: { CrystalView, Machine, Portal }, rooms: ROOMS });
 
   // ---- picture size and quality
-  let W = 0, H = 0; const fit = force => { const w = Math.max(2, innerWidth), h = Math.max(2, innerHeight); if (!force && w === W && h === H) return; W = w; H = h; game.cam.aspect = w / h; game.cam.updateProjectionMatrix(); pipe.resize(w, h, devicePixelRatio || 1, gov.scale || 1); dirty = true; };
+  let W = 0, H = 0, D = 0; const fit = force => { const w = Math.max(2, innerWidth), h = Math.max(2, innerHeight), d = devicePixelRatio || 1; if (!force && w === W && h === H && d === D) return; W = w; H = h; D = d; game.cam.aspect = w / h; game.cam.updateProjectionMatrix(); pipe.resize(w, h, devicePixelRatio || 1, gov.scale || 1); dirty = true; };
   const gov = new Governor((tier, scale) => { pipe.setQuality(tier); pipe.resize(Math.max(2, innerWidth), Math.max(2, innerHeight), devicePixelRatio || 1, scale); game.travellers.max = PEOPLE[tier]; dirty = true; }, guess.step); let dirty = true;
   const settings = (k, v) => {
     if (k === 'sensitivity') input.sensitivity = v; else if (k === 'invertY') input.invertY = v; else if (k === 'fov') { game.player.baseFov = v; dirty = true; } else if (k === 'headBob') game.player.bob = v; else if (k === 'reduceFlashing') game.calm = game.world.reduceFlashing = game.director.calm = signs.calm = v;
@@ -56,9 +56,10 @@ async function boot() {
   // ---- state of the page: menu, playing or paused
   let mode = 'title', last = performance.now(), veiled = false; const playing = () => mode === 'play';
   const enter = () => { mode = 'play'; input.enabled = true; ui.showHUD(); };
-  const begin = async () => { if (veiled) return; veiled = true; input.release(); input.enabled = false; mode = 'cut'; await ui.fade('#000', 1, .55); game.quietDown(); audio.reset(); game.start(newSeed()); ui.reset(); game.syncMachine(); enter(); game.pipe.look.fade.set(0, 0, 0, 1); ui.fade('#000', 0, .25); veiled = false; };
+  const begin = async () => { if (veiled) return; veiled = true; input.release(); input.crouch = false; input.enabled = false; mode = 'cut'; await ui.fade('#000', 1, .55); game.quietDown(); audio.reset(); game.start(newSeed()); ui.reset(); game.syncMachine(); enter(); game.pipe.look.fade.set(0, 0, 0, 1); ui.fade('#000', 0, .25); veiled = false; };
   const pause = () => { if (mode !== 'play' || game.state === 'end') return; mode = 'pause'; input.enabled = false; input.release(); input.unlock(); ui.showPause(); if (!game.murmur(0)) audio.suspend(); };
   const resume = () => { if (mode !== 'pause') return; audio.resume(); input.lock(); enter(); };
+  canvas.addEventListener('webglcontextlost', () => { mode = 'lost'; input.enabled = false; input.release(); input.unlock(); audio.suspend(); });
   ui.addEventListener('start', () => { audio.unlock(); input.lock(); begin(); }); ui.addEventListener('resume', e => { e.preventDefault(); resume(); }); ui.addEventListener('pause', e => { e.preventDefault(); pause(); });
   ui.addEventListener('restart', e => { e.preventDefault(); audio.unlock(); audio.resume(); input.lock(); begin(); });
   ui.addEventListener('title', async e => { e.preventDefault(); if (veiled) return; veiled = true; input.enabled = false; input.unlock(); await ui.fade('#000', 1, .5); game.quietDown(); audio.reset(); audio.resume(); game.title(newSeed()); mode = 'title'; ui.showTitle(); await ui.fade('#000', 0, .9); veiled = false; });
@@ -73,7 +74,8 @@ async function boot() {
   let faults = 0; const frame = now => {
     requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (lost || raw <= 0 || globalThis.__hold) return; if (document.hidden) return; fit(); const dt = Math.min(raw, .05);
     if (mode === 'pause') { input.poll(dt); game.murmur(dt); if (dirty) { game.render(0); dirty = false; } return; }
-    input.poll(dt); try { game.update(dt, playing() && input.enabled ? input : null); } catch (e) { if (faults++ < 5) console.error(e); } game.render(dt); dirty = false; gov.sample(raw); if ((frame.n = (frame.n | 0) + 1) % 30 === 0) ui.setPerformance({ fps: gov.fps, quality: gov.tier });
+    input.poll(dt); gov.sample(raw);        // before drawing: a new size empties the canvas, and nobody should see that
+    try { game.update(dt, playing() && input.enabled ? input : null); } catch (e) { if (faults++ < 5) console.error(e); } game.render(dt); dirty = false; if ((frame.n = (frame.n | 0) + 1) % 30 === 0) ui.setPerformance({ fps: gov.fps, quality: gov.tier });
   };
   ui.setLoading(1, 'Now boarding'); game.update(1 / 60, null); game.render(1 / 60); ui.setReady(); ui.fade('#000', 0, 0); last = performance.now(); requestAnimationFrame(frame);
   // a new version of the hosted page reloads it under the player's feet: carry the run across and wait for them in the pause menu

@@ -10,6 +10,7 @@
 // Nothing here ever happens on screen that a passenger could not deny.
 import * as THREE from 'three';
 import { hash, hash01, rng } from '../core/rng.js';
+import { screenFor } from '../world/lore.js';
 import { CELL } from '../render/surface.js';
 import { SEATS, WARDROBE, COMPANION, dress } from './wardrobe.js';
 
@@ -27,7 +28,7 @@ export class Travellers {
    */
   constructor({ people, world, audio = null, shared, max = 28 }) {
     Object.assign(this, { people, world, audio, shared, max }); this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.list = []; this.cells = new Map(); this.pool = []; this.has = new Set(people.accessories); this.cast = WARDROBE.filter(id => people.models?.has(id) ?? true); this.seatCache = new Map();
-    this.noticed = 0; this.frozenCrowd = 0; this.stage = 0; this.target = null; this.focus = null; this.time = 0; this.frame = 0; this.companion = null; this.trail = []; this.flowAt = null; this.gathered = []; this.jolt = null; this._f = [0, 0]; this._r = [0, 0]; this._v = new THREE.Vector3(); this.fwd = new THREE.Vector3(); this.cosSeen = .5; this.quiet = 0; this.enabled = true;
+    this.noticed = 0; this.met = new Set(); this.frozenCrowd = 0; this.stage = 0; this.target = null; this.focus = null; this.time = 0; this.frame = 0; this.companion = null; this.trail = []; this.flowAt = null; this.gathered = []; this.jolt = null; this._f = [0, 0]; this._r = [0, 0]; this._v = new THREE.Vector3(); this.fwd = new THREE.Vector3(); this.cosSeen = .5; this.quiet = 0; this.enabled = true;
     this.act = { sitter() {}, companion() {}, stander: t => this.stander(t), queuer: (t, dt) => this.queuer(t, dt), rider: (t, dt) => this.rider(t, dt), walker: (t, dt) => this.walker(t, dt) };
   }
 
@@ -52,7 +53,9 @@ export class Travellers {
     const take = arr => arr.splice(r.int(0, arr.length - 1), 1)[0], sit = n => { while (n-- > 0 && seats.length) { const s = take(seats); for (let i = seats.length - 1; i >= 0; i--) if (Math.hypot(seats[i][0] - s[0], seats[i][1] - s[1]) < .7) seats.splice(i, 1); out.push({ role: 'sitter', x: s[0], z: s[1], yaw: s[2], y: s[3] }); } };
     const stand = n => { while (n-- > 0 && stands.length) { const a = take(stands); out.push({ role: 'stander', x: a.p[0], z: a.p[2], yaw: a.r, at: a.look || null }); } }, walk = n => { while (n-- > 0) out.push({ role: 'walker', x: r.range(-9, 9), z: r.pick([-1, 1]) * r.range(2.75, 3.7), dir: r.pick([-1, 1]), freezer: r.chance(near0 ? 0 : .72) }); }, line = n => { const q = queue.slice(0, n); q.forEach((a, i) => out.push({ role: 'queuer', x: a[0], z: a[1], yaw: a[2], i, spots: q })); };
     switch (c.name) {
-      case 'gate_a': case 'gate_b': { const busy = r(); if (near0) { sit(2); stand(1); walk(1); break; } if (busy < .16) break; if (queue.length > 2 && busy < .32) { line(5); stand(1); break; } sit(r.int(0, 2)); stand(r.int(busy > .8 ? 1 : 0, 2)); if (r.chance(.46)) walk(1); break; }
+      case 'gate_a': case 'gate_b': {
+        for (const f of A) if (f.t === 'fids' && screenFor({ i: c.cx, row: Math.round(c.cz / 4), seed: this.world.seed }, f.n ?? 0).mode === 'cursor') { const x = f.p[0] + Math.sin(f.r) * 3.2, z = f.p[2] + Math.cos(f.r) * 3.2, q = this.world.toWorld(c, x, z, [0, 0]); if (this.world.clearance(q[0], q[1]) > .5) out.push({ role: 'stander', x, z, yaw: f.r + Math.PI, at: 'board' }); }
+        const busy = r(); if (near0) { sit(2); stand(1); walk(1); break; } if (busy < .16) break; if (queue.length > 2 && busy < .32) { line(5); stand(1); break; } sit(r.int(0, 2)); stand(r.int(busy > .8 ? 1 : 0, 2)); if (r.chance(.46)) walk(1); break; }
       case 'transit': if (r.chance(.24)) break; if (r.chance(.62)) out.push({ role: 'rider', x: r.range(-7, 7), z: 0, dir: 1 }); stand(r.int(0, 1)); if (r.chance(.5)) walk(1); break;
       case 'junction': stand(r.int(2, 3)); sit(r.int(0, 1)); if (r.chance(.6)) walk(1); break;
       case 'hub': stand(4); sit(1); break;
@@ -88,7 +91,7 @@ export class Travellers {
     Object.assign(t, { role, key: look.key, who, kit: look, cell: c, h0: h, x, z, v: 0, want: 0, lane: z, eager: hash01(h, 9), offset: (hash01(h, 10) - .5) * .3, noticed: false, unseen: 9, stuck: 0, wait: 0, stare: 0, shy: 0, gaze: 0, awake: true, tracking: false, freezer: false, moving: false, gone: false, after: false, asked: null, at: null }); t.h.setTint(look.tint); this.group.add(t.o); this.list.push(t); return t;
   }
   leave(t) { const i = this.list.indexOf(t); if (i < 0) return; this.list.splice(i, 1); t.roll?.stop(.05); t.roll = null; t.h.lookAt(null); t.h.setFrozen(false); this.group.remove(t.o); this.pool.push(t); t.gone = true; }
-  clear() { for (const t of this.list.slice()) this.leave(t); this.cells.clear(); this.companion = null; this.trail.length = 0; this.gathered.length = 0; this.jolt = null; this.noticed = 0; this.focus = null; this.stage = 0; this.target = null; }
+  clear() { for (const t of this.list.slice()) this.leave(t); this.cells.clear(); this.companion = null; this.trail.length = 0; this.gathered.length = 0; this.jolt = null; this.noticed = 0; this.met.clear(); this.focus = null; this.stage = 0; this.target = null; }
 
   /** The clip that fits what somebody is doing. */
   pose(t, fade = 0) { t.h.play(t.kit.clip, { fade, time: fade ? null : hash01(t.h0, 6) * 9 }); }
@@ -120,7 +123,7 @@ export class Travellers {
     if (want && !t.tracking) { t.tracking = true; t.look.set(t.x + Math.sin(t.yaw) * 6, 1.55, t.z + Math.cos(t.yaw) * 6); } else if (!want && t.tracking) { t.tracking = false; t.h.lookAt(t.asked || null, { head: .6, eyes: 1, torso: 0, speed: .5 }); }
     if (!t.tracking) { if (t.asked) t.h.lookAt(t.asked, { head: .7, eyes: 1, torso: 0, speed: .7 }); return; }
     this._v.set(this.cx, this.cy, this.cz); t.look.lerp(this._v, 1 - Math.exp(-dt * (1.1 + .25 * s.stage))); t.h.lookAt(t.look, { head: .92, eyes: 1, torso: s.stage >= 3 ? .35 : .12, speed: .9 });
-    if (!t.noticed && t.seen && t.dist < 12) { t.noticed = true; this.noticed++; }
+    if (!t.noticed && t.seen && t.dist < 12) { t.noticed = true; if (!this.met.has(t.h0)) { this.met.add(t.h0); this.noticed++; } }
     // held in the middle of the picture for a while, some of them look away first
     t.stare = t.cos > .985 ? t.stare + dt : 0; if (t.stare > 2.6 + 3 * t.eager && t.role !== 'companion') { t.shy = 6 + 9 * t.eager; t.stare = 0; }
   }

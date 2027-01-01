@@ -192,13 +192,13 @@ def main():
         if not any(not o.hide_render for o in lights) and not (emit): return np.zeros((size,size,3),np.float32),np.zeros((len(PV),3),np.float32)
         probes.hide_render=True; img=bpy.data.images.new('LM_'+tag,size,size,alpha=False,float_buffer=True); im=bake_image(shell,img,n); bpy.data.images.remove(img); probes.hide_render=False; pv=bake_verts(probes,32 if a.fast else max(96,n)); probes.hide_render=True; im=denoise(fill_holes(im)); log('bake',tag,'mean %.3f max %.2f'%(im.mean(),im.max())); return im,pv
     A,pa=run('own',{'own':None},(),False,res,spp); B,pb=run('accent',{'accent':None},('accent',),False,res,spp)
-    C,pc=run('spill',{'left':0,'right':1,'flick':2},{},True,res//2,spp); D,pd=run('special',{'special':0,'flash':1},{'special':0},True,res//2,spp)
+    C,pc=run('spill',{'left':0,'right':1,'flick':2},{},True,res//2,spp); D,pd=run('special',{'special':0,'flash':1},{'special':0},True,res//2,spp*4)        # thin bright slits: the grainiest light of all
     from PIL import Image
     out=os.path.join(ROOT,'assets','mod'); os.makedirs(out,exist_ok=True); ea,ra=encode(A); eb,rb=encode(B)
     def enc_ch(X):
-        rs=[float(max(1e-3,np.percentile(X[...,k],99.85))) for k in range(3)]; return np.clip(np.cbrt(np.clip(X/np.array(rs,np.float32),0,1))*255,0,255).round().astype(np.uint8)[::-1],rs
+        rs=[float(max(1e-3,np.percentile(X[...,k],99.85))) for k in range(3)]; X=np.where(np.array(rs)<.02,0,X); return np.clip(np.cbrt(np.clip(X/np.array(rs,np.float32),0,1))*255,0,255).round().astype(np.uint8)[::-1],rs        # a light that is not there would only store its noise, and JPEG would spread that
     ec,rc=enc_ch(C); ed,rd=enc_ch(D)
-    Image.fromarray(ea).save(f'{out}/{a.name}_a.webp',quality=86,method=6); Image.fromarray(eb).save(f'{out}/{a.name}_b.webp',quality=84,method=6); Image.fromarray(np.concatenate([ec,ed],1)).save(f'{out}/{a.name}_m.jpg',quality=90,subsampling=0,optimize=True)
+    Image.fromarray(ea).save(f'{out}/{a.name}_a.webp',quality=86,method=6); Image.fromarray(eb).save(f'{out}/{a.name}_b.webp',quality=84,method=6); Image.fromarray(np.concatenate([ec,ed],1)).save(f'{out}/{a.name}_m.jpg',quality=95,subsampling=0,optimize=True)
     # probes: fill the ones buried in walls from their neighbours, then encode
     sh=(len(ys),G['nz'],G['nx']); Z=np.concatenate([x.reshape(-1,6,3) for x in(pa,pb,pc,pd)],2).reshape(*sh,6,12); val=valid.reshape(sh)&(Z.sum((3,4))>1e-5); Z=np.where(val[...,None,None],Z,0)
     for _ in range(12):

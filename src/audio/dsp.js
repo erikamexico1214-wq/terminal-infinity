@@ -346,7 +346,8 @@ function weigh(ch, cells) {
   const hop = SR * CELL, a = coef('hs', 1682, .7072, 4), b = coef('hp', 38.1, .5);
   let p1 = 0, p2 = 0, q1 = 0, q2 = 0;
   for (let i = 0; i < ch.length; i++) {
-    const s = ch[i], u = a[0] * s + p1;
+    // a trace far below hearing: in real silence the filters would fade into numbers so small that processors take thirty times as long
+    const s = ch[i] + (i & 1 ? 1e-9 : -1e-9), u = a[0] * s + p1;
     p1 = a[1] * s - a[3] * u + p2;
     p2 = a[2] * s - a[4] * u;
     const y = b[0] * u + q1;

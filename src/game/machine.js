@@ -84,7 +84,7 @@ export class Machine {
   skip() { this.setState({ inserted: [1, 1, 1, 1, 1] }); this.end = { t: TRANSFORM.open + 8, fired: 99, phase: 0 }; this.g.uCrack.value = 2; this.g.uBurst.value = 12; }
   finish() { const { id } = this.job; this.job = null; this.flyers[id].object.visible = false; this.stones[id].visible = true; this.settle(id, true); this.display.set(this.count); this.ring[id] = this.glow[id] = 1; }
   /** Reflections and hall light. Call every frame or every few; it paces itself. */
-  relight(world, force) { this.room.relight(world, _v.setFromMatrixPosition(this.group.matrixWorld), .5, 1.6, force); }
+  relight(world, force) { this.room.relight(world, _v.setFromMatrixPosition(this.group.matrixWorld), .5, 1.6, force, 1.3); }
   /** Make everything visible that can ever be seen, so that one hidden frame compiles and uploads it all. */
   warm(on) { if (this.crumbs) this.crumbs.visible = on || this.g.uBurst.value >= 0; this.stones.forEach((s, k) => { s.visible = on || this.inserted[k]; }); this.flyers.forEach(f => { f.object.visible = on; if (on) { f.frame.copy(this.matrix).multiply(_m.makeTranslation(0, 1, .8)); f.update(0, 0); } }); }
 

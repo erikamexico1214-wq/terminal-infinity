@@ -28,4 +28,4 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-The full texts of the SIL Open Font License and the Apache License are in `assets/fonts/` and `assets/voice/`, and once more in `src/world/lettering.js`, whose notice stays in every build.
+The full texts of the SIL Open Font License and the Apache License follow below in every build; in the source they are in `assets/fonts/` and `assets/voice/`. The notice in `src/world/lettering.js` stays in every build as well.

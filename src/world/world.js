@@ -96,7 +96,7 @@ export class World {
     m.own = m.r = m.g = m.b = m.acc = m.haze = m.special = 1; m.add = 0;
     if (p.kind === 'failing') own *= .35 + .65 * this.flicker(s ^ 0x5bd1, t * .8, .9); if (p.kind === 'dark') { fl *= .15; m.acc = .85; }
     if (this.pulse) {                                              // a breath of the crystal's colour that travels through the tubes towards it
-      const q = this.pulse, d = this.walkDistance(cx * CELL, cz * CELL, q.x, q.z) / CELL, w = .5 + .5 * Math.cos((d * .9 + t * 1.05) * Math.PI * 2 / 3.2), k = q.k * w ** 6 * Math.max(0, 1 - d / 9) * (p.kind === 'dark' ? .25 : 1); m.r = 1 + (q.r * 1.7 - 1) * k; m.g = 1 + (q.g * 1.7 - 1) * k; m.b = 1 + (q.b * 1.7 - 1) * k; own *= 1 + .25 * k;
+      const q = this.pulse, d = this.walkDistance(cx * CELL, cz * CELL, q.x, q.z) / CELL, w = .5 + .5 * Math.cos((d * .9 + t * 1.05) * Math.PI * 2 / 3.2), k = q.k * w ** 6 * Math.max(.55, 1 - d / 12) * (p.kind === 'dark' ? .5 : 1); m.r = 1 + (q.r * 1.7 - 1) * k; m.g = 1 + (q.g * 1.7 - 1) * k; m.b = 1 + (q.b * 1.7 - 1) * k; own *= 1 + .25 * k;
     }
     for (const f of this.fx) f(cx, cz, t, m, c); const gain = L[0]; own = own * gain * m.own + m.add; fl *= gain * m.own; const acc = m.acc * L[1], flash = this.flash || 0, S = this.special[c.name] || PLAIN_GLOW, sp = m.special;
     const o = c.slot, N = CELL_TEX * CELL_TEX * 4, a = this.light; a[o] = own * m.r; a[o + 1] = own * m.g; a[o + 2] = own * m.b; a[o + 3] = acc; a[N + o] = fl * m.r; a[N + o + 1] = fl * m.g; a[N + o + 2] = fl * m.b; a[N + o + 3] = flash; a[2 * N + o] = S[0] * sp * L[2]; a[2 * N + o + 1] = S[1] * sp * L[3]; a[2 * N + o + 2] = S[2] * sp * L[4]; a[2 * N + o + 3] = p.haze * m.haze;

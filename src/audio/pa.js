@@ -155,7 +155,9 @@ async function render(speech, { chimeBuffer, hall, at, length, own, rate, r }) {
     }
     const reverb = off.createConvolver(), split = off.createChannelSplitter(2);
     reverb.normalize = false;
+    await new Promise(ok => setTimeout(ok)); // the browser unpacks the echo here, which takes as long as a picture: not in the same breath as the rest
     reverb.buffer = hall;
+    await new Promise(ok => setTimeout(ok));
     for (const [c, ear] of ears.entries()) {
       ear.connect(room);
       ear.connect(out, 0, 1 + c);

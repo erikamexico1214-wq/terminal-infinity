@@ -118,7 +118,7 @@ const css = () => /* css */`
 .ti-guide { position: absolute; left: 50%; top: calc(var(--st) + 3 * var(--u)); width: 0; opacity: 0; transition: opacity .5s; font: 400 var(--f1)/1 var(--mono); will-change: transform } .ti-guide.on { opacity: 1 }
 .ti-guide i { position: absolute; left: -1px; top: 0; width: 2px; height: calc(1.5 * var(--u)); background: var(--yellow); box-shadow: 0 0 0 1px rgba(9, 10, 11, .35) } .ti-guide svg { position: absolute; top: 0; left: calc(-.75 * var(--u)); width: calc(1.5 * var(--u)); height: calc(1.5 * var(--u)); fill: none; stroke: var(--yellow); stroke-width: 3; opacity: 0 }
 .ti-guide > span { position: absolute; top: calc(2.4 * var(--u)); left: 0; transform: translateX(-50%); white-space: nowrap; word-spacing: -.2em; text-shadow: var(--lift); transition: opacity .3s } .ti-guide.side i { opacity: 0 } .ti-guide.side svg { opacity: 1 } .ti-guide.side.left svg { transform: scaleX(-1) }
-.ti:not([data-state=hud]) .ti-captions { visibility: hidden } .ti-captions { position: absolute; left: 50%; bottom: calc(var(--sb) + 9.5 * var(--u)); width: min(92cqw, 92 * var(--u)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: calc(.75 * var(--u)); text-align: center; font-size: var(--f3); line-height: 1.55 } .ti-captions.off { display: none }
+.ti:not([data-state=hud]) .ti-captions { visibility: hidden } .ti-captions { position: absolute; left: 50%; bottom: calc(var(--sb) + 9.5 * var(--u)); width: min(92cqw, 92 * var(--u)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: calc(.75 * var(--u)); text-align: center; font-size: var(--f3); line-height: 1.55 } .ti-captions.off .ti-cue:not(.hint) { display: none }
 .ti-cue { max-width: 36em; text-wrap: balance; opacity: 0; transition: opacity .3s } .ti-cue.on { opacity: 1; transition-duration: .12s } .ti-cue > span { background: rgba(12, 13, 14, .84); padding: .18em .55em .22em; -webkit-box-decoration-break: clone; box-decoration-break: clone }
 .ti-lost { display: inline-block; height: .74em; vertical-align: -.03em; margin: 0 .06em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' fill='%23f1efe9'%3E%3Cpath d='M0 0h2v2H0zM3 0h2v2H3zM1.5 3h2v2h-2zM4.5 3H6v2H4.5zM0 3h.5v2H0z'/%3E%3C/svg%3E") 0 0 / .37em .37em; opacity: .62; animation: ti-static .5s steps(1) infinite } @keyframes ti-static { 0% { background-position: 0 0 } 25% { background-position: .15em .07em } 50% { background-position: .05em .2em } 75% { background-position: .22em .13em } }
 .ti-pass { position: absolute; left: 0; top: 0; transform-origin: 62% 120%; will-change: transform; transition: opacity .16s } .ti:not([data-state=hud]) .ti-pass { opacity: 0 }
@@ -176,7 +176,8 @@ const css = () => /* css */`
 }
 /* the same height with less width: a small frame inside a page */
 @container ti (max-width: 800px) and (max-height: 480px) {
-  .ti-foot { grid-template-columns: minmax(0, 47fr) minmax(0, 50fr); column-gap: 3cqw } .ti-notes p:last-of-type { display: none } .ti-keys { column-gap: 16px } .ti-keys .ti-cap { padding: 0 .35em; min-width: 1.5em }
+  .ti-foot { grid-template-columns: minmax(0, 47fr) minmax(0, 50fr); column-gap: 3cqw } .ti-premise { font-size: calc(var(--f3) * .86); line-height: 1.3 } .ti-notes p:last-of-type { display: none } .ti-keys { column-gap: 16px } .ti-keys .ti-cap { padding: 0 .35em; min-width: 1.5em }
+  .ti-end { grid-template: 'head stub' 1fr 'acts stub' 1fr / minmax(0, 1fr) 46cqw } .ti-ehead { grid-area: head } .ti-used { grid-area: stub } .ti-acts { grid-area: acts }
 }
 
 /* --- the pass is up ------------------------------------------------------------------------------------------------------

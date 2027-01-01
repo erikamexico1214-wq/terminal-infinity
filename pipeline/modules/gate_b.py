@@ -4,12 +4,12 @@ import math
 from kit import arch as A, core as K
 from kit.module import Module
 WY=9.2                                          # face of the service wall
-def shutter(m, x0, x1, y, z1=2.55):
-    """Closed roller shutter: slats as a ribbed sheet, guides and a hood."""
+def shutter(m, x0, x1, y, z1=2.55, top=None):
+    """Closed roller shutter: slats as a ribbed sheet facing +y, guides and a hood. top: how far the sheet goes on behind the hood."""
     n=int(round(z1/.085)); v=[]; f=[]; uv=[]
     for i in range(n+1):
-        z=i*z1/n; o=.0 if i%2 else .014; v+=[(x0,y+o,z),(x1,y+o,z)]
-    for i in range(n): f.append([i*2,i*2+1,i*2+3,i*2+2]); uv.append([(x0,v[i*2][2]),(x1,v[i*2][2]),(x1,v[i*2+2][2]),(x0,v[i*2+2][2])])
+        z=top if top and i==n else i*z1/n; o=.0 if i%2 else .014; v+=[(x0,y+o,z),(x1,y+o,z)]
+    for i in range(n): f.append([i*2+2,i*2+3,i*2+1,i*2]); uv.append([(x0,v[i*2+2][2]),(x1,v[i*2+2][2]),(x1,v[i*2][2]),(x0,v[i*2][2])])
     m.detail(K.from_data(v,f,'steel',uv,'slats',smooth=False))
     for x in (x0,x1): m.detail(K.box((.09,.10,z1+.02),(x,y+.02,z1/2),'alu_dark',.005))
     m.detail([K.box((x1-x0+.18,.30,.32),((x0+x1)/2,y-.02,z1+.14),'paint_dark',.01),K.box((x1-x0,.05,.06),((x0+x1)/2,y+.03,.03),'rubber_black',.004),K.box((.16,.03,.05),((x0+x1)/2,y+.035,.42),'chrome',.008)])
@@ -39,7 +39,7 @@ def build():
     s=-1; A.bulkhead(m,s); A.floor_side(m,s,mat='terrazzo',grille=False,y1=WY); A.ceiling_side(m,s,on={(0,1),(0,3)},y1=WY,rows=(7.0,),fixtures=True)
     A.wall_side(m,s,-12,-10.4,WY); A.wall_side(m,s,-3.6,-.9,WY); A.wall_side(m,s,4.9,12,WY); y=s*WY
     # coffee bar: back wall set in, shutter down behind the counter
-    m.add(K.quad(6.8,.7,(-7.0,y,3.15),(0,0,180),'laminate_dark'),.6); shutter(m,-10.4,-3.6,y-.02,2.02); cafe(m,s)
+    m.add(K.quad(6.8,.7,(-7.0,y,3.15),(0,0,180),'laminate_dark'),.6); shutter(m,-10.4,-3.6,y-.02,2.02,2.84); cafe(m,s)
     m.put('bar_stool',(-9.2,s*(WY-2.75),0),12); m.put('bar_stool',(-6.1,s*(WY-2.72),0),-30); m.put('cup_paper',(-8.1,s*(WY-2.05),1.13),0); m.put('mug',(-4.7,s*(WY-1.95),1.13),40)
     # washrooms: two tiled recesses around a pier, light on, nobody
     m.add(K.quad(5.8,1.0,(2.0,y,3.0),(0,0,180),'laminate_white'),.6)

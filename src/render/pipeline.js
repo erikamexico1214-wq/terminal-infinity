@@ -8,11 +8,13 @@ const HALF = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer:
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 const JITTER = Array.from({ length: 16 }, (_, i) => [halton(i + 1, 2) - .5, halton(i + 1, 3) - .5]);
 
+// px: most pixels the finished picture may have. Smoothing, glow and film run on all of them, so without a limit a low setting would hardly
+// be cheaper on a large screen. contact: texels of the contact shadows, whose blur costs the same whatever the size of the window.
 export const QUALITY = {
-  low:    { scale: .62, dpr: 1.0,  mirror: .34, steps: 5,  ssr: 0,  taps: 3 },
-  medium: { scale: .72, dpr: 1.25, mirror: .42, steps: 7,  ssr: 12, taps: 5 },
-  high:   { scale: .85, dpr: 1.5,  mirror: .5,  steps: 10, ssr: 20, taps: 7 },
-  ultra:  { scale: 1.0, dpr: 2.0,  mirror: .6,  steps: 14, ssr: 28, taps: 7 },
+  low:    { scale: .8,  dpr: 1.0,  px: .92e6, contact: 384, mirror: .34, steps: 5,  ssr: 0,  taps: 3 },
+  medium: { scale: .78, dpr: 1.25, px: 1.5e6, contact: 512, mirror: .42, steps: 7,  ssr: 12, taps: 5 },
+  high:   { scale: .85, dpr: 1.5,  px: 2.6e6, contact: 768, mirror: .5,  steps: 10, ssr: 20, taps: 7 },
+  ultra:  { scale: 1.0, dpr: 2.0,  px: 8.3e6, contact: 768, mirror: .6,  steps: 14, ssr: 28, taps: 7 },
 };
 
 /** Make the floor itself the near plane of the mirrored camera (Lengyel's oblique frustum). Whatever hangs below it, like the
@@ -59,8 +61,8 @@ export class Pipeline {
 
   /** CSS size of the canvas; `scale` in 0.5..1 is the adaptive part of the internal resolution. */
   resize(w, h, dpr = window.devicePixelRatio || 1, scale = this.renderScale) {
-    const q = this.quality, d = Math.min(dpr, q.dpr), W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d)), k = q.scale * scale, iw = Math.max(2, Math.round(W * k)), ih = Math.max(2, Math.round(H * k)), mk = q.mirror;
-    this.renderScale = scale; const key = [W, H, iw, ih, mk].join(); if (key === this.key) return; const sameOut = this.key && this.size.x === W && this.size.y === H; this.key = key;
+    const q = this.quality, d = Math.min(dpr, q.dpr, Math.sqrt(q.px / Math.max(1, w * h))), W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d)), k = q.scale * scale, iw = Math.max(2, Math.round(W * k)), ih = Math.max(2, Math.round(H * k)), mk = q.mirror;
+    this.renderScale = scale; const key = [W, H, iw, ih, mk].join(); if (key === this.key) return; const sameOut = this.size.x === W && this.size.y === H; this.key = key;
     this.r.setPixelRatio(1); if (!sameOut) this.r.setSize(W, H, false);
     this.r.domElement.style.width = w + 'px'; this.r.domElement.style.height = h + 'px'; this.size.set(W, H);
     for (const t of this.targets) t.dispose(); this.targets = [];
@@ -70,6 +72,7 @@ export class Pipeline {
     this.rtMirror = mk_(Math.max(2, Math.round(iw * mk)), Math.max(2, Math.round(ih * mk)), { depthBuffer: true, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true });
     if (!sameOut || !this.hist) { this.hist?.forEach(t => t.dispose()); this.hist = [0, 1].map(() => new THREE.WebGLRenderTarget(W, H, HALF)); this.reset = 1;
       this.bloom?.forEach(b => { b.d.dispose(); b.u.dispose(); }); this.bloom = []; let bw = W, bh = H; for (let i = 0; i < 6; i++) { bw = Math.max(2, bw >> 1); bh = Math.max(2, bh >> 1); this.bloom.push({ d: new THREE.WebGLRenderTarget(bw, bh, HALF), u: new THREE.WebGLRenderTarget(bw, bh, HALF) }); } }
+    if (this.contact[0].width !== q.contact) this.contact.forEach(t => t.setSize(q.contact, q.contact));
     this.shared.tMirror.value = this.rtMirror.texture; this.shared.uMirrorSize.value.set(this.rtMirror.width, this.rtMirror.height);
   }
   setQuality(name) { Object.assign(this.quality, QUALITY[name]); this.key = null; }
@@ -88,7 +91,7 @@ export class Pipeline {
       r.setRenderTarget(this.rtMirror); r.setClearColor(env.clear, 1); r.getContext().clearColor(env.clear.r, env.clear.g, env.clear.b, 160); r.getContext().clear(16640); r.render(scene, m);
     }
     // --- contact shadows
-    const cc = env.contactCenter, grid = SPAN / CONTACT; cc.x = Math.round(cc.x / grid) * grid; cc.z = Math.round(cc.z / grid) * grid;                   // whole texels, or the shadows crawl
+    const cc = env.contactCenter, grid = SPAN / this.contact[0].width; cc.x = Math.round(cc.x / grid) * grid; cc.z = Math.round(cc.z / grid) * grid;                   // whole texels, or the shadows crawl
     this.contactCam.position.set(cc.x, -.001, cc.z); this.contactCam.lookAt(cc.x, 1, cc.z); this.contactCam.updateMatrixWorld(); s.uContact.value.set(cc.x, cc.z, 1 / SPAN, 0);
     r.setClearColor(0x000000, 1); r.setRenderTarget(this.contact[0]); r.clear(); r.render(scene, this.contactCam);
     this.mBlur.uniforms.tSrc.value = this.contact[0].texture; this.mBlur.uniforms.uDir.value.set(1 / CONTACT, 0); this.pass(this.mBlur, this.contact[1]); this.mBlur.uniforms.tSrc.value = this.contact[1].texture; this.mBlur.uniforms.uDir.value.set(0, 1 / CONTACT); this.pass(this.mBlur, this.contact[0]);

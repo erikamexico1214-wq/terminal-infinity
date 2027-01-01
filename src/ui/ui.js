@@ -352,7 +352,8 @@ export class UI extends EventTarget {
     if (k === 'Escape' || (k === 'KeyP' && this.state === 'pause')) {
       e.preventDefault();
       // the Esc that let go of the pointer can arrive again as a key press, after the pause it caused has already opened
-      if (!e.repeat && (this.sheetOpen || performance.now() - this.openedAt > 250)) this.back();
+      // and the browser takes a pointer it has just given back away again while the key is still down: so go back when it is let go
+      if (!e.repeat && !this.leaving && (this.sheetOpen || performance.now() - this.openedAt > 250)) { this.leaving = true; const up = u => { if (u.type === 'keyup' && u.code !== k) return; removeEventListener('keyup', up, true); removeEventListener('blur', up); this.leaving = false; if (u.type === 'keyup') this.back(); }; addEventListener('keyup', up, true); addEventListener('blur', up); }
     } else if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'KeyS' || k === 'KeyW') { e.preventDefault(); this.moveFocus(k === 'ArrowDown' || k === 'KeyS' ? 1 : -1); }
     else if ((k === 'ArrowLeft' || k === 'ArrowRight') && !slider && !radio) { e.preventDefault(); this.adjust(k === 'ArrowLeft' ? -1 : 1); }
     else if (k === 'Tab' && (this.state !== 'title' || this.sheetOpen)) {    // the title is a page, not a dialog: Tab may leave it

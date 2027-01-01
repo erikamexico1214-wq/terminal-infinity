@@ -107,7 +107,7 @@ uniform samplerCube tEnvOwn; uniform samplerCube tEnvAcc; uniform vec3 uBoxMin; 
 vec3 toLocal(vec3 v) { return vec3(dot(v.xz, vAxis), v.y, dot(v.xz, vec2(-vAxis.y, vAxis.x))); }
 #endif
 #if defined(FLOOR) && !defined(MIRROR)
-uniform sampler2D tMirror; uniform mat4 uMirrorVP; uniform vec2 uMirrorSize; uniform float uMirrorOn; uniform sampler2D tWear; uniform float uFrame; uniform vec3 uHaze; uniform float uFogDensity;
+uniform sampler2D tMirror; uniform mat4 uMirrorVP; uniform vec2 uMirrorSize; uniform float uMirrorOn; uniform sampler2D tWear; uniform float uWorn; uniform float uFrame; uniform vec3 uHaze; uniform float uFogDensity;
 #endif
 #ifdef DYNAMIC
 uniform float uEmitScale; uniform vec3 uTintMul;
@@ -165,7 +165,7 @@ void main() {
 #if defined(FLOOR) && !defined(MIRROR)
   vec3 wear = texture(tWear, vPos.xz * .25).rgb, wear2 = texture(tWear, vPos.zx * .0713 + .37).rgb;
   float lane = 1. - smoothstep(2.4, 4.4, abs(vLocal.z)), scuff = wear.r * mix(.35, 1., lane) * mix(.4, 1.3, wear2.g), stain = wear.g * smoothstep(.35, .8, wear2.r + .2);
-  alb *= 1. - .16 * scuff - .30 * stain; rough = clamp(rough + scuff * .16 + stain * .22 + (wear2.g - .5) * .06, .05, 1.);
+  scuff = smoothstep(.10, .24, scuff) * uWorn; stain = smoothstep(.02, .16, stain) * uWorn; alb *= 1. - .34 * scuff - .30 * stain; rough = clamp(rough + scuff * .22 + stain * .22 + (wear2.g - .5) * .06, .05, 1.);
 #endif
 
   vec3 emission = vec3(0.);

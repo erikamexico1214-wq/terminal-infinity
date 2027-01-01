@@ -13,12 +13,12 @@ const arg = process.argv.slice(2), standins = { name: 'standins', setup(b) {
 const bundle = async minify => (await build({ entryPoints: [at('src/main.js')], bundle: true, format: 'esm', target: 'es2022', minify, legalComments: 'inline', write: false, plugins: arg.includes('--standins') ? [standins] : [], logLevel: 'warning', charset: 'utf8' })).outputFiles[0].text;
 const strip = s => s.replace(/<script type="importmap">.*?<\/script>\n?/s, ''), tag = /<script type="module" src="\/src\/main\.js"><\/script>/, safe = s => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 if (!tag.test(html)) throw new Error('index.html has no entry script'); const read = f => readFile(at('assets', f)), out = arg.includes('--out') ? path.resolve(arg[arg.indexOf('--out') + 1]) : at('dist'), site = path.join(out, 'site');
-await rm(out, { recursive: true, force: true }); await mkdir(site, { recursive: true }); const notice = await readFile(at('CREDITS.md'), 'utf8').catch(() => '');
+await rm(out, { recursive: true, force: true }); await mkdir(site, { recursive: true }); const notice = (await Promise.all(['CREDITS.md', 'assets/fonts/LICENSE-Inter.txt', 'assets/fonts/LICENSE-B612.txt', 'assets/voice/LICENSE-Kokoro.txt'].map(f => readFile(at(f), 'utf8')))).join('\n\n' + '='.repeat(80) + '\n\n');
 
 // ---- one file
 const all = []; let raw = 0; for (const f of files) { const b = await read(f); raw += b.length; all.push(`${JSON.stringify(f)}:"${b.toString('base64')}"`); }
 const code = safe(await bundle(true)), one = strip(html).replace(tag, () => `<script>globalThis.__ASSETS={${all.join(',\n')}}</script>\n<script type="module">${code}</script>`);
-await writeFile(path.join(out, 'terminal-infinity.html'), one);
+await writeFile(path.join(out, 'terminal-infinity.html'), `${one.trimEnd()}\n<!--\n${notice.replace(/--/g, '- -')}\n-->\n`);
 
 // ---- a site: pictures, voices and fonts as they are; geometry and animation as JSON
 const packs = {}, group = f => f.startsWith('mod/') ? 'data/rooms.json' : f.startsWith('humans/') ? 'data/people.json' : 'data/things.json', records = {}; let n = 0;

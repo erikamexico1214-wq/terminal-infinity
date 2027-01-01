@@ -33,7 +33,7 @@ export class Title {
     this.root = el('section.ti-screen.ti-title', { 'aria-label': 'Title' },
       el('header.ti-sign', null, el('h1.ti-plate', { 'aria-label': 'Terminal infinity', html: logoSVG() }), el('div.ti-clock', { role: 'img', 'aria-label': 'A clock, stopped at 3:14', html: clockSVG() })),
       el('div.ti-foot', null,
-        el('div', null, el('p.ti-premise', null, 'Would the last passenger please collect five crystals, pay the machine, and go home.'), this.ticket, this.progress),
+        el('div', null, el('p.ti-premise', null, 'Would the last passenger please collect the five Forbidden Crystals, pay the machine, and go home.'), this.ticket, this.progress),
         this.keys,
         el('div.ti-notes', null, el('p', { html: icon('phones') }, 'Headphones recommended'), el('span.ti-gap'), el('p', null, 'The lights here flicker'), this.flash,
           el('button.ti-btn', { type: 'button', 'aria-haspopup': 'dialog', onclick: hooks.settings }, 'Settings'))));

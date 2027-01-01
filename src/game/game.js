@@ -58,9 +58,9 @@ export class Game {
     for (const m of this.people.models?.values() || []) { R.initTexture(m.color); R.initTexture(m.normal); } this.reset(1); this.state = 'warm'; const total = places.length + 1; let n = 0;
     for (const name of places) {
       const at = this.world.locate(name, 0, 0) || [0, 1]; this.player.place(at[0] * CELL + (name === 'hub' ? 6 : 1), at[1] * CELL + (name === 'hub' ? 0 : 1), Math.PI / 2); this.settle(); if (name === 'hub') { this.portal.group.visible = true; this.portal.open(.01); } this.update(1 / 60, null); if (name === 'hub') { this.machine.warm?.(true); this.portal.warm?.(true); }
-      show(this.scene); if (R.compileAsync) await R.compileAsync(this.scene, this.cam); this.render(1 / 60); this.signs?.flush?.(); dress(); if (name === 'hub') { this.machine.warm?.(false); this.portal.warm?.(false); this.portal.reset(); this.portal.group.visible = false; } progress(++n / total); await breath();
+      show(this.scene); if (R.extensions?.has('KHR_parallel_shader_compile')) await R.compileAsync(this.scene, this.cam); this.render(1 / 60); this.signs?.flush?.(); dress(); if (name === 'hub') { this.machine.warm?.(false); this.portal.warm?.(false); this.portal.reset(); this.portal.group.visible = false; } progress(++n / total); await breath();
     }
-    show(this.homeScene); if (R.compileAsync) await R.compileAsync(this.homeScene, this.cam); this.state = 'home'; this.player.place(4 * CELL, 2 * CELL, 0); this.player.update(0, this.still); this.render(1 / 60); dress(); this.reset(1); this.state = 'title'; progress(1); await breath();
+    show(this.homeScene); if (R.extensions?.has('KHR_parallel_shader_compile')) await R.compileAsync(this.homeScene, this.cam); this.state = 'home'; this.player.place(4 * CELL, 2 * CELL, 0); this.player.update(0, this.still); this.render(1 / 60); dress(); this.reset(1); this.state = 'title'; progress(1); await breath();
   }
 
   // ------------------------------------------------------------------ runs
@@ -96,12 +96,19 @@ export class Game {
 
   onCell(c) {
     this.travellers.attach(c); this.rooms.on(c); if (!this.signs) return; const anchors = c.signs ??= c.def.signs ??= c.def.anchors.filter(a => SIGNED.has(a.t)); if (!anchors.length) return;
-    const set = this.signs.acquire(c.key, anchors, { i: c.cx, row: Math.round(c.cz / 4), lap: 0, seed: this.seed, stage: this.stage, home: this.homeFor(c), tubes: BARE.has(c.name) ? 0 : 1 }); set.mesh.layers.set(LAYER.WORLD); set.mesh.matrixAutoUpdate = false; c.inst.root.add(set.mesh); set.twin ??= new THREE.Mesh(set.mesh.geometry, set.mesh.material); set.twin.layers.set(LAYER.MIRROR); set.twin.matrixAutoUpdate = false; c.inst.root.add(set.twin); set.mesh.updateMatrixWorld(true); set.twin.updateMatrixWorld(true); this.signSets.set(c.key, set);
+    const set = this.signs.acquire(c.key, anchors, { i: c.cx, row: Math.round(c.cz / 4), lap: 0, seed: this.seed, stage: this.stage, home: this.homeFor(c), places: this.placesFor(c), tubes: BARE.has(c.name) ? 0 : 1 }); set.mesh.layers.set(LAYER.WORLD); set.mesh.matrixAutoUpdate = false; c.inst.root.add(set.mesh); set.twin ??= new THREE.Mesh(set.mesh.geometry, set.mesh.material); set.twin.layers.set(LAYER.MIRROR); set.twin.matrixAutoUpdate = false; c.inst.root.add(set.twin); set.mesh.updateMatrixWorld(true); set.twin.updateMatrixWorld(true); this.signSets.set(c.key, set);
   }
   offCell(c) { this.travellers.detach(c); this.rooms.off(c); const s = this.signSets.get(c.key); if (s) { c.inst.root.remove(s.mesh, s.twin); this.signs.release(c.key); this.signSets.delete(c.key); } }
   /** What the overhead signs of a cell say about the way back: nothing until something has been found. */
-  homeFor(c) { if (!this.stage || !this.machinePos) return null; const w = this.world, x = c.cx * CELL, z = c.cz * CELL, h = w.locate('hub', x, z), tx = h[0] * CELL, tz = h[1] * CELL, d = w.walkDistance(x, z, tx, tz); if (d < 13) return null; w.route(x, z, tx, tz, this.r2); return { to: [this.r2[0] * c.cos - this.r2[1] * c.sin, this.r2[0] * c.sin + this.r2[1] * c.cos], dist: Math.max(5, Math.round(d / 5) * 5) }; }
-  resign() { for (const c of this.world.list) this.signSets.get(c.key)?.update({ home: this.homeFor(c), stage: this.stage, looked: true }); }
+  homeFor(c) { if (!this.stage || !this.machinePos) return null; const w = this.world, x = c.cx * CELL, z = c.cz * CELL, h = w.locate('hub', x, z), tx = h[0] * CELL, tz = h[1] * CELL, d = w.walkDistance(x, z, tx, tz); if (d < 13) return null; return { to: this.wayTo(c, tx, tz), dist: Math.max(5, Math.round(d / 5) * 5) }; }
+  /** First step from the middle of a cell towards a place, in the cell's own axes. */
+  wayTo(c, tx, tz) { const r = this.world.route(c.cx * CELL, c.cz * CELL, tx, tz, this.r2); return [r[0] * c.cos - r[1] * c.sin, r[0] * c.sin + r[1] * c.cos]; }
+  /** Where the five rooms lie, seen from a cell, nearest first. */
+  placesFor(c) {
+    const w = this.world, x = c.cx * CELL, z = c.cz * CELL;
+    return HOLDS.map((name, id) => { const at = w.locate(LANDMARK_OF[name] || name, x, z), tx = at[0] * CELL, tz = at[1] * CELL; return { id, to: this.wayTo(c, tx, tz), dist: w.walkDistance(x, z, tx, tz), found: this.taken[id] }; }).filter(p => p.dist > 13).sort((a, b) => a.dist - b.dist);
+  }
+  resign() { for (const c of this.world.list) this.signSets.get(c.key)?.update({ home: this.homeFor(c), places: this.placesFor(c), stage: this.stage, looked: true }); }
 
   // ------------------------------------------------------------------ crystals and the machine
   /** Where every crystal is right now, near or far. */
@@ -132,7 +139,7 @@ export class Game {
     if (this.state !== 'play') return; const u = this.find(); if (!u) return; if (u.kind === 'crystal') this.take(u.id); else if (u.kind === 'room') u.use.act(); else if (u.kind === 'locked') this.outOfReach(u.id); else this.insert();
   }
   /** A hand is too short for the tunnel of a scanner. Say what would help. */
-  outOfReach(i) { this.audio?.play('tubeTick', { pos: this.places[i], gain: .5 }); this.ui?.caption?.('Too far in. The belt would have to bring it out.', { seconds: 4.5 }); }
+  outOfReach(i) { this.audio?.play('tubeTick', { pos: this.places[i], gain: .5 }); this.ui?.caption?.('Too far in. The belt would have to bring it out.', { seconds: 4.5, hint: true }); }
   take(i) {
     this.taken[i] = true; this.carried.push(i); this.order.push(i); this.world.mood = this.order.length; this.collecting = i; this.busy = 1.3; this.crystals[i].object.position.copy(this.places[i]); this.crystals[i].collect(this.cam); this.audio?.play('pickup', { id: i }); this.director.breathe(.8, 1.1, 3.6); this.travellers.startle(1.1, 3.2 + this.stage * .6); this.glow(); this.syncMachine(); this.ui?.showCrystals?.(5); this.resign(); this.director.nextBlack = Math.min(this.director.nextBlack, 40);
   }
@@ -159,11 +166,11 @@ export class Game {
     // oblique near plane (Lengyel): nothing between the eye and the threshold is drawn
     const n = this.v.set(Math.sin(this.arriveYaw), 0, Math.cos(this.arriveYaw)), p = this.q.copy(this.portal.group.position).applyMatrix4(M).addScaledVector(n, .06), pl = (this._pl ??= new THREE.Plane()).setFromNormalAndCoplanarPoint(n, p).applyMatrix4(v.matrixWorldInverse), P = v.projectionMatrix.elements, c = this._c ??= new THREE.Vector4(); c.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant);
     if (pl.constant < -.12) { const q = this._q ??= new THREE.Vector4(); q.set((Math.sign(c.x) + P[8]) / P[0], (Math.sign(c.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]); c.multiplyScalar(2 / c.dot(q)); P[2] = c.x; P[6] = c.y; P[10] = c.z + 1; P[14] = c.w; }
-    v.projectionMatrixInverse.copy(v.projectionMatrix).invert(); const s = this.pipe.size, W = Math.max(2, Math.round(s.x * .6)), H = Math.max(2, Math.round(s.y * .6)); if (!this.view || this.view.width !== W || this.view.height !== H) { this.view?.dispose(); this.view = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: true, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); this.portal.setView(this.view.texture); }
+    v.projectionMatrixInverse.copy(v.projectionMatrix).invert(); const s = this.pipe.size, W = Math.max(2, Math.round(s.x * .6)), H = Math.max(2, Math.round(s.y * .6)); if (!this.view || this.view.width !== W || this.view.height !== H) { this.view?.dispose(); this.view = new THREE.WebGLRenderTarget(W, H, { samples: Math.min(4, this.renderer?.capabilities?.maxSamples ?? 4), type: THREE.HalfFloatType, depthBuffer: true, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); this.portal.setView(this.view.texture); }
     this.homeScene.updateMatrixWorld(); this.pipe.view(this.homeScene, v, this.view, this.homeClear);
   }
   cross() {
-    const M = this.passage(), p = this.player, q = this.v.copy(p.pos).applyMatrix4(M), turn = this.arriveYaw + Math.PI - this.portal.group.rotation.y; this.state = 'home'; this.homeT = 0; this.voice?.stop(1.2); this.voice = null; this.audio?.play('portalEnter'); this.travellers.enabled = false; this.stats = { time: this.clock, distance: p.distance, gates: this.gates, noticed: this.travellers.noticed, order: this.order.slice() };
+    const M = this.passage(), p = this.player, q = this.v.copy(p.pos).applyMatrix4(M), turn = this.arriveYaw + Math.PI - this.portal.group.rotation.y; this.state = 'home'; this.homeT = 0; this.voice?.stop(1.2); this.voice = null; this.audio?.play('portalEnter'); this.ui?.caption?.(null); this.travellers.enabled = false; this.stats = { time: this.clock, distance: p.distance, gates: this.gates, noticed: this.travellers.noticed, order: this.order.slice() };
     // from the wrong side, or too close to the door frame, one still ends up on the mat, facing in
     const g = this.portal.group, back = (this.prev.x - g.position.x) * Math.sin(g.rotation.y) + (this.prev.z - g.position.z) * Math.cos(g.rotation.y) < 0; if (back || this.homeWorld.clearance(q.x, q.z) < .3) { const c = this.homeWorld.list[0], a = c.def.arrive, o = this.homeWorld.toWorld(c, a.p[0], a.p[2], this.r2); q.set(o[0], 0, o[1]); }
     p.world = this.homeWorld; p.place(q.x, q.z, back ? this.arriveYaw + Math.PI : p.yaw + turn, p.pitch); p.shake = 0; p.pull = null; const L = this.pipe.look; L.warp = 0; L.flash = this.calm ? .1 : .5; L.aberration = .0014; L.strain = 0; this.director.shake = 0; this.pipe.cut(); this.ui?.setPrompt(null); this.ui?.togglePass?.(false);
@@ -171,8 +178,8 @@ export class Game {
 
   // ------------------------------------------------------------------ frame
   step({ foot, speed, crouch }) { const p = this.player.pos, w = this.world; let surface = 'terrazzo'; if (this.state === 'home' || this.state === 'end') surface = 'wood'; else { const c = w.cellAt(p.x, p.z); surface = this.surfaceAt(c, p); } this.audio?.footstep({ surface, speed, foot: foot ? 1 : -1, crouch }); }
-  surfaceAt(c, p) { if (!c) return 'terrazzo'; if (c.name === 'jetway') return 'rubber'; if (c.name === 'bridge') return 'carpet'; if (['hub', 'security', 'baggage', 'dutyfree'].includes(c.name)) return 'terrazzo'; const dz = Math.abs(p.z - Math.round(p.z / 96) * 96); return dz > 5.2 && c.name !== 'transit' ? 'carpet' : 'terrazzo'; }
-  spaceAt(c) { if (this.state === 'home' || this.state === 'end') return 'home'; if (!c) return 'concourse'; const P = this.player.pos, dz = Math.abs(P.z - Math.round(P.z / 96) * 96); return c.name === 'hub' ? 'hub' : c.name === 'bridge' ? 'bridge' : c.name === 'jetway' ? 'tunnel' : c.name === 'lounge' && dz > 5 ? 'carpeted' : 'concourse'; }
+  surfaceAt(c, p) { if (!c) return 'terrazzo'; const o = this.r3 ??= [0, 0]; if (this.rooms.many.some(r => r.flowAt?.(p.x, p.z, o))) return 'metal'; const l = this.world.toLocal(c, p.x, p.z, o); if (c.name === 'jetway') return l[0] < -3.1 ? 'carpet' : 'rubber'; if (c.name === 'bridge') return l[1] > .95 && l[1] < 3.2 ? 'carpet' : 'terrazzo'; if (c.name === 'junction' && Math.abs(l[0]) < 4.6) return 'terrazzo'; if (['hub', 'security', 'baggage', 'dutyfree'].includes(c.name)) return 'terrazzo'; const dz = Math.abs(p.z - Math.round(p.z / 96) * 96); return dz > 5.2 && c.name !== 'transit' ? 'carpet' : 'terrazzo'; }
+  spaceAt(c) { if (this.state === 'home' || this.state === 'end') return 'home'; if (!c) return 'concourse'; const P = this.player.pos, dz = Math.abs(P.z - Math.round(P.z / 96) * 96); if (c.name === 'dutyfree') { const l = this.world.toLocal(c, P.x, P.z, this.r3 ??= [0, 0]); if (l[1] < -5.7 && Math.abs(l[0]) < 6.2) return 'carpeted'; } return c.name === 'hub' ? 'hub' : c.name === 'bridge' ? 'bridge' : c.name === 'jetway' ? 'tunnel' : c.name === 'lounge' && dz > 5 ? 'carpeted' : 'concourse'; }
 
   /** @param dt seconds (already clamped)  @param input Input or null while nobody is steering */
   update(dt, input) {
@@ -204,7 +211,7 @@ export class Game {
     const s = this.state, p = this.player, ui = this.ui; if (this.busy > 0 && this.busy < 1e8) { this.busy -= dt; if (this.busy <= 0) { this.collecting = -1; if (this.last && s === 'play') this.surge(); } }
     if (s === 'play') {
       const u = this.find(), verb = u?.verb || null; if (verb !== this.prompt) { this.prompt = verb; ui?.setPrompt(verb); }
-      if (this.passAt > 0 && (this.passAt -= dt) <= 0) { ui?.togglePass?.(true); this.passDown = 6.5; this.passFrom = p.distance; } if (this.passDown > 0 && ((this.passDown -= dt) <= 0 || p.distance > this.passFrom + 2.2)) { this.passDown = 0; ui?.togglePass?.(false); }
+      if (this.passAt > 0 && (this.passAt -= dt) <= 0) { ui?.togglePass?.(true); this.passDown = 6.5; this.passFrom = p.distance; } if (this.passDown > 0 && ((this.passDown -= dt) <= 0 || (this.passDown < 2 && p.distance > this.passFrom + 2.2))) { this.passDown = 0; ui?.togglePass?.(false); }
       const c = this.world.cellAt(p.pos.x, p.pos.z); if (c && !this.passed.has(c.key)) { this.passed.add(c.key); this.gates += c.def.gates ??= Math.max(0, c.def.anchors.filter(a => a.t === 'gate').length); }
     }
     if (s === 'surge' || s === 'open') { if (this.gathering && this.director.surge.t > 2) { this.travellers.gather((this.portal.group.position.x + this.machinePos.x) / 2, (this.portal.group.position.z + this.machinePos.z) / 2, 15); } this.clear.setRGB(.010, .014, .020); }
@@ -217,7 +224,7 @@ export class Game {
     D.update(dt, { player: p.pos, camera: cam, speed: p.speed, stage, remaining: left, places: this.places, stamina: p.stamina, playing });
     const rs = this.roomState; rs.stage = stage; rs.reduceFlashing = this.calm; rs.deposited = this.deposited; rs.state = this.state; this.rooms.update(dt, t, rs);
     // crystals
-    for (let i = 0; i < 5; i++) { const v = this.crystals[i], flying = v.taken && !v.done; v.object.visible = flying || (!this.taken[i] && this.shown[i]); if (!v.object.visible) continue; if (!flying) { v.object.position.copy(this.pose[i].pos); v.object.quaternion.copy(this.pose[i].quat); } v.object.updateMatrixWorld(); v.relight(w); v.update(t, dt, { near: i === D.id ? D.strength : 0, stage, reduceFlashing: this.calm }); }
+    for (let i = 0; i < 5; i++) { const v = this.crystals[i], flying = v.taken && !v.done; v.object.visible = flying || (!this.taken[i] && this.shown[i]); if (!v.object.visible) continue; if (!flying) { v.object.position.copy(this.pose[i].pos); v.object.quaternion.copy(this.pose[i].quat); } v.object.updateMatrixWorld(); v.relight(w); v.update(t, dt, { near: i === D.id ? D.strength : 0, stage, reduceFlashing: this.calm, beat: i === 1 ? this.audio?.beat ?? null : null, breath: i === 2 ? this.audio?.breath ?? null : null }); }
     if (this.hub) { this.machine.update(t, dt, { player: p.pos, camera: cam, reduceFlashing: this.calm, world: w }); } if (this.portal.group.visible) this.portal.update(t, dt, cam);
     this.lights(); const T = this.travellers; T.update(dt, { camera: cam, player: p.pos, stage: this.state === 'title' ? 0 : stage, target: D.id >= 0 ? this.places[D.id] : this.machinePos, machine: this.machinePos, playing });
     if ((this.tick = (this.tick | 0) + 1) % 11 === 0) this.signage(); this.signs?.tick(t, 1.6);

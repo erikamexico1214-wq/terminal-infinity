@@ -50,18 +50,18 @@ vec3 drops(vec2 p, float t) {
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy); if (texelFetch(tSceneDepth, px, 0).r < gl_FragCoord.z) discard;
   vec3 toCam = cameraPosition - vPos; float dist = length(toCam); vec3 V = toCam / dist, N = normalize(vNrm); if (dot(N, V) < 0.) N = -N; float nv = max(dot(N, V), .001); vec2 suv = gl_FragCoord.xy / uSceneSize;
-  vec2 wuv = vec2(vUv.x, vUv.y) * .31; vec3 w1 = texture(tWear, wuv).rgb, w2 = texture(tWear, wuv * .37 + .21).rgb; float hand = smoothstep(.55, 1.0, vUv.y) * smoothstep(2.0, 1.5, vUv.y), smudge = w1.b * (.25 + .95 * hand) + w2.b * .25;
+  vec2 wuv = vec2(vUv.x, vUv.y) * .31; vec3 w1 = texture(tWear, wuv).rgb, w2 = texture(tWear, wuv * .37 + .21).rgb; float hand = smoothstep(.55, 1.0, vUv.y) * smoothstep(2.0, 1.5, vUv.y), smudge = smoothstep(.05, .24, w1.b) * (.25 + .95 * hand) + w2.b * .25;
   vec3 R = reflect(-V, N); float F = .085 + .90 * pow(1. - nv, 5.), rough = .02 + .22 * smudge, j = ign(gl_FragCoord.xy, uFrame);
   vec3 refl = envAt(normalize(R + (vec3(hash12(gl_FragCoord.xy + 3.), hash12(gl_FragCoord.yx + 5.), hash12(gl_FragCoord.xy + 9.)) - .5) * smudge * .05), sqrt(rough) * 5.);
   if (uSsr > 0) { vec4 h = trace(vPos + N * .02, R, j); refl = mix(refl, h.rgb, h.a); }
   // the second pane sits 16 mm further out and reflects a second, fainter picture
   refl *= F * uMirrorK;
   vec3 ambient = textureLod(tEnvOwn, toLocal(N), 5.).rgb * mix(vOwn.rgb, vSpill, .3) + textureLod(tEnvAcc, toLocal(N), 5.).rgb * vOwn.a;
-  vec3 scatter = ambient * smudge * (.035 + .09 * pow(1. - nv, 2.)); float T = (1. - F) * (uTint - .10 * smudge), mask = 0.; vec3 thru = vec3(0.);
-  float near = uRain * smoothstep(9., 5., dist);
+  vec3 scatter = ambient * smudge * (.20 + .50 * pow(1. - nv, 2.)); float T = (1. - F) * (uTint - .10 * smudge), mask = 0.; vec3 thru = vec3(0.);
+  float near = uRain * smoothstep(14., 7., dist);
   if (near > .01) {
     vec3 d = drops(vUv, uTime); mask = clamp(d.z, 0., 1.) * near;
-    if (mask > .01) { vec2 off = -d.xy * vec2(1., 1.) * .035 / max(dist, .6); off.x *= uSceneSize.y / uSceneSize.x; vec3 bg = textureLod(tSceneColor, clamp(suv + off, .002, .998), 0.).rgb; float rim = smoothstep(.35, 1., length(d.xy)); thru = min(bg, vec3(12.)) * T * (1.25 - .75 * rim) + ambient * .02 * (1. - rim); }
+    if (mask > .01) { vec2 off = -d.xy * vec2(1., 1.) * .20; off.x *= uSceneSize.y / uSceneSize.x; vec3 bg = textureLod(tSceneColor, clamp(suv + off, .002, .998), 0.).rgb; float rim = smoothstep(.35, 1., length(d.xy)); thru = min(bg, vec3(12.)) * T * (1.25 - .75 * rim) + ambient * .02 * (1. - rim); }
   }
   vec3 o = refl + scatter + thru * mask; if (any(isnan(o)) || any(isinf(o))) o = vec3(0.);
   outColor = vec4(clamp(o, vec3(0.), vec3(60.)), clamp(T * (1. - mask), 0., 1.));

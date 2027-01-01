@@ -99,14 +99,14 @@ export class CrystalView {
   /** Reflections and ambient light of the room it is in. Optional but recommended: every few frames is enough. */
   relight(world, force) { this.gem.room.relight(world, this.pos, this.pos.y - .3, this.pos.y + .3, force); const a = this.gem.room.u.uAmbHi.value, o = this.aura.u.uAmbient.value.set(0, 0, 0); for (let i = 0; i < 6; i++) o.addScaledVector(a[i], 1 / 6); }
 
-  update(t, dt, { near = 0, stage = 0, reduceFlashing = false } = {}) {
+  update(t, dt, { near = 0, stage = 0, reduceFlashing = false, beat = null, breath = null } = {}) {
     if (this.done) return; const id = this.id, u = this.gem.u, calm = reduceFlashing ? .35 : 1; this.near = damp(this.near, near, 3, dt); const n = this.near; let glow = 1, size = 1, energy = 1; _q.identity(); _p.set(0, 0, 0);
     if (id === 0) { this.angle += dt * lerp(.24, .34, n); _q.setFromAxisAngle(AXIS_Y, this.angle); _q2.setFromEuler(_e.set(.07 * Math.sin(t * .21), 0, .06 * Math.sin(t * .17 + 1))); _q.premultiply(_q2); glow = 1 + .10 * Math.sin(t * .8) + .25 * n; _p.y = .006 * Math.sin(t * .6); }
     else if (id === 1) {
-      this.beatAt += dt; const T = 1 / lerp(HEART.far, HEART.near, n); if (this.beatAt >= T) { this.beatAt %= T; this.lub = this.dubbed = false; this.beatNo++; } if (!this.lub) { this.lub = true; this.onBeat?.(0); } if (!this.dubbed && this.beatAt >= HEART.dub) { this.dubbed = true; this.onBeat?.(1); }
+      const was = this.beatAt, T = 1 / lerp(HEART.far, HEART.near, n); this.beatAt = beat ?? was + dt; if (beat === null ? this.beatAt >= T : beat < was) { if (beat === null) this.beatAt %= T; this.lub = this.dubbed = false; this.beatNo++; } if (!this.lub) { this.lub = true; this.onBeat?.(0); } if (!this.dubbed && this.beatAt >= HEART.dub) { this.dubbed = true; this.onBeat?.(1); }
       const b = heartbeat(this.beatAt) + heartbeat(this.beatAt + T) * .15; size = 1 + .050 * b; glow = lerp(.95, .50 + 1.55 * b, calm); this.phase += dt * (.35 + 2.4 * b); u.uPhase.value = this.phase; u.uBeat.value = this.beatAt < HEART.dub ? this.beatAt : this.beatAt - HEART.dub; this.angle += dt * .06; _q.setFromEuler(_e.set(.05 * Math.sin(t * .33), .5 * Math.sin(this.angle), .04 * Math.sin(t * .27))); this.pulse = b; energy = lerp(1, .55 + 1.2 * b, calm);
     } else if (id === 2) {
-      const b = this.pulse = breathing(t); _p.set(.022 * Math.cos(t * .31), .016 * Math.sin(t * 1.013 * .5) + .014 * (b - .5), .022 * Math.sin(t * .31)); this.shells(t, b); glow = .62 + .75 * b; energy = .65 + .55 * b; size = 1 + .02 * b; this.phase = t % BREATH / BREATH;
+      const b = this.pulse = breathing(breath ?? t); _p.set(.022 * Math.cos(t * .31), .016 * Math.sin(t * 1.013 * .5) + .014 * (b - .5), .022 * Math.sin(t * .31)); this.shells(t, b); const out = this.frame ? 0 : 1; glow = .62 + .75 * b + out * (.68 + .75 * b); energy = .65 + .55 * b + out * (2.55 + 2.15 * b); size = 1 + .02 * b + .45 * out; this.phase = t % BREATH / BREATH;      // out: in the open, under the lid of a piano, it has to hold its own against the lamps
     } else if (id === 3) this.stutter(t, dt, calm);
     else { this.angle -= dt * lerp(1.05, 1.5, n); _q.setFromAxisAngle(AXIS_Y, this.angle); _q2.setFromEuler(_e.set(.05 * Math.sin(t * .4), 0, .05 * Math.cos(t * .4))); _q.premultiply(_q2); glow = 1 + .15 * Math.sin(t * 1.9); _p.y = .010 * Math.sin(t * .7); }
     if (id === 3) { glow = this.energy; energy = this.energy; }
