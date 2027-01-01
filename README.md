@@ -44,6 +44,7 @@ Then open the address it prints. `?debug` puts the running game on `window`, `?s
 | `src/game`    | Rules, player, pacing, crystals, the Machine, the portal                                                        |
 | `src/ui`      | Title, menus, boarding pass, prompts, captions, touch controls                                                  |
 | `pipeline`    | Blender scripts that model every room, bake its light and pack it into `assets/`                                |
+| `docs`        | The creative and technical spec, how a room is built, the prop library                                         |
 | `test`        | Bots that play whole runs without a graphics card, and one that plays the finished page in a real browser       |
 
 Tests:

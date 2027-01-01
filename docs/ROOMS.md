@@ -19,7 +19,7 @@ three.js: x, y up, z = −y_blender). It has a static part, light-baked offline,
 
 **Boundary contract.** Cells are placed next to any other cell, so at x = ±12 the cross-section must be the standard one: walkway |y| ≤ 4.5 under a 5.0 m ceiling,
 side bays to |y| = 12 under 3.5 m, the portal from `A.frames(m)`. If your side bays are enclosed rooms, close them at both borders with walls whose outer faces look
-right from the neighbouring gate (`A.wall_cross`). A clear path at least 3 m wide must lead from x = −12 to x = +12. Nothing may stick out of the cell except where your task says so.
+right from the neighbouring gate (`A.wall_cross`). A clear path at least 3 m wide must lead from x = −12 to x = +12. Nothing may stick out of the cell.
 Call `A.neighbours(m)` always and `A.outside_glow(m)` when there are windows.
 
 **Light groups.** `own` = ordinary tubes: the runtime dims, flickers and tints them. `flick` = one or two failing fittings. `accent` = signs, shops, lamps, screens, daylight: stays on.
@@ -29,20 +29,20 @@ Call `A.neighbours(m)` always and `A.outside_glow(m)` when there are windows.
 **Dressing groups.** `group=0` is always there. Groups 1, 2, 3 are optional sets of abandoned things that the engine switches on per cell, so the same room never looks identical twice. Every set must make sense on its own and must not block the path.
 
 **Anchors the engine understands.** Signs: `gate`, `way`, `fids`, `ad_v` (1.2 × 1.8), `ad_h` (3.0 × 1.5), `exit`, `notice`, `lane`, `carousel` with `w`, `h`, optional `n`, `two=True` (see the header of `src/world/signs.js`);
-people: `stand` (r = where they face; optional `look='window'|'board'|'wall'|'shelf'`), `queue` (first position, r = direction the queue faces, `n` places). Seats are found automatically from seat props. Plus the special anchors named in your task.
+people: `stand` (r = where they face; optional `look='window'|'board'|'wall'|'shelf'`), `queue` (first position, r = direction the queue faces, `n` places). Seats are found automatically from seat props. Rooms with machinery of their own add special anchors, which their runtime part reads.
 
 **Budgets.** shell ≤ 7k triangles, detail ≤ 28k, props ≤ 110k at full detail. `lm=1024`.
 
-## Preview loop (keep it quick, the machine is shared)
+## Preview loop
 
 ```
-$S/blpy pipeline/build_module.py NAME --fast --threads 2      # 384 px, 8 samples + denoiser: good enough to judge layout and light
-node tools/shot.mjs "test/slice.html?mods=gate_a,NAME" --eval "show('NAME',[ex,ey,ez],[tx,ty,tz])" --out $S/<you>/a.png --size 960x540 --timeout 200
+python pipeline/build_module.py NAME --fast      # 384 px, 8 samples + denoiser: good enough to judge layout and light
+node tools/shot.mjs "test/slice.html?mods=gate_a,NAME" --eval "show('NAME',[ex,ey,ez],[tx,ty,tz])" --out .cache/a.png --size 960x540 --timeout 200
 ```
 `show()` takes positions in the module's own **three.js** coordinates (x, height, −y_blender) and may be repeated with more `--out` in one call. This is the real engine with real reflections, haze and film response: judge by these pictures.
-Optional path-traced reference: `build_module.py NAME --ref DIR --view 0 --threads 2` (slow; use `m.extra['views']`, at most once or twice). Prefix heavy commands with `nice -n 10`. Final bakes are run by the integrator.
+Optional path-traced reference: `build_module.py NAME --ref DIR --view 0` (slow; the views come from `m.extra['views']`). Final bakes: `pipeline/bake_all.sh final NAME`, which also cleans the light maps.
 
-## Runtime part (only if your task asks for one): `src/world/rooms/<name>.js`
+## Runtime part, for rooms where something moves: `src/world/rooms/<name>.js`
 
 ```js
 export default class Room {
@@ -57,4 +57,4 @@ export default class Room {
 ```
 Moving props use `DynamicProp` from `src/world/dynamic.js` (same surface shader, reflections, mirror image and contact shadow; call `relight(world)` in `update`; `mat.uniforms.uUvOff` scrolls belts, `uEmitScale` dims emission). Screens and displays: canvas textures in a small `ShaderMaterial`
 that outputs linear HDR radiance with `alpha = distance to camera`, on `LAYER.WORLD` and a twin on `LAYER.MIRROR` (`src/render/pipeline.js`). At most 8 draw calls per room in the main view. Nothing allocates per frame. Honour `reduceFlashing`.
-Test it by extending the slice page through your own `test/room-<name>.html` (copy the few lines you need from `test/slice.html`).
+Each has a test page of its own, `test/room-<name>.html`, built like `test/slice.html`.
