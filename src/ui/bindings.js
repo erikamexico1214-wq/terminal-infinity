@@ -1,8 +1,8 @@
 // What does what on each device. The controls summary, the prompts and the game's input all read this one table,
 // so the screen can never promise a key that does nothing. `keys` are KeyboardEvent.code values (position, not letter).
 export const BINDINGS = {
-  move:     { label: 'Walk',          keys: ['KeyW', 'KeyA', 'KeyS', 'KeyD'], pad: ['LS'], alt: ['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'] },
-  look:     { label: 'Look',          keys: ['Mouse'],     pad: ['RS'] },
+  move:     { label: 'Walk',          keys: ['KeyW', 'KeyA', 'KeyS', 'KeyD'], pad: ['LS'], alt: ['ArrowUp', 'ArrowDown'] },
+  look:     { label: 'Look',          keys: ['Mouse', 'ArrowLeft', 'ArrowRight'], pad: ['RS'], alt: ['PageUp', 'PageDown'] },
   sprint:   { label: 'Run',           keys: ['ShiftLeft'], pad: ['LB'], alt: ['ShiftRight'] },
   crouch:   { label: 'Crouch',        keys: ['KeyC'],      pad: ['B'] },
   interact: { label: 'Use',           keys: ['KeyE'],      pad: ['A'], alt: ['KeyF'] },

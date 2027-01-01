@@ -10,6 +10,7 @@ import { Outside } from './world/outside.js';
 import { loadHumans } from './actors/humans.js';
 import { AudioEngine } from './audio/audio.js';
 import { UI } from './ui/ui.js';
+import { darkroom } from './ui/read_photo.js';
 import { Input } from './game/input.js';
 import { Game } from './game/game.js';
 import { CrystalView } from './game/crystals.js';
@@ -50,15 +51,15 @@ async function boot() {
   gov.set(guess.step); fit(true); for (const [k, v] of Object.entries(ui.getSettings())) if (k !== 'quality' || v !== 'auto') settings(k, v); addEventListener('resize', () => fit()); addEventListener('orientationchange', () => setTimeout(fit, 250));
 
   // ---- every shader once, behind the curtain, so that nothing stutters later
-  ui.setLoading(.86, 'Checking the time'); pipe.resize(320, 180, 1, 1); if (!params.has('fast')) await game.warmUp(p => ui.setLoading(.86 + p * .09, 'Checking the time'), breath); fit(true); mark('shaders'); audio.prepare?.(() => {}, 6).catch?.(() => {});
+  ui.setLoading(.86, 'Checking the time'); pipe.resize(320, 180, 1, 1); if (!params.has('fast')) await game.warmUp(p => ui.setLoading(.86 + p * .09, 'Checking the time'), breath); fit(true); mark('shaders'); audio.prepare?.(() => {}, 6).then?.(() => darkroom(breath)).catch?.(() => {});
   const newSeed = () => params.has('seed') ? +params.get('seed') | 0 || 1 : (crypto.getRandomValues(new Uint32Array(1))[0] % 999983) + 1; game.title(newSeed());
 
   // ---- state of the page: menu, playing or paused
   let mode = 'title', last = performance.now(), veiled = false; const playing = () => mode === 'play';
   const enter = () => { mode = 'play'; input.enabled = true; ui.showHUD(); };
-  const begin = async () => { if (veiled) return; veiled = true; input.release(); input.crouch = false; input.enabled = false; mode = 'cut'; await ui.fade('#000', 1, .55); game.quietDown(); audio.reset(); game.start(newSeed()); ui.reset(); game.syncMachine(); enter(); game.pipe.look.fade.set(0, 0, 0, 1); ui.fade('#000', 0, .25); veiled = false; };
+  const begin = async () => { if (veiled) return; veiled = true; input.release(); input.crouch = false; input.enabled = false; mode = 'cut'; await ui.fade('#000', 1, .55); game.quietDown(); audio.reset(); game.start(newSeed()); ui.reset(); game.things.prepare(); game.syncMachine(); enter(); game.pipe.look.fade.set(0, 0, 0, 1); ui.fade('#000', 0, .25); veiled = false; };
   const pause = () => { if (mode !== 'play' || game.state === 'end') return; mode = 'pause'; input.enabled = false; input.release(); input.unlock(); game.things.interrupt(); ui.showPause(); if (!game.murmur(0)) audio.suspend(); };
-  const resume = () => { if (mode !== 'pause') return; audio.resume(); input.lock(); enter(); };
+  const resume = () => { if (mode !== 'pause') return; audio.unlock(); input.lock(); enter(); };               // after a new version has reloaded the page this is the first time anybody asks for sound
   canvas.addEventListener('webglcontextlost', () => { mode = 'lost'; input.enabled = false; input.release(); input.unlock(); audio.suspend(); });
   ui.addEventListener('start', () => { audio.unlock(); input.lock(); begin(); }); ui.addEventListener('resume', e => { e.preventDefault(); resume(); }); ui.addEventListener('pause', e => { e.preventDefault(); pause(); });
   ui.addEventListener('restart', e => { e.preventDefault(); audio.unlock(); audio.resume(); input.lock(); begin(); });
@@ -76,7 +77,7 @@ async function boot() {
   let faults = 0; const frame = now => {
     requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (lost || raw <= 0 || globalThis.__hold) return; if (document.hidden) return; fit(); const dt = Math.min(raw, .05);
     if (mode === 'pause') { input.poll(dt); game.murmur(dt); if (dirty) { game.render(0); dirty = false; } return; }
-    input.poll(dt); gov.sample(raw);        // before drawing: a new size empties the canvas, and nobody should see that
+    input.poll(dt); if (ui.holding) gov.hold = Math.max(gov.hold, .7); gov.sample(raw);        // before drawing: a new size empties the canvas, and nobody should see that
     try { game.update(dt, playing() && input.enabled ? input : null); } catch (e) { if (faults++ < 5) console.error(e); } game.render(dt); dirty = false; if ((frame.n = (frame.n | 0) + 1) % 30 === 0) ui.setPerformance({ fps: gov.fps, quality: gov.tier });
   };
   ui.setLoading(1, 'Now boarding'); game.update(1 / 60, null); game.render(1 / 60); game.things.show(); ui.prepareMap(); ui.setReady(); ui.fade('#000', 0, 0); last = performance.now(); requestAnimationFrame(frame);

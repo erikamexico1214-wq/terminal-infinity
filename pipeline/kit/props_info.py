@@ -66,16 +66,17 @@ def _sheet():
     return [loft([_section(s) for s in (-ZB+.014, -ZB+.30, -ZB+.44, -.376, -.006, .006, .222)], 'paint_yellow', 30, cap0=False), loft([_section(z-ZB, g) for z, g in ((.0175, .0016), (.0770, .0016), (.0782, .0003))], 'laminate_dark', 40, cap0=False, cap1=False)]
 
 def _scuff():
-    """The corner that faces the traffic, at the height of a trolley's bumper: paint gone down to the steel, and a few single hits."""
+    """The corner that faces the traffic, at the height of a trolley's bumper: paint gone down to the primer, and a few single hits. Not to
+    the steel: that mirrors the dark hall, and the plate looks bitten off."""
     R = random.Random(8); out = []
     def worn(z0, z1, wide, n):
         """Ragged patch that runs around the folded edge: some of it on the front, the edge itself, some on the flange."""
         Z = [z0+(z1-z0)*i/n for i in range(n+1)]; E = [[(_half(z)-.0050, YF-.0004, z), (_half(z)-.0013, YF+.0013, z), (_half(z)+.0004, YF+.0050, z)] for z in Z]; G = [[], []]
         for i, z in enumerate(Z):
             for f in (0, 1): k = .0006+wide*(1, .6)[f]*math.sin(math.pi*i/n)**.5*R.uniform(.25, 1); zz = z+R.uniform(-.35, .35)*(z1-z0)/n*(0 < i < n); G[f].append((_half(z)-.0050-k, YF-.0004, zz) if f == 0 else (_half(z)+.0004, YF+.0050+k, zz))
-        V = [p for i in range(n+1) for p in (G[0][i], *E[i], G[1][i])]; F = [[5*i+k, 5*i+k+1, 5*i+k+6, 5*i+k+5] for i in range(n) for k in range(4)]; out.append(K.from_data(V, F, 'steel', None, 'scuff', sharp=60))
+        V = [p for i in range(n+1) for p in (G[0][i], *E[i], G[1][i])]; F = [[5*i+k, 5*i+k+1, 5*i+k+6, 5*i+k+5] for i in range(n) for k in range(4)]; out.append(K.from_data(V, F, 'laminate_grey', None, 'scuff', sharp=60))
     worn(.268, .386, .017, 10); worn(.424, .452, .006, 3); worn(.214, .226, .004, 2)
-    for x, z, l, a in ((.094, .331, .046, 8), (.079, .313, .026, 3), (.103, .292, .017, 13), (.098, .352, .012, -4)): out.append(K.quad(l, .0013, (x, YF-.0004, z), (0, a, 0), 'steel'))
+    for x, z, l, a in ((.094, .331, .046, 8), (.079, .313, .026, 3), (.103, .292, .017, 13), (.098, .352, .012, -4)): out.append(K.quad(l, .0013, (x, YF-.0004, z), (0, a, 0), 'laminate_grey'))
     return out
 
 def _pocket():

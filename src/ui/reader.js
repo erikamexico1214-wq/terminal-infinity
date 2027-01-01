@@ -20,7 +20,7 @@ export class Reader extends Held {
   art(g) { this.thing.art(g, this.scale); }
   get restless() { return !!this.thing?.restless; }
   /** The whole of it as plain sentences, whatever has arrived so far. */
-  words() { return (this.thing?.words() ?? '').replace(/\u221e/g, 'infinity').replace(/  +/g, ' ').replace(/([.?!])\./g, '$1'); }
+  words() { return (this.thing?.words() ?? '').replace(/ ?\u221e/g, ' infinity').replace(/  +/g, ' ').replace(/([.?!])\./g, '$1'); }
   /** Only the light has changed: leave the paint alone. */
   relight() {
     const c = this.lamp, s = this.scale; if (!c || !this.shine || this.stale) return; const g = c.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0);

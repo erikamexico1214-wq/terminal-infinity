@@ -475,7 +475,7 @@ def chair():
 def directory(m):
     """Free-standing directory. Everything in it is on this level."""
     at=pol(7.95,50); r=-8; m.add(place(K.box((.90,.15,2.06),(0,0,1.07),'laminate_dark',.006),at,r),.5); m.detail(place([K.box((.916,.166,.10),(0,0,2.10),'paint_yellow',.004),K.box((.94,.19,.045),(0,0,.022),'steel',.004)]+[K.box((.012,.158,2.04),(s*.451,0,1.07),'alu',.002) for s in (-1,1)],at,r))
-    rows=['Gates|Level 0','Baggage reclaim|Level 0','Duty free|Level 0','Security|Level 0','Meridian Lounge|Level 0','Telephones|Level 0','You are here|Level 0','Home|please ask']
+    rows=['Gates|Level 0','Baggage claim|Level 0','Duty free|Level 0','Security|Level 0','Meridian Lounge|Level 0','Telephones|Level 0','You are here|Level 0','Home|please ask']
     for s in (-1,1): m.anchor('notice',out_of(at,r,(0,s*.0775,1.24)),r if s<0 else r+180,w=.80,h=1.42,notice=dict(look='log',icon='info',title='Directory',body=rows),glow=.62)
 
 # ------------------------------------------------------------------ the walls one passes without looking

@@ -7,7 +7,7 @@ import { MONO, SANS } from '../core/fonts.js';
 import { rng } from '../core/rng.js';
 import { blur } from '../world/photo.js';
 import { drawInfinity } from './theme.js';
-import { canvas } from './paper.js';
+import { canvas, wearTile } from './paper.js';
 
 const W = 300, H = 206, K = 1.3;                                            // the scene's own units, and its pixels to one of them
 const grey = (v, a = 1) => { v = Math.round(Math.max(0, Math.min(1, v)) * 255); return `rgba(${v},${v},${v},${a})`; };
@@ -258,10 +258,10 @@ const SCENES = {
   },
 };
 
-let kept = '', plate = null;
+const plates = new Map();                                                     // eight of them, 400 KB each: developing one takes longer than a frame
 /** The developed picture: how much ink each spot wants, 0..1. */
 function develop(name, ...how) {
-  if (kept === name + how) return plate; const w = W * K, h = Math.round(H * K), c = canvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.scale(K, K); SCENES[name](g, ...how);
+  const key = name + how; if (plates.has(key)) return plates.get(key); const w = W * K, h = Math.round(H * K), c = canvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.scale(K, K); SCENES[name](g, ...how);
   const p = g.getImageData(0, 0, w, h).data, n = w * h, v = new Float32Array(n), lamp = new Float32Array(n), r = rng(name.length * 77 + 5); c.width = 1;
   for (let i = 0; i < n; i++) { v[i] = p[i * 4] / 255; lamp[i] = Math.max(0, v[i] - .80) * 2; } const wideGlow = blur(lamp.slice(), w, h, 9 * K); blur(lamp, w, h, 2.4 * K);
   for (let i = 0; i < n; i++) v[i] += lamp[i] * .5 + wideGlow[i] * .85; blur(v, w, h, .55 * K); const soft = blur(v.slice(), w, h, 2.6 * K);
@@ -269,7 +269,7 @@ function develop(name, ...how) {
     const e = ((x / w - .5) ** 2 + (y / h - .5) ** 2) * .46, q = Math.max(0, Math.min(1, v[i] + (v[i] - soft[i]) * .75 - e + (r() + r() - 1) * .055));
     const t = q * q * (3 - 2 * q) * .4 + q * .6; v[i] = 1 - (.04 + .935 * Math.min(1, t * 1.04) ** .66);
   }
-  kept = name + how; return plate = { w, h, v };
+  const plate = { w, h, v }; plates.set(key, plate); return plate;
 }
 // How much of a cell each value of the spot function covers, so that half the ink is half the paper.
 let cover;
@@ -309,5 +309,7 @@ export function photograph(g, name, x, y, w, h, { dark = [14, 20, 44], light = [
   g.drawImage(c, (src.w - sw) / 2, (src.h - sh) / 2, sw, sh, x, y, w, h); g.restore(); c.width = 1;
 }
 export const PICTURES = Object.keys(SCENES);
+/** What takes longest when something to read is picked up, done on the title screen instead: every picture, and how worn the ink is. rest() lets a frame through. */
+export async function darkroom(rest) { spots(); for (const how of [...PICTURES.map(n => [n]), ['hall', 17], ['hall', 6.4]]) { develop(...how); await rest(); } for (const [cover, seed] of [[1.17, 11], [1, 11], [1.02, 11]]) { wearTile(cover, seed); await rest(); } }
 /** For the test page: the scene before it was sent to the press. */
 export const scene = (g, name) => SCENES[name](g);

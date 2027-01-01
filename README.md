@@ -14,6 +14,7 @@ Safari use the same standard features but have not been tried.
 |                    | Keyboard and mouse   | Touch                    | Gamepad              |
 | ------------------ | -------------------- | ------------------------ | -------------------- |
 | Walk, look         | W A S D, mouse       | left thumb, right thumb  | sticks               |
+| without a mouse    | arrow keys, Page Up, Page Down |                |                      |
 | Run                | Shift                | button                   | LB                   |
 | Crouch             | C, hold or tap       | button                   | B                    |
 | Use                | E, F or click        | button                   | A                    |
@@ -23,7 +24,7 @@ Safari use the same standard features but have not been tried.
 
 Maps are at the yellow stands, and check-in machines print them. The first one has two rooms ringed where a crystal waits. Most of what lies
 about can be used: telephones, newspapers, luggage, gate computers, headphones. Some of it tells you where the others are, and what you have been
-told is marked on your map.
+told is marked on your map. Nobody tells you everything at once: when you have found a crystal there is news again.
 
 Things worth knowing, all of which the terminal tells you in its own way: lamps breathe and the air hums near a crystal; the
 overhead signs show the way to the Machine as soon as you carry something; the boarding pass keeps count.
@@ -45,11 +46,11 @@ Then open the address it prints. `?debug` puts the running game on `window`, `?s
 | `src/render`  | The picture: lightmapped surfaces, planar floor reflections, haze, anti-aliasing, bloom, film response          |
 | `src/world`   | The endless building: lattice, streaming, lamps, signs and their words, the apron outside, the rooms' machinery |
 | `src/actors`  | The travellers: skinning, clips, gaze, clothes and luggage                                                      |
-| `src/audio`   | Everything you hear, synthesised while you play, apart from the announcer's voice                               |
-| `src/game`    | Rules, player, pacing, crystals, the Machine, the portal                                                        |
-| `src/ui`      | Title, menus, boarding pass, prompts, captions, touch controls                                                  |
+| `src/audio`   | Everything you hear, synthesised while you play, apart from the recorded voices (announcer, telephones)         |
+| `src/game`    | Rules, player, pacing, crystals, what things know, the Machine, the portal                                      |
+| `src/ui`      | Title, menus, boarding pass, the map, everything one can read, prompts, captions, touch controls                |
 | `pipeline`    | Blender scripts that model every room, bake its light and pack it into `assets/`                                |
-| `docs`        | The creative and technical spec, how a room is built, the prop library                                         |
+| `docs`        | The creative and technical spec, how a room is built, the prop library, maps and things one can use            |
 | `test`        | Bots that play whole runs without a graphics card, and one that plays the finished page in a real browser       |
 
 Tests:

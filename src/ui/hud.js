@@ -35,7 +35,7 @@ export class Hud {
     this.device = 'keys'; this.padId = ''; this.timer = 0; this.width = 1280;
   }
 
-  setDevice(device, padId) { this.device = device; this.padId = padId; const p = this.prompt; this.prompt = null; this.setPrompt(p, this.action); this.tipKeys(); }
+  setDevice(device, padId) { this.device = device; this.padId = padId; const p = this.prompt; this.prompt = null; this.setPrompt(p, this.action, this.bright); this.tipKeys(); }
 
   /** One line in the corner that goes away by itself: something has changed, and this is the key for it. */
   tip(text, action = null, seconds = 5.5) {
@@ -43,9 +43,10 @@ export class Hud {
   }
   tipKeys() { const a = this.tipAction; this.tipCaps.replaceChildren(...(!a ? [] : this.device === 'touch' ? [el('span', { html: icon(a === 'pass' ? 'ticket' : a), style: 'display:contents' })] : capsFor(a, this.device, this.padId))); }
 
-  setPrompt(verb, action = 'interact') {
+  /** bright: what lies behind it shines. */
+  setPrompt(verb, action = 'interact', bright = false) {
     if (verb === this.prompt && action === this.action) return;
-    this.prompt = verb; this.action = action; this.ret.classList.toggle('open', !!verb); this.promptBox.classList.toggle('on', !!verb);
+    this.prompt = verb; this.action = action; this.ret.classList.toggle('open', !!verb); this.promptBox.classList.toggle('on', !!verb); if (verb) { this.promptBox.dataset.key = action; this.bright = bright; this.promptBox.classList.toggle('strip', bright); }
     if (!verb) return;                                                              // the old words stay while they fade
     this.promptCaps.replaceChildren(...(this.device === 'touch' ? [] : capsFor(action, this.device, this.padId))); this.promptVerb.textContent = verb;
   }
@@ -106,7 +107,7 @@ export class Captions {
   setEnabled(on) { this.enabled = on; this.box.classList.toggle('off', !on); if (!on) this.live.textContent = ''; }
   /** hint: words that are not the sound of anything. They are shown even to somebody who has switched captions off. */
   say(text, { seconds, speaker, hint = false } = {}) {
-    if (!text) { this.cues.splice(0).forEach(c => this.end(c)); return; }
+    if (!text) { this.cues.splice(0).forEach(c => this.end(c)); return; } text = text.replace(/'/g, '\u2019');
     const line = el('span'); if (speaker) line.append(speaker + ': ');
     for (const part of text.split(/([\u2591-\u2593]+)/)) if (part) line.append(/[\u2591-\u2593]/.test(part) ? el('i.ti-lost', { style: `width:${(part.length * .56).toFixed(2)}em` }) : part);
     const cue = { node: el(hint ? 'div.ti-cue.hint' : 'div.ti-cue', null, line), timer: 0 }; this.box.append(cue.node); this.cues.push(cue); while (this.cues.length > 2) this.end(this.cues.shift());

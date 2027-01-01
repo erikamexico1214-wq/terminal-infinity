@@ -28,8 +28,8 @@ const SOFT = 'rgba(28,27,25,.70)', FAINT = 'rgba(28,27,25,.34)', BLACK = '#15130
 //   flat    how far it is unfolded when it is held up, 0..1: it has been folded for too long to lie quite flat
 const LAYOUT = {
   wide: { w: 1160, h: 640, band: 58, plan: { x: 0, y: 58, w: 1160, h: 582 }, folds: [[290, 580, 870], [320]], legend: { x: 884, y: 269, w: 262, row: 27, head: 24, name: 14 }, print: { y: 303, w: 262, h: 118, size: 10.6, next: 36, lines: 3 }, pen: 21, mark: 25, type: 15, label: 16, spur: 28, foot: 22, flat: .94, small: false, upright: false },
-  low: { w: 860, h: 474, band: 40, plan: { x: 0, y: 40, w: 860, h: 434 }, folds: [[215, 430, 645], [237]], legend: { x: 634, y: 190, w: 216, row: 27, head: 2, name: 13.4 }, print: { y: 220, w: 186, h: 96, size: 10.6, next: 33, lines: 2 }, pen: 20, mark: 24, type: 15.5, label: 6, spur: 15, foot: 10, flat: .94, small: true, upright: false },
-  tall: { w: 480, h: 760, band: 44, plan: { x: 0, y: 44, w: 480, h: 716 }, folds: [[240], [190, 380, 570]], legend: { x: 148, y: 584, w: 184, row: 27, head: 24, name: 11.2 }, print: { y: 78, w: 168, h: 96, size: 9.8, next: 18, lines: 3 }, pen: 18, mark: 24, type: 12.8, label: 6, spur: 13, foot: 12, flat: .967, small: true, upright: true },
+  low: { w: 860, h: 474, band: 40, plan: { x: 0, y: 40, w: 860, h: 434 }, folds: [[215, 430, 645], [237]], legend: { x: 614, y: 186, w: 236, row: 27.5, head: 2, name: 15.4 }, print: { y: 220, w: 186, h: 96, size: 10.6, next: 33, lines: 2 }, pen: 20, mark: 24, type: 15.5, label: 6, spur: 15, foot: 10, flat: .94, small: true, upright: false },
+  tall: { w: 480, h: 760, band: 44, plan: { x: 0, y: 44, w: 480, h: 716 }, folds: [[240], [190, 380, 570]], legend: { x: 145, y: 584, w: 190, row: 27, head: 24, name: 12 }, print: { y: 78, w: 168, h: 96, size: 9.8, next: 18, lines: 3 }, pen: 18, mark: 24, type: 12.8, label: 6, spur: 13, foot: 12, flat: .967, small: true, upright: true },
 };
 const EDGES = 'The edges of this map meet.', SMALL = ['What is not shown is still there.', 'If you are not at the red mark, please wait where you are.', 'Surveyed on foot, in both directions. The results agreed.'];
 const RING = .45, FOUND = [[0, .36], [.52, 1]];          // seconds for a ring; the two strokes that tick something off, as parts of the .6 s they take
@@ -95,7 +95,7 @@ export class TerminalMap extends Held {
   }
   layout(w, h) {
     const tall = w / h < 1.05, W = LAYOUT.wide; this.kind = tall ? 'tall' : Math.min(w * .80, h * .86 * W.w / W.h) < 740 ? 'low' : 'wide'; const S = this.S = LAYOUT[this.kind], r = S.plan; this.u = 24 * (S.upright ? r.h : r.w) / 384; this.notes = null; this.spot = -1;
-    return { ...S, width: Math.min(w * (tall ? .94 : .80), h * .86 * S.w / S.h, 1760), show: .985, tilt: tall ? .6 : -.7, from: 5, curl: .055, breathes: .8 };
+    return { ...S, width: Math.min(w * (tall ? .94 : .80), h * .86 * S.w / S.h, 1760), show: S === W ? .968 : .975, tilt: tall ? .6 : -.7, from: 5, curl: .055, breathes: .8 };
   }
   room(id) { return this.plan.rooms.find(q => q.id === id); }
 
@@ -123,7 +123,7 @@ export class TerminalMap extends Held {
   line(i) { const l = this.S.legend; return l.y + l.head + 4 + l.row * (i + .5); }
   legend(g, stock, named) {
     const { x, y, w, row, head, name } = this.S.legend, c = row * .80, tx = x + 11 + c + name * .62; g.fillStyle = stock; g.beginPath(); g.roundRect(x, y, w, head + row * 5 + 8, 3); g.fill(); g.lineWidth = .9; g.strokeStyle = COLOR.ink; g.stroke();
-    if (head > 12) { type(g, 'Held for you', x + 11, y + head - 6, name * .94, { weight: 700 }); type(g, '5 items', x + w - 11, y + head - 6, name * .78, { color: SOFT, align: 'right' }); }
+    if (head > 12) { type(g, 'Held for you', x + 11, y + head - 6, name * .94, { weight: 700 }); type(g, 'as you stand', x + w - 11, y + head - 6, name * .78, { color: SOFT, align: 'right' }); }                // the plan keeps still; the arrows turn with one's head
     for (const i of FIVE) {
       const mid = this.line(i); g.strokeStyle = FAINT; g.lineWidth = .7; g.beginPath(); g.moveTo(x + 11, mid - row / 2); g.lineTo(x + w - 11, mid - row / 2); g.stroke(); g.beginPath();
       if (named[i]) { g.fillStyle = CRYSTALS[i].ink; g.roundRect(x + 11, mid - c / 2, c, c, 2.5); g.fill(); type(g, PLACES[i], tx, mid + name * .36, name, { weight: 700 }); continue; }
@@ -219,7 +219,7 @@ export class TerminalMap extends Held {
   /** What has to be written next: a ring (0..4), a tick (5..9), or nothing (-1). */
   next() { for (let i = 0; i < 5; i++) { if ((this.known[i] || this.taken[i]) && this.ringed[i] < 1) return i; if (this.taken[i] && this.ticked[i] < 1) return i + 5; } return -1; }
   step(dt) {
-    const o = this.open, flat = this.S.flat, goal = this.up ? flat : 0; if (this.hooks.reduced()) o.x = flat; else if (o.x !== goal) { for (let i = 0; i < 4; i++) { const f = this.up ? 9.5 : 7; o.v += (f * f * (goal - o.x) - 1.66 * f * o.v) * dt / 4; o.x = clamp(o.x + o.v * dt / 4, 0, 1.03); } if (Math.abs(goal - o.x) < .002 && Math.abs(o.v) < .03) { o.x = goal; o.v = 0; } this.drawn = NaN; }
+    const o = this.open, flat = this.S.flat, goal = this.up ? flat : 0; if (this.hooks.reduced()) o.x = flat; else if (o.x !== goal) { for (let i = 0; i < 4; i++) { const f = this.up ? 9.5 : 7; o.v += (f * f * (goal - o.x) - 1.66 * f * o.v) * dt / 4; o.x = clamp(o.x + o.v * dt / 4, 0, 1.03); } if (Math.abs(goal - o.x) < .002 && Math.abs(o.v) < .03) { o.x = goal; o.v = 0; } this.drawn = NaN; this.due = 0; }
     if (!this.plan || this.stale) return; if (this.trail.length && this.trail[this.trail.length - 1] !== this.dot) this.onto(g => this.walked(g)); if (this.fades.length) this.fade(dt);
     if (!this.up || (this.wait -= dt) > 0) return; if (!this.job) { const n = this.next(); if (n < 0) return; const i = n % 5, tick = n > 4; this.job = { id: i, tick, t: (tick ? this.ticked : this.ringed)[i], part: -1, quiet: 0 }; } this.write(dt);
   }

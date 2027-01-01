@@ -18,7 +18,7 @@ export const PLACES = ['Baggage claim', 'Duty free', 'Meridian Lounge', 'Securit
 /** How to get at what is in there, as a clerk would put it … */
 export const HOW = ['On the belt, in the open case', 'Behind the shutter. Please bend', 'Inside the piano. The lid is up', 'In the scanner. Run the belt', 'Through the door, to the very end'];
 /** … and as somebody who has been there would. */
-export const PEN = ['in the open case', 'get down low', 'inside the piano', 'run the belt', 'through the door, right to the end'];
+export const PEN = ['in the open case', 'get down low', 'inside the piano', 'run the belt', 'through the door, to the very end'];
 /** What the airport calls the five things. */
 export const ITEMS = ['Arrival', 'Duty', 'Layover', 'Screening', 'Departure'];
 
@@ -29,29 +29,30 @@ export function deal(list, seed, turn, salt) {
 }
 /** One of the ways to say a clue: another one for another thing. */
 const way = (list, c) => list[hash(c.seed, c.key ?? 0, 0x51) % list.length];
-const metres = d => `${Math.max(5, Math.round(d / 5) * 5)} m`;
+/** Rounded as on the map (ui/pass.js). */
+const metres = d => `${Math.max(5, d < 100 ? Math.round(d / 5) * 5 : Math.round(d / 10) * 10)} m`;
 
 /* ================================================================ a telephone somebody left behind ========================= */
 
 const THREAD = [
-  [['Your suitcase is still going round.', 'Baggage claim. It\u2019s the open one', 'Nobody has taken it. We asked'],
+  [['Your suitcase is still going round', 'Baggage claim. It\u2019s the open one', 'Nobody has taken it. We asked'],
     ['Did you pick up your case?', 'It has been round the belt eleven times now', 'You left it open, love']],
-  [['Something in the perfume shop has a heartbeat', 'The shutter doesn\u2019t go all the way down.', 'Mind your head'],
+  [['Something in the perfume shop has a heartbeat', 'The shutter doesn\u2019t go all the way down', 'Mind your head'],
     ['You said you\u2019d bring something from Duty free', 'It\u2019s behind the shutter. You have to bend down', 'It\u2019s still warm']],
   [['Did you look inside the piano?', 'In the Meridian Lounge. The lid is up', 'You always forget to look inside the piano'],
-    ['I can hear somebody practising', 'It sounds like your lounge, not ours', 'Look under the lid when you get there.']],
-  [['Security rang.', 'One of your things is still in the scanner', 'Somebody has to run the belt. It might as well be you'],
+    ['I can hear somebody practising', 'It sounds like your lounge, not ours', 'Look under the lid when you get there']],
+  [['Security rang', 'One of your things is still in the scanner', 'Somebody has to run the belt. It might as well be you'],
     ['They say it didn\u2019t look like anything on the picture', 'It\u2019s stuck in the tunnel at Security', 'You just press the button. We were told not to']],
-  [['Go to the last gate.', 'Through the door, and keep going to the end', 'Don\u2019t worry about the aeroplane'],
+  [['Go to the last gate', 'Through the door, and keep going to the end', 'Don\u2019t worry about the aeroplane'],
     ['The gate with no number. Have you found it?', 'There\u2019s a door there. It isn\u2019t locked', 'It\u2019s raining at the end but it\u2019s all right']],
 ];
 const CHATTER = [
   ['Are you on the plane?', 'It\u2019s just that your coat is in the hall', 'And you\u2019re in it'],
   ['Have you landed', 'Have you landed', 'Have you landed'],
-  ['We left the light on.', 'It has been on for some time'],
+  ['We left the light on', 'It has been on for some time'],
   ['Who is this?', 'You have this number saved as Home'],
   ['Don\u2019t wait up', 'Sorry. That was meant for you'],
-  ['Dinner is at quarter past.', 'It\u2019s nearly quarter past'],
+  ['Dinner is at quarter past', 'It\u2019s nearly quarter past'],
   ['You left your phone on a seat', 'We can see the ceiling', 'Oh', 'Hello'],
   ['The key is under the usual stone', 'Somebody has moved the stone', 'Somebody has moved the step'],
   ['Your mother says there is no hurry', 'She has said it three times'],
@@ -69,9 +70,9 @@ export function thread(c) {
 /* ================================================================ the newspaper ============================================= */
 
 /** As on the newspaper that lies about in the halls (pipeline/decals/small.png). */
-export const MASTHEAD = { name: 'The Morning Edition', line: ['No. 314', 'Tonight', 'One \u25c6'] };
+export const MASTHEAD = { name: 'The Morning Edition', line: ['No. 3,140', '3:14 a.m., later edition', 'One copy'] };
 const NEWS = [
-  { head: 'Suitcase completes ten thousandth lap', sub: 'Open case still alone on the belt at Baggage claim', picture: 'belt', body: ['A suitcase at Baggage claim has now been going round since 3:14. It is open. Staff confirm that there is something in it, and that it gives off a little light.', 'Nobody has been asked to look. Nobody has been asked not to.'] },
+  { head: 'Suitcase completes ten thousandth lap', sub: 'Open case still on the belt at Baggage claim', picture: 'belt', body: ['A suitcase at Baggage claim has now been going round since 3:14. It is open. Staff confirm that there is something in it, and that it gives off a little light.', 'Nobody has been asked to look. Nobody has been asked not to.'] },
   { head: 'Shop is closed, says shop', sub: 'Shutter at Duty free \u201cas far down as it goes\u201d', picture: 'shutter', body: ['Passengers report a pulse among the perfume. The shop, which is closed, does not comment.', 'Customers who are able to bend down will not be prevented, it was understood last night, which is tonight.'] },
   { head: 'Pianist leaves; piano carries on', sub: 'Meridian Lounge: lid is up, something in it is lit', picture: 'piano', body: ['The piano in the Meridian Lounge has gone on playing since its pianist went home. Guests are asked not to applaud.', 'Guests are also asked not to look inside the piano. Guests have begun to look inside the piano.'] },
   { head: 'Item declines to leave scanner', sub: 'Security would like somebody to run the belt', picture: 'scanner', body: ['An item has been inside a scanner at Security for some time. Its picture shows an item. \u201cIt went in all right,\u201d said nobody in particular.', 'The button that runs the belt is where it always was.'] },
@@ -82,13 +83,13 @@ const HEADLINES = [
   () => ({ head: 'Time to remain 3:14', sub: 'Talks about quarter past adjourned until quarter past', picture: 'clock', body: ['There are no plans to change the time, the terminal said at 3:14. Passengers who feel that it is later are asked to sit down until this passes.', 'Clocks will go back an hour on Sunday, and then forward again.'] }),
   () => ({ head: 'New pier found behind old one', sub: 'It had been there for some time', picture: 'hall', body: ['The terminal is longer than was thought. Surveyors walking in opposite directions met again shortly afterwards and were surprised to have been expected.', 'The new pier has the same number of gates, and the same carpet, and the same surveyors.'] }),
   () => ({ head: 'Everybody accounted for', sub: 'Count includes one more than yesterday', picture: 'seat', body: ['All passengers were counted last night while they sat still. The total was correct. It was then counted again with you in it.', 'Passengers need do nothing.'] }),
-  () => ({ head: 'Vending machine not out of order', sub: 'Shelves full; prices unchanged', picture: 'machine', body: ['The only vending machine in the terminal is working, and has been kept warm. Everything in it is from home.', 'It does not take coins. It takes its time.'] }),
+  () => ({ head: 'Vending machine not out of order', sub: 'Shelves nearly full; prices unchanged', picture: 'machine', body: ['The only vending machine in the terminal is working, and has been kept warm. Everything in it is from home.', 'It does not take coins. It has asked after you.'] }),
   c => ({ head: 'Gates to be numbered', sub: 'Passengers \u201cwill get used to it\u201d', picture: 'gate', body: [`Every gate in the terminal is to have a number. Some have been given theirs already. A passenger who came past ${Math.max(1, Math.round(c.stats?.gates || 0))} of them tonight called the numbers \u201cnumbers\u201d.`, 'Numbers that cannot be written down will be read out.'] }),
 ];
 const SIDEBARS = [
   ['Weather', 'Indoors: dry, 19\u00b0. Outdoors: continuing.'], ['Births', 'None tonight.'], ['Correction', 'Yesterday\u2019s paper was dated tonight. So is tonight\u2019s. We regret the error.'], ['For sale', 'One pair of brown shoes. Still standing.'],
   ['Lost', 'One name. It begins with the usual letter.'], ['Tides', 'High water at Gate 0: 3:14.'], ['Tomorrow', 'See page 1.'], ['Letters', '\u201cSir, I have been reading your paper since 3:14. When does it end?\u201d'],
-  ['Chess', 'White to move. White has been asked to move.'], ['Situations vacant', 'Pianist, Meridian Lounge. Experience of leaving an advantage.'], ['Thank you', 'To whoever held the door. We are still holding it.'], ['Crossword', 'The answer to 1 across was across.'],
+  ['Chess', 'White to move. Black does not mind waiting.'], ['Situations vacant', 'Pianist, Meridian Lounge. Experience of leaving an advantage.'], ['Thank you', 'To whoever held the door. We are still holding it.'], ['Crossword', 'Yesterday\u2019s solution was HOME. So is tonight\u2019s.'],
 ];
 /** { head, sub, body: [paragraph, …], picture, side: [[title, text], …] } */
 export function newspaper(c) {
@@ -100,11 +101,11 @@ export function newspaper(c) {
 
 /** Two words that cross: [clue, answer] across and down. Somebody has already filled them in. */
 const CROSSING = [
-  [['Goes round with its lid open (8)', 'SUITCASE'], ['Claim this (7)', 'BAGGAGE']], [['It has a pulse in here (7)', 'PERFUME'], ['Not quite all the way down (7)', 'SHUTTER']], [['Look inside (5)', 'PIANO'], ['Meridian, where somebody left off playing (6)', 'LOUNGE']],
-  [['It went in and has not come out (7)', 'SCANNER'], ['They would like you to run the belt (8)', 'SECURITY']], [['The last gate (8)', 'INFINITY'], ['It falls upwards at the end of the bridge (4)', 'RAIN']],
+  [['Goes round with its lid open (8)', 'SUITCASE'], ['Claim this (7)', 'BAGGAGE']], [['The shop sells it. Tonight it has a pulse (7)', 'PERFUME'], ['Not quite all the way down (7)', 'SHUTTER']], [['Look inside (5)', 'PIANO'], ['Meridian, where somebody left off playing (6)', 'LOUNGE']],
+  [['It went into this and has not come out (7)', 'SCANNER'], ['They would like you to run the belt (8)', 'SECURITY']], [['The last gate (8)', 'INFINITY'], ['It falls upwards at the end of the bridge (4)', 'RAIN']],
 ];
 const STARS = [
-  ['Departure', 'You will pick up a magazine. Do not read the next sentence. Lucky number: 314. Lucky gate: the next one.'],
+  ['Departure', 'You will pick up a magazine. You have somewhere to be, but it will keep. Lucky number: 314. Lucky gate: the next one.'],
   ['Arrivals', 'A long journey is behind you, and in front of you, and on both sides. Wear the coat.'],
   ['Transfer', 'Someone you have not met is thinking of turning round. Let them. Lucky colour: the yellow one.'],
   ['Transit', 'This is a good evening for standing still. Others will notice and join in.'],
@@ -115,7 +116,7 @@ const BOOK = [
   ['So the case went round. Nobody steals a suitcase at that hour, because nobody who is awake at that hour wants anything more to carry. It was open. Whatever lay in it gave off a little light, blue, like a kitchen seen from the garden.', 'He let it pass him twice before he reached in.'],
   ['The shop was closed, and behind the shutter something went on beating. She laid her hand flat against the metal. There was a gap at the bottom, about the height of a child.', 'It is only a matter of getting down low enough, she thought, and wondered who had told her that.'],
   ['The pianist had gone home without closing the lid. The tune went on without him, slower now, feeling for the keys in the dark.', 'I went and stood by the piano in the lounge, and did what nobody ever does, which is to look in.'],
-  ['They had put it through the machine and it had not come out, and nobody liked to say so. The belt had stopped. One only had to press the button.', '\u201cAfter you,\u201d said the guard, who had not been there for some time.'],
+  ['They had put it through the scanner at Security and it had not come out, and nobody liked to say so. The belt had stopped. One only had to press the button.', '\u201cAfter you,\u201d said the guard, who had not been there for some time.'],
   ['Past the last gate there was a door, and past the door a passage that leaned a little to the left. It smelled of rain.', 'There was no aeroplane at the end of it, and nobody had ever said there would be. But something was there.'],
 ];
 const PAGES = [
@@ -159,12 +160,12 @@ export function note(c) { return { pen: c.clue ? NOTES[c.clue.id][0] : deal(LIST
 /* ================================================================ screens ==================================================== */
 
 const REMARKS = [['NOTE', 'PASSENGER HAS ASKED THIS BEFORE'], ['MEAL', 'AS AT HOME'], ['WINDOW SEAT', 'YES. WINDOW: NO'], ['DELAY', 'NONE. IT IS STILL 03:14'], ['STANDBY', 'EVERYBODY'], ['LAST CALL', 'FOR YOU, 03:14, 03:14, 03:14'], ['CREW', 'SEATED AMONG PASSENGERS'], ['SWAP SEATS WITH', 'PASSENGER BEHIND YOU']];
-/** The computer behind a gate counter. gate: what the sign over it says. { title, clock, rows: [[label, value] | null, …], cursor } */
+/** The computer behind a gate counter. gate: what the sign over it says; null: the one at a lane of Security. { title, clock, rows: [[label, value] | null, …], cursor } */
 export function gateScreen(c, gate = '\u221e') {
-  const rows = [['FLIGHT', 'S1 314  HOME'], ['BOOKED', '1'], ['SEATED', '0'], ['SEAT 3A', 'STANDING AT THIS DESK'], null], paid = 5 - (c.left ?? 5);
+  const rows = gate === null ? [['LANE', 'CLOSED UNTIL 03:14'], ['BAGS', '1'], ['OWNER', 'STANDING AT THIS DESK'], null] : [['FLIGHT', 'TI 314  HOME'], ['BOOKED', '1'], ['SEATED', '0'], ['SEAT 3A', 'STANDING AT THIS DESK'], null], paid = 5 - (c.left ?? 5);
   if (c.clue) rows.push(['HOLD ITEMS', `5, FOUND ${paid}`], ['NOT LOADED', ITEMS[c.clue.id].toUpperCase()], ['LAST SEEN', PLACES[c.clue.id].toUpperCase()], ['REMARK', HOW[c.clue.id].toUpperCase()], ['DISTANCE', metres(c.clue.dist).toUpperCase()]);
   else if (c.left === 0) rows.push(['HOLD ITEMS', '5, FOUND 5'], ['GATE', 'THE MACHINE'], ['REMARK', 'PLEASE GO HOME']); else rows.push(deal(REMARKS, c.seed, c.turn * 2, SALT.screen), deal(REMARKS, c.seed, c.turn * 2 + 1, SALT.screen));
-  return { title: `GATE ${gate}`, clock: '03:14', rows };
+  return { title: gate === null ? 'SECURITY' : `GATE ${gate}`, clock: '03:14', rows };
 }
 const SMALLTALK = [
   { title: 'Did you pack this yourself?', lines: ['Yes', 'Yes'] }, { title: 'Please look at the camera', lines: ['Thank you.', 'You may stop now.'] }, { title: 'Your seat is 3A', lines: ['It has been kept warm.'] }, { title: 'Window or aisle?', lines: ['There is only', 'the one aisle.'] },
@@ -172,13 +173,14 @@ const SMALLTALK = [
 ];
 const WAITING = [['One moment', 'Looking for you'], ['One moment', 'You are not where you were'], ['One moment', 'Please do not think of anything'], ['One moment', 'It is always this one']];
 /**
- * A check-in machine, as plain data for the sign painter. step: 'idle' | 'busy' | 'answer' | 'printing' | 'bye'.
+ * A check-in machine, as plain data for the sign painter. step: 'idle' | 'busy' | 'answer' | 'printing' | 'ready' | 'bye'.
  * { mode, title, lines: [text, …], place?, dist?, button?, foot }; the arrow is added by whoever knows which way the machine faces.
  */
 export function kiosk(c, step = 'idle') {
   if (step === 'idle') return { mode: 'idle', title: 'Self check-in', lines: ['Nobody is waiting'], button: 'Touch to begin', foot: '03:14' };
   if (step === 'busy') { const [title, line] = WAITING[hash(c.seed, c.key ?? 0, c.turn) % WAITING.length]; return { mode: 'busy', title, lines: [line], foot: '03:14' }; }
-  if (step === 'printing') return { mode: 'printing', title: 'Your map', lines: ['is being printed.', 'It knows where you are.'], foot: 'Please take it below' };
+  if (step === 'printing') return { mode: 'busy', title: 'Your map', lines: ['is being printed.', 'It knows where you are.'], foot: '03:14' };
+  if (step === 'ready') return { mode: 'ready', title: 'Your map', lines: ['is ready.', 'It knows where you are.'], foot: 'Please take it below' };
   if (step === 'bye') return { mode: 'bye', title: 'Goodbye', lines: ['Please take yourself', 'with you.'], foot: '03:14' };
   if (c.clue) return { mode: 'clue', id: c.clue.id, title: 'Welcome back', lines: [`${c.left} of your items ${c.left === 1 ? 'is' : 'are'} still here.`], place: PLACES[c.clue.id], how: HOW[c.clue.id], dist: metres(c.clue.dist), foot: ITEMS[c.clue.id] };
   if (c.left === 0) return { mode: 'home', title: 'Thank you', lines: ['You have everything.', 'Please return to', 'the machine.'], foot: 'We will leave the light on' };
@@ -191,8 +193,8 @@ export function desk(c, asked = 1) {
 }
 
 const BUTTON = ['LOOK ON|THE BELT', 'BEND DOWN AT|THE SHUTTER', 'LOOK INSIDE|THE PIANO', 'RUN THE BELT|AT SECURITY', 'LAST GATE|KEEP GOING'];
-/** What the Machine puts on its dot matrix when somebody presses a button and has nothing to give it. `|` turns the page; letters and length as in game/fx_display.js. */
-export function button(c) { return c.clue ? BUTTON[c.clue.id] : deal(['YOU LEFT|THE LIGHT ON', 'EXACT CHANGE|ONLY', 'THE KETTLE|IS ON', 'NOT YET', 'I CAN WAIT', 'IT IS KEPT|WARM'], c.seed, c.turn, SALT.slip + 20); }
+/** What the Machine puts on its dot matrix when somebody presses a button and has nothing to give it. `|` turns the page; letters and length as in game/fx_display.js, where the things are that it says to itself. */
+export function button(c) { return c.clue ? BUTTON[c.clue.id] : deal(['ONE OF EACH|PLEASE', 'PLEASE PAY|FIRST', 'THAT ONE|IS YOURS', 'NOT YET', 'I CAN WAIT', 'IT IS KEPT|WARM'], c.seed, c.turn, SALT.slip + 20); }
 
 /* ================================================================ voices, and things that need no words ===================== */
 
@@ -201,7 +203,11 @@ export function call(c) { return c.clue ? `call_${c.clue.id}` : c.left === 0 ? '
 /** What is playing in a pair of headphones, for a caption. The sound is the room of the crystal itself. */
 export const LISTEN = ['(A conveyor belt. Something going round.)', '(A heartbeat, through a wall of glass.)', '(A piano. Somebody hesitates.)', '(A fan, and a belt that wants to start.)', '(Rain on a long metal roof.)'];
 export const LISTEN_NOTHING = ['(Somebody at home, washing up.)', '(The sea, or an air conditioner.)', '(You, a moment ago.)'];
-/** One touch, one remark. */
-export const TOUCH = { cup_paper: 'Still warm.', mug: 'Still warm.', tumbler: 'The ice has not melted. It is not cold.', shoes_pair: 'Your size.', scarf_drop: 'It smells of your own hall.', umbrella_folded: 'Wet. It has not been outside.', wheelchair: 'The brake is on. The wheels are still turning.', bottle_water: 'Two thirds drunk. The level is not level.' };
+const CUP = ['Still warm.', 'This one is warm as well.', 'They are all still warm.'];
+/** One touch, one remark: about the first of its kind, about the second, and what they all have in common. */
+export const TOUCH = {
+  cup_paper: CUP, mug: CUP, shoes_pair: ['Your size.', 'Also your size.', 'They are all your size.'], scarf_drop: ['It smells of your own hall.', 'Somebody has warmed it for you.'], umbrella_folded: ['Wet. It has not been outside.', 'Wet as well.', 'None of them has been outside.'],
+  wheelchair: ['The brake is on. One footrest has been folded up for you.', 'The brake is on. It always is.'], bottle_water: ['Two thirds drunk. You had left it full.', 'Two thirds drunk, like the other one.'],
+};
 /** Somebody knocks back: as many times as there are halls between you and the nearest of your things. */
 export const KNOCK = n => `(Somebody knocks back. ${['Once', 'Twice', 'Three times', 'Four times', 'Five times', 'Six times', 'Seven times', 'Eight times', 'Nine times'][Math.max(0, Math.min(8, n - 1))]}.)`;

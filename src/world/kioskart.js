@@ -76,8 +76,8 @@ const PAGE = {
     if (keys) s.lines.forEach((t, k) => { const kw = (w - 12) / 2, x = M + k * (kw + 12); plate(g, '#dde7f0', x, PLATE.y, kw, PLATE.h); text(g, t, x + kw / 2, PLATE.y + PLATE.h / 2 + 48 * CAP / 2, 48, { align: 'center', color: '#0b1d3c' }); });          // it does ask, but it leaves nothing to chance
   },
   busy(g, s, w) { patience(g, say(g, s, w) + 38, w); },
-  printing(g, s, w) {
-    const mid = PLATE.y + PLATE.h / 2, a = .82; patience(g, say(g, s, w) + 38, w); plate(g, YELLOW, M, PLATE.y, w, PLATE.h);
+  ready(g, s, w) {
+    const mid = PLATE.y + PLATE.h / 2, a = .82; say(g, s, w); plate(g, YELLOW, M, PLATE.y, w, PLATE.h);
     blinking(g, 0, () => { g.translate(M + 58, mid - 2); poly(g, [[-7.25, -46], [-7.25, 23.5], [-33.9, -3.1], [-44.1, 7.1], [0, 51.25], [44.1, 7.1], [33.9, -3.1], [7.25, 23.5], [7.25, -46]].map(p => p.map(v => v * a))); });      // the arrow of the signs overhead, in one piece
     const rows = balanced(g, s.foot, 26.5, w - 124); rows.forEach((t, k) => text(g, t, M + 114, mid + 26.5 * CAP / 2 + (k - (rows.length - 1) / 2) * 34, 26.5, { color: INK, max: w - 124 }));
   },
@@ -122,7 +122,7 @@ export const board = [
     fill(g, DARK, 0, 0, W, H); fill(g, YELLOW, 0, 0, W, 92); text(g, 'Terminal map', 30, 65, 54, { color: INK }); text(g, TIME, W - 30, 62, 42, { family: MONO, align: 'right', color: INK });
     const small = { weight: 500, color: LINE }; text(g, 'The edges of this map meet.', 30, H - 42, 23, small); text(g, 'Please do not fold.', W - 30, H - 42, 23, { ...small, align: 'right' });
   },
-  (g, { plan, known }) => { if (plan) paintPlan(g, plan, PLAN, { known, upright: true, ink: LINE, paper: DARK, type: 1.25 }); },
+  (g, { plan, known }) => { if (plan) paintPlan(g, plan, PLAN, { known, upright: true, ink: LINE, paper: DARK, type: 1.25, names: false }); },
   (g, { W, plan, known, here }) => {
     if (!plan) return; for (const { id, x, z } of plan.rooms) if (known?.[id]) beside(g, x, z, id === 4 || z > 48, messages.PLACES[id], LINE);       // the jet bridge of Gate \u221e leaves on the other side
     const [X, Y] = pointOn(PLAN, 0, 0, true), [e, f] = pointOn(PLAN, -4, HALF, true), name = [e - 9, f - 9], o = { align: 'right', color: YELLOW }; g.fillStyle = YELLOW; g.beginPath(); g.arc(X, Y, 20, 0, 7); g.fill(); pictogram(g, 'machine', X - 16, Y - 16, 32, INK, YELLOW);

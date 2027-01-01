@@ -29,8 +29,9 @@ const FACES = ['Inter500', 'Inter700', 'B612 Mono400', 'B612 Mono700'];
 const FOCUSABLE = 'button:not([tabindex="-1"]), input:not([tabindex="-1"])';
 const DEVICE = { keyboard: 'keys', mouse: 'keys', gamepad: 'pad' };          // other people's names for the same things
 const NO_WAY = { machine: null };
-/** How a thing sounds when it is picked up and put down. */
-const RUSTLE = { phone: 'touch', passport: 'touch', tag: 'touch', screen: null, slip: null };
+/** How a thing sounds when it is picked up, and when it is put down if that is different: paper, unless it says something else. */
+const RUSTLE = { phone: ['touch'], tag: ['touch'], screen: [null], slip: [null, 'paper'] }, PAPER = ['paper'];          // the till and the computers make their own noise
+const rustle = (kind, up) => { const s = RUSTLE[kind] || PAPER; return up || s.length < 2 ? s[0] : s[1]; };
 const query = q => { try { return matchMedia(q); } catch { return { matches: false }; } };
 const bound = (action, code) => BINDINGS[action].keys.includes(code) || !!BINDINGS[action].alt?.includes(code);
 
@@ -250,7 +251,7 @@ export class UI extends EventTarget {
 
   // --- while walking ----------------------------------------------------------------------------------------------------
   /** Verb for the thing in front of you, or null. 'Take the crystal' */
-  setPrompt(verb, action = 'interact') { this.hud.setPrompt(verb || null, action); this.thumbs.setPrompt(!!verb); }
+  setPrompt(verb, action = 'interact', bright = false) { this.hud.setPrompt(verb || null, action, bright); this.thumbs.setPrompt(!!verb && action === 'interact'); }
   /** { carried: [bool x5], deposited: [bool x5], hold?: true to keep the lozenges up }. Also stamps and punches the pass. */
   setCrystals(state) {
     const news = this.hud.setCrystals(state, this.state !== 'hud'); if (news) this.captions.live.textContent = news;
@@ -296,7 +297,7 @@ export class UI extends EventTarget {
   toggleMap(on = !this.map.up, instant = false) {
     on = !!on && this.state === 'hud' && this.hasMap; if (on === this.map.up) return on;
     if (on) { this.lower('map'); this.hud.hideCrystals(); this.hud.tip(null); this.emit('map', { up: true }); }                 // whoever listens sets the map before it is raised
-    this.map.raise(on, instant); this.box.classList.toggle('mapping', on); if (!instant) this.sound('map', { up: on }); if (on) this.captions.live.textContent = this.map.words(); else this.emit('map', { up: false }); return on;
+    this.map.raise(on, instant); this.box.classList.toggle('mapping', on); this.thumbs.map.setAttribute('aria-pressed', String(on)); if (!instant) this.sound('map', { up: on }); if (on) this.captions.live.textContent = this.map.words(); else this.emit('map', { up: false }); return on;
   }
   /** Like passKey(): a tap toggles, a hold only peeks. */
   mapKey(down, at = performance.now()) {
@@ -306,11 +307,14 @@ export class UI extends EventTarget {
   }
   /** Pick something up and look at it: a kind of reader.js and its data from world/messages.js. */
   showThing(kind, data) {
-    if (this.state !== 'hud') return; this.lower('thing'); this.hud.hideCrystals(); this.reader.show(kind, data); this.box.classList.add('using'); this.held = kind; const s = kind in RUSTLE ? RUSTLE[kind] : 'paper'; if (s) this.sound(s, { up: true }); this.captions.live.textContent = this.reader.words();
+    if (this.state !== 'hud') return; this.lower('thing'); this.hud.hideCrystals(); this.reader.show(kind, data); this.box.classList.add('using'); this.held = kind; const s = rustle(kind, true); if (s) this.sound(s, { up: true }); this.captions.live.textContent = this.reader.words();
   }
-  lowerThing() { if (!this.reader.up) return; const s = this.held in RUSTLE ? RUSTLE[this.held] : 'paper'; this.reader.raise(false); this.box.classList.remove('using'); if (s) this.sound(s, { up: false, soft: true }); }
+  /** instant: nobody puts it down, it is simply gone. */
+  lowerThing(instant = false) { if (!this.reader.up) return; const s = rustle(this.held, false); this.reader.raise(false, instant); this.box.classList.remove('using'); if (s && !instant) this.sound(s, { up: false, soft: true }); }
   /** One line in the corner, with the key it is about ('map', 'pass') or none. */
   tip(text, action, seconds) { if (this.state === 'hud') this.hud.tip(text, action, seconds); }
+  /** For people who are listening rather than looking: what a screen in the hall has just answered, line by line. */
+  tell(lines) { this.captions.live.textContent = lines.map(t => /[.?!]$/.test(t) ? t : t + '.').join(' ').replace(/ ?\u221e/g, ' infinity'); }
 
   /** Optional, every frame: radians the view turned to the right and down, walking speed in m/s. Paper lags behind the hand. */
   swayPass(yaw, pitch, speed) { const bob = this.settings.values.headBob; this.pass.sway(yaw, pitch, speed, bob); this.map.sway(yaw, pitch, speed, bob); this.reader.sway(yaw, pitch, speed, bob); }

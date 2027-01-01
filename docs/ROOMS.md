@@ -55,7 +55,7 @@ export default class Room {
   detach() {}                                               // remove from the scene, stop sounds, keep resources
   update(dt, t, { player, camera, taken, stage, reduceFlashing }) {}   // player = Vector3 on the floor; taken = this room's crystal is gone
   crystalPose(t, out) {}                                    // rooms with a moving crystal: write world position to out.pos, optional out.quat; return false if hidden
-  get interactables() {}                                    // [{ pos: Vector3 (world), radius: metres, verb: 'Run belt', enabled: bool, act() }]
+  get interactables() {}                                    // [{ pos: Vector3 (world), radius: metres, verb: 'Run the belt', enabled: bool, act() }]
   dispose() {}
 }
 ```

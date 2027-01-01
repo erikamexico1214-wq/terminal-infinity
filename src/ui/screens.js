@@ -16,7 +16,7 @@ function clockSVG() {
 /** The controls summary for whatever is in the player's hands. */
 function controls(device, padId) {
   const row = (name, right) => el('li', null, el('span', null, name), el('span.ti-caps', null, right));
-  return device === 'touch' ? [row('Walk', 'Left thumb'), row('Look', 'Right thumb'), row('Use, run, crouch', 'Buttons, lower right')] : Object.keys(BINDINGS).map(k => row(BINDINGS[k].label, capsFor(k, device, padId)));
+  return device === 'touch' ? [row('Walk', 'Left thumb'), row('Look', 'Right thumb'), row('Use, run, crouch', 'Buttons, lower right'), row('Map, boarding pass', 'Buttons, upper right')] : Object.keys(BINDINGS).map(k => row(BINDINGS[k].label, capsFor(k, device, padId)));
 }
 
 export class Title {
@@ -101,7 +101,7 @@ export class Ending {
   set({ time: seconds, distance, gates, noticed, read, order = [] } = {}, dpr = 1) {
     order = order.filter(id => CRYSTALS[id]);
     const cell = (name, value, cls = '') => el('div' + cls, null, el('dt', null, name), el('dd', null, figures(value))), n = v => Math.round(v || 0).toLocaleString('en-GB');
-    this.stats.replaceChildren(cell('Time inside, while the clock said 3:14', duration(seconds), '.all.big'), cell('Distance walked', far(distance)), cell('Gates passed', n(gates)), cell('Looks received', n(noticed)), cell('Messages read', n(read)), this.orderBox);
+    this.stats.replaceChildren(cell('Time inside, while the clock said 3:14', duration(seconds), '.all.big'), cell('Distance walked', far(distance)), cell('Gates passed', n(gates)), cell('Looks received', n(noticed)), cell('Things touched', n(read)), this.orderBox);
     this.order.replaceChildren(...order.map((id, i) => {
       const px = 76 * dpr, art = stampCanvas(id, px), c = el('canvas', { 'aria-hidden': 'true' }); c.width = c.height = Math.ceil(px * 1.12); const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate(STAMP_TILT[(i * 2 + id) % 5]); x.drawImage(art, -px / 2, -px / 2, px, px);
       return el('li', { 'aria-label': CRYSTALS[id].name }, c, String(i + 1));

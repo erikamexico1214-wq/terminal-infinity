@@ -22,7 +22,7 @@ const SHEET = [
   ['Sound', [
     { key: 'master', label: 'Volume', min: 0, max: 1, step: .05, show: pct },
     { key: 'ambience', label: 'Building', min: 0, max: 1, step: .05, show: pct },
-    { key: 'voice', label: 'Announcements', min: 0, max: 1, step: .05, show: pct },
+    { key: 'voice', label: 'Voices', min: 0, max: 1, step: .05, show: pct },
     { key: 'captions', label: 'Captions' }]],
   ['Picture', [
     { key: 'quality', label: 'Quality', options: ['auto', 'low', 'medium', 'high', 'ultra'] },

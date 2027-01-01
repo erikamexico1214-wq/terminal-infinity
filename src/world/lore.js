@@ -225,7 +225,7 @@ export const homeRows = (rows = 8, cols = 40) => Array.from({ length: rows }, ()
 // The small second line of a wayfinding sign, from ordinary to over-familiar. Index grows with strangeness.
 export const WAY = {
   wc: { label: 'Toilets', subs: ['2 minutes', 'Also ahead', 'As before', 'Nobody is waiting'] },
-  claim: { label: 'Baggage reclaim', subs: ['Halls 1\u20133', 'Halls 3\u20131', 'Your bag is early', 'For bags you remember'] },
+  claim: { label: 'Baggage claim', subs: ['Halls 1\u20133', 'Halls 3\u20131', 'Your bag is early', 'For bags you remember'] },
   transfer: { label: 'Transfers', subs: ['All gates', 'All other gates', 'To further transfers', 'To the same flight'] },
   lounge: { label: 'Meridian Lounge', subs: ['Level 0', 'Open late', 'Still open', 'You are expected'] },
   security: { label: 'Security', subs: ['Lanes 1\u20138', 'Have documents ready', 'Once more, please', 'You did well last time'] },

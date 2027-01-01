@@ -1399,10 +1399,10 @@ def kiosk_checkin():
     P.append(along_x(side, -.225, .225, 'laminate_white', bev=.006, seg=2)); t = math.degrees(math.atan2(.985-.868,.32)); o = lambda x, d, h=.001: (x, -.235+d*math.cos(math.radians(t))-h*math.sin(math.radians(t)), .868+d*math.sin(math.radians(t))+h*math.cos(math.radians(t)))
     P += [dec('kiosk_slots', .40, .1556, o(0,.17), (t-90,0,0)), K.xform(K.join([bx((.150,.012,.012), (0,0,0), 'plastic_black', .003, 'b'), K.quad(.128, .07, (0,.0025,.034), (-18,0,0), 'paper'), K.quad(.128, .07, (0,.0031,.034), (-18,0,180), 'paper')]), o(-.098,.166), (t-0,0,0))]
     P += [K.xform(K.join([bx((.150,.030,.016), (0,0,0), 'plastic_black', .004, 'b', 2), K.quad(.120, .004, (0,-.0154,.008), mat='em_green')]), o(.100,.168), (t,0,0))]
-    # head: bezel, glass, picture; a light line down both edges
+    # head: bezel, glass, picture; a light line down both edges, which shines to the side only: from the front a strip this thin breaks into dashes
     w, h = .330, .528; H = [along_y(rounded(rect(w+.07,h+.10,0,-.008), .035, 3), -.018, .012, 'laminate_dark', bev=.004, seg=2)]
     H += [loft([[(x*k,y,z*(1-(1-k)*.6)-.008) for x, z in rounded(rect(w+.07,h+.10), .035, 3)][::-1] for y, k in ((.012,1),(.040,.97),(.082,.72))], 'laminate_white', 50, cap0=False), K.quad(w+.02, h+.02, (0,-.0184,0), mat='screen_black'), dec('kiosk', w, h, (0,-.0190,0), emit=True)]
-    H += [bx((.004,.022,h+.02), (q*(w/2+.0345),-.004,-h/2-.018), 'em_white', .0015, 'l' if q > 0 else 'r') for q in (-1,1)]+[K.lathe([(.007,0),(.007,.002),(0,.003)], 'screen_black', 10, (0,-.018,h/2+.022), (90,0,0)), dec('brand_cx', .06, .015, (0,-.0184,-h/2-.032), part=(0,.1,.70,.9)), louvre(.18, .10, 6, (0,.0824,.10), (0,0,180))]
+    H += [K.quad(.019, h+.02, (q*(w/2+.0353),-.004,-.008), (0,0,90*q), 'em_white') for q in (-1,1)]+[K.lathe([(.007,0),(.007,.002),(0,.003)], 'screen_black', 10, (0,-.018,h/2+.022), (90,0,0)), dec('brand_cx', .06, .015, (0,-.0184,-h/2-.032), part=(0,.1,.70,.9)), louvre(.18, .10, 6, (0,.0824,.10), (0,0,180))]
     P += [K.xform(q, (0,-.095,1.375), (-12,0,0)) for q in H]
     P += [loft([rring(.20,.09,.02,z,2,0,y) for z, y in ((.95,.090),(1.14,.070),(1.34,-.005))], 'laminate_dark', 50, cap0=False, cap1=False)]
     # card terminal on an arm, lost-looking

@@ -1,5 +1,6 @@
 """Build every registered prop, compute per-vertex ambient occlusion, write assets/<lib>.tpk.
-usage: blpy pipeline/export_props.py [--lib props] [--only a,b] [--preview DIR] [--list]
+usage: blpy pipeline/export_props.py [--lib props] [--only a,b [--merge]] [--preview DIR] [--list]
+--merge: put just these into the packs that are there; everything else in them is written back as it was read, number by number.
 Each prop's arrays: <name>.p i16x3 (metres = v/32767*scale) .n i8x3 .t i16x2 (uv metres = v/32767*uvs) .m u8 material id .a u8 AO .i u16/u32 index, and .lp ... for the LOD."""
 import sys, os, math, argparse, importlib, time
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,os.path.join(ROOT,'pipeline'))
@@ -30,7 +31,7 @@ def pack(o,spec,with_ao=True):
     P,N,T,M,I=K.extract(o); a=ao(P,N,I,spec['ao'],spec['ground']) if with_ao else np.ones(len(P)); Q=K.to_three(P); S=float(np.abs(Q).max())+1e-6; U=float(np.abs(T).max())+1e-6
     return dict(p=np.round(Q/S*32767).astype(np.int16),n=np.round(K.to_three(N)*127).astype(np.int8),t=np.round(T/U*32767).astype(np.int16),m=M.astype(np.uint8),a=np.round(a*255).astype(np.uint8),i=I.astype(np.uint16 if len(P)<65536 else np.uint32)),dict(s=S,u=U,tri=len(I)//3,lo=[round(float(x),4) for x in Q.min(0)],hi=[round(float(x),4) for x in Q.max(0)])
 def main():
-    ap=argparse.ArgumentParser(); ap.add_argument('--lib',default=None); ap.add_argument('--only',default=''); ap.add_argument('--preview',default=''); ap.add_argument('--list',action='store_true'); ap.add_argument('--out',default=os.path.join(ROOT,'assets')); ap.add_argument('--az',type=float,default=-35); ap.add_argument('--el',type=float,default=18); ap.add_argument('--env',default='terminal'); a=ap.parse_args()
+    ap=argparse.ArgumentParser(); ap.add_argument('--lib',default=None); ap.add_argument('--only',default=''); ap.add_argument('--preview',default=''); ap.add_argument('--list',action='store_true'); ap.add_argument('--merge',action='store_true'); ap.add_argument('--out',default=os.path.join(ROOT,'assets')); ap.add_argument('--az',type=float,default=-35); ap.add_argument('--el',type=float,default=18); ap.add_argument('--env',default='terminal'); a=ap.parse_args()
     for m in MODS:
         if os.path.exists(os.path.join(ROOT,'pipeline','kit',m+'.py')): importlib.import_module('kit.'+m)
     only=[x for x in a.only.split(',') if x]; specs=[s for s in R.PROPS.values() if (not a.lib or s['lib']==a.lib) and (not only or s['name'] in only)]
@@ -47,6 +48,11 @@ def main():
             for k,v in B.items(): arrs[f"{s['name']}.l{k}"]=v
             meta['lod']=mb
         meta['solid']=s['solid']; metas[s['name']]=meta
-    if not only and not a.list:
+    if a.merge and not a.list:
+        for lib,(arrs,metas) in libs.items():
+            p=os.path.join(a.out,lib+'.tpk'); meta,old=tpak.read(p)
+            for k in [k for k in old if k.rsplit('.',1)[0] in metas]: del old[k]
+            old.update(arrs); meta['props'].update(metas); tpak.write(p,meta,old); print('merged',', '.join(metas),'into',p,os.path.getsize(p)//1024,'KB',len(meta['props']),'props')
+    elif not only and not a.list:
         for lib,(arrs,metas) in libs.items(): p=os.path.join(a.out,lib+'.tpk'); tpak.write(p,dict(props=metas),arrs); print('wrote',p,os.path.getsize(p)//1024,'KB',len(metas),'props')
 if __name__=='__main__': main()

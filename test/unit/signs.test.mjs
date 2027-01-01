@@ -5,7 +5,7 @@ import { readTpak } from '../../src/core/tpak.js'; import { World, LANDMARKS } f
 const at = f => new URL('../../assets/mod/' + f, import.meta.url), CELL = 24, ANCHORS = {};
 for (const n of ['hub', 'gate_a', 'gate_b', 'transit', 'junction', 'bridge', 'jetway', ...LANDMARKS]) { const b = readFileSync(at(n + '.tpk')); ANCHORS[n] = (await readTpak(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))).meta.anchors; }
 let fail = 0; const ok = (c, ...m) => { if (!c && fail++ < 12) console.log('FAIL', ...m); };
-const LABEL = { 'Baggage reclaim': 0, 'Duty free': 1, 'Meridian Lounge': 2, Security: 3, 'Gate \u221E': 4 }, EIGHT = ['ahead', 'ahead-right', 'right', 'back-right', 'back', 'back-left', 'left', 'ahead-left'];
+const LABEL = { 'Baggage claim': 0, 'Duty free': 1, 'Meridian Lounge': 2, Security: 3, 'Gate \u221E': 4 }, EIGHT = ['ahead', 'ahead-right', 'right', 'back-right', 'back', 'back-left', 'left', 'ahead-left'];
 let signs = 0, told = 0, missing = 0, big = 0, bigTold = 0; const gap = [];
 for (let seed = 1; seed <= 24; seed++) {
   const world = new World({ library: { modules: new Map(), shared: {} }, shared: { tCells: { value: null } }, seed }), taken = [0, 1, 2, 3, 4].map(i => !!(seed >> i & 1)), game = { world, taken, r2: [0, 0], wayTo: Game.prototype.wayTo }; if (taken.every(Boolean)) taken[seed % 5] = false;

@@ -100,7 +100,7 @@ export const ONE_SHOTS = {
 
   // --- what one can pick up. All of it is in your hands.
   /** { up: true | false } The map, unfolded and folded. */
-  map: { duration: ({ up = true }) => (up ? 1.2 : 0.95), play: (e, { up = true, gain }) => inHand(e, up ? 'map.up' : 'map.down', gain, 0.18) },
+  map: { duration: ({ up = true }) => (up ? 0.7 : 0.95), play: (e, { up = true, gain }) => inHand(e, up ? 'map.up' : 'map.down', gain, 0.18) },
   /** { up: true | false } A newspaper, a magazine, a passport: picked up, put down. */
   paper: { duration: 0.5, play: (e, { up = true, gain }) => inHand(e, up ? 'paper.up' : 'paper.down', gain) },
   /** A ring round a room, a word beside it. */
@@ -139,11 +139,11 @@ export const ONE_SHOTS = {
     },
   },
   /** { pos, toward: { x, z } } A loose cable finds something, and what was in it leaves along the hall: towards that point (where one
-   *  would go next, not what lies behind the wall), or the way you are looking. At `run` it sets out. */
+   *  would go next, not what lies behind the wall: at a junction that may be across the bridge), or the way you are looking. At `run` it sets out. */
   charge: {
     duration: 3.4, hold: 3, marks: { run: 0.35 },
     play(e, { pos = { x: e.ear.x, y: e.ear.y - 0.7, z: e.ear.z }, toward, gain }) {
-      const now = e.ctx.currentTime + 0.01, run = now + 0.35, axis = e.space === 'bridge' ? 'z' : 'x'; // piers lie along x, bridges along z
+      const now = e.ctx.currentTime + 0.01, run = now + 0.35, axis = (toward ? Math.abs(toward.z - pos.z) > Math.abs(toward.x - pos.x) : e.space === 'bridge') ? 'z' : 'x'; // piers lie along x, bridges along z
       const way = Math.sign(toward ? toward[axis] - pos[axis] : e.ahead[axis]) || 1;
       e.shot('charge.arc', { pos, group: 'tone', ref: 1.1, wet: 0.4, when: now, gain });
       runAway(e, run, pos, axis, way, gain);

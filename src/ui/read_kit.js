@@ -150,7 +150,7 @@ const POINT = [.4, [.02, 1 - S, S, S]], COMMA = [.4, [.02, 1 - S, S, .36]];
 const USUAL = [0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 6, 6, 7, 8, 9, 10, 10, 10, 10, 11, 11, 11, 12, 12, 13, 13, 13, 14, 14, 15];
 /** Columns of it: `lines` lines of `w` points, `pitch` apart, the first on baseline y. */
 export function smallPrint(g, x, y, w, lines, pitch, seed, { size = pitch * .84, color = 'rgba(28,27,25,.66)', start = true, end = true, ragged = false } = {}) {
-  const r = rng(seed), h = size * .47; g.fillStyle = color; g.beginPath(); let left = r.int(3, 8), fresh = start, capital = start;
+  const r = rng(seed), h = size * .47, ink = g.fillStyle; g.fillStyle = color; g.beginPath(); let left = r.int(3, 8), fresh = start, capital = start;
   for (let n = 0; n < lines; n++) {
     const close = left === 0 || (end && n === lines - 1), full = close ? w * r.range(.25, .8) : ragged ? w * r.range(.86, 1) : w, words = [], from = fresh ? size * 1.1 : 0;
     let at = from; fresh = false;
@@ -167,7 +167,7 @@ export function smallPrint(g, x, y, w, lines, pitch, seed, { size = pitch * .84,
     }
     if (close) { left = r.int(3, 9); fresh = capital = true; } else left--;
   }
-  g.fill();
+  g.fill(); g.fillStyle = ink;
 }
 
 /* ---------------------------------------------------------------- light and paper --------------------------------------------- */

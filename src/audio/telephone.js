@@ -288,6 +288,10 @@ export class Headphones {
   /** id: 0..4, the crystal whose room it is, or null; then nothing: 0..2 says which of the other tapes. Returns { stop(fade) }. */
   play({ id = null, nothing = 0, gain = 1 }) {
     this.stop(0.05);
+    if (this.engine.pa.current) { // nobody would hear the end of it
+      this.engine.pa.stop(0.3);
+      this.engine.pa.wait = this.engine.r.range(25, 60);
+    }
     const { engine } = this, now = engine.ctx.currentTime + 0.02, set = (this.worn = { sources: [], nodes: [], over: now + NINE, gate: null });
     const make = (type, settings = {}) => {
       const n = engine.make(type);

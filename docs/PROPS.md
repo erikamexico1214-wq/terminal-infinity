@@ -6,7 +6,7 @@ Place them with `m.put(name, (x, y, z), degrees)`, see `docs/ROOMS.md`. The mode
 
 ## Terminal
 
-`assets/props.tpk`, 122 props, 173,010 triangles
+`assets/props.tpk`, 122 props, 172,954 triangles
 
 | name | size | triangles | |
 |---|---|---:|---|
@@ -118,7 +118,7 @@ Place them with `m.put(name, (x, y, z), degrees)`, see `docs/ROOMS.md`. The mode
 | `travelator_end` | 1.33 × 1.60 × 0.92 | 1277 | Either end of the walkway |
 | `travelator_end_handrail` | 0.94 × 1.28 × 0.78 | 640 | Rubber rail round both newels of `travelator_end`, from the joint to where it dives into its box. |
 | `travelator_end_glass` | 0.88 × 1.20 × 0.76 | 28 | Panes of `travelator_end` |
-| `kiosk_checkin` | 0.59 × 0.50 × 1.68 | 1316 | Self-service check-in machine, .59 x .50, 1.68 high, used from the front. |
+| `kiosk_checkin` | 0.59 × 0.50 × 1.68 | 1260 | Self-service check-in machine, .59 x .50, 1.68 high, used from the front. |
 | `info_desk` | 3.49 × 1.58 × 2.52 | 3946 | Curved information desk |
 | `bench_round` | 7.43 × 1.91 × 0.46 | 2576 | Quarter of a circular bench |
 | `directory_totem` | 1.00 × 0.44 × 2.15 | 420 | Lit directory, .86 wide, .15 deep, 2.16 high, the same on both sides. |

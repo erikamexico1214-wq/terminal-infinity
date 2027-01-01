@@ -1,4 +1,4 @@
-// A page of Aloft, the puzzles and stars at the back of the in-flight magazine: glossy paper, folded back on itself.
+// A page of Meridian, the puzzles and stars at the back of the in-flight magazine: glossy paper, folded back on itself.
 import { rng } from '../core/rng.js';
 import { tick, write } from './pen.js';
 import { photograph } from './read_photo.js';
@@ -95,8 +95,8 @@ export class Magazine {
   }
   /** Name of the magazine, name of the page. */
   head(g, title, y, c = NAVY, ruled = true) {
-    const { w, x } = this.P, o = { weight: 700, italic: true, color: c }; type(g, 'Aloft', x, 34, 23, o);
-    const n = type(g, '31', w - 30, 33, 15, sans(700, { color: c, align: 'right' })); type(g, 'Meridian', w - 42 - n, 33, 13, sans(500, { color: c, align: 'right' }));
+    const { w, x } = this.P, o = { weight: 700, italic: true, color: c }; type(g, 'Meridian', x, 34, 23, o);
+    const n = type(g, '31', w - 30, 33, 15, sans(700, { color: c, align: 'right' })); type(g, 'The art of waiting', w - 42 - n, 33, 13, sans(500, { color: c, align: 'right' }));
     g.fillStyle = c; if (ruled) g.fillRect(x, 43, w - x - 30, 1.2); if (title) type(g, title, x - 2, y, 43, { weight: 700, color: c });
   }
   cross(g, scale) {
@@ -169,7 +169,7 @@ export class Magazine {
     }, { cover: 1.17, seed: 11, alpha: .97 });
   }
   words() {
-    const d = this.d, name = 'A page of Aloft, the in-flight magazine.'; if (d.kind === 'stars') return `${name} Your stars. ${d.title}: ${d.text}`;
+    const d = this.d, name = 'A page of Meridian, the in-flight magazine.'; if (d.kind === 'stars') return `${name} Your stars. ${d.title}: ${d.text}`;
     const q = this.puzzle, tell = (no, way, [clue, answer]) => `${no} ${way}: ${clue.replace(/ \((\d+)\)$/, ', $1 letters')}. Somebody has written in ${answer.toLowerCase()}.`;
     return `${name} A crossword. ${tell(q.a.no, 'across', d.across)} ${tell(q.d.no, 'down', d.down)}`;
   }

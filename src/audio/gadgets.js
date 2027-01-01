@@ -99,11 +99,12 @@ function drop(x, at, hz, life, amp, bend = .5) {
 
 export const GADGET_RECIPES = {
   // --- in the hand -------------------------------------------------------------------------------------------------
-  // A sheet almost as wide as your arms: found by its corner, opened, opened again, and pulled straight.
+  // A sheet almost as wide as your arms: found by its corner, opened, opened again, and pulled straight. It lies still after .4 s (ui/map.js), and
+  // paper that lies still says nothing.
   'map.up': function* (r) {
-    const haste = t => .4 * bump(t, .07, .05) + .85 * bump(t, .30, .09) + bump(t, .61, .12) + .95 * bump(t, .95, .07) + .2 * smooth(.95, 1.05, t) * (1 - smooth(1.1, 1.35, t));
-    const x = yield* sheet(r, 1.38, haste, [[.33, .55], [.66, .9], [.93, .7]]);
-    strike(x, .955, [[240, .05, 1], [515, .034, 1], [1130, .02, .9], [2350, .01, .8]], .0008, .3, r, .06); // taut
+    const haste = t => .4 * bump(t, .04, .03) + .85 * bump(t, .13, .05) + bump(t, .26, .06) + .95 * bump(t, .40, .045) + .2 * smooth(.40, .46, t) * (1 - smooth(.50, .72, t));
+    const x = yield* sheet(r, .76, haste, [[.14, .55], [.27, .9], [.39, .7]]);
+    strike(x, .40, [[240, .05, 1], [515, .034, 1], [1130, .02, .9], [2350, .01, .8]], .0008, .3, r, .06); // taut
     return yield* finishInSlices(filter(fade(x, .002, .12), 'hp', 70, .7, 'lp', 10500, .6), -28);
   },
   // Folded up again, along the creases it has, and patted flat.

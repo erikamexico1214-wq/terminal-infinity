@@ -6,7 +6,7 @@ TERMINAL ∞ makes its own rooms, furniture, textures, signs, sounds and light. 
 |---|---|---|
 | Rendering library | three.js 0.170, © 2010–2024 three.js authors | MIT |
 | Travellers (body models, clothes, motion capture), reworked and compressed | Microsoft Rocketbox Avatar Library, © Microsoft Corporation | MIT |
-| Announcer's voice, synthesised offline and then processed | Kokoro text-to-speech model by hexgrad | Apache 2.0 |
+| Recorded voices (announcer, telephones), synthesised offline and then processed | Kokoro text-to-speech model by hexgrad | Apache 2.0 |
 | Lettering on signs and menus (subsets) | Inter, © The Inter Project Authors | SIL Open Font License 1.1 |
 | Lettering on boards and displays (subsets) | B612 Mono, © The B612 Project Authors | SIL Open Font License 1.1 |
 | Lettering in the adverts (outlines of the few letters they need) | Bodoni Moda, © 2020 The Bodoni Moda Project Authors | SIL Open Font License 1.1 |

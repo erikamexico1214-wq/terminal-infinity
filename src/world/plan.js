@@ -107,7 +107,7 @@ const TILT = [[1, 1], [-1, 1], [-1, -1], [1, -1]], ROUND = 10, DOOR_X = Math.ata
  *   type     how large the lettering is, 1 by default
  * @returns where it has put lettering, as [x0, y0, x1, y1], for somebody who wants to write something else on it
  */
-export function paintPlan(g, plan, r, { known = [], upright = false, here = null, small = false, ink = COLOR.ink, paper = COLOR.paper, type = 1 } = {}) {
+export function paintPlan(g, plan, r, { known = [], upright = false, here = null, small = false, ink = COLOR.ink, paper = COLOR.paper, type = 1, names = true } = {}) {
   const [k, q] = scales(r, upright), u = CELL * k, turn = upright ? Math.PI / 2 : 0, bold = small ? 1.45 : 1, spur = small ? 5.6 : 8.2, words = [], P = (x, z) => pointOn(r, x, z, upright);
   const shade = (a, draw) => { g.globalAlpha = a; draw(); g.globalAlpha = 1; }, line = (w, draw) => { g.lineWidth = w * bold; g.beginPath(); draw(); g.stroke(); }, boxes = list => { for (const [x0, z0, x1, z1] of list || []) g.fillRect(x0, z0, x1 - x0, z1 - z0); };
   /** Draw in the metres of a place: x along the pier, y across it. */
@@ -159,8 +159,8 @@ export function paintPlan(g, plan, r, { known = [], upright = false, here = null
       const size = u * (small ? .135 : .126) * type, lines = ['Not shown', 'on this', 'edition']; g.save(); g.beginPath(); g.rect(X - s, Y - s, u, u); g.rect(X - u * .37, Y - size * 1.9, u * .74, size * 3.75); g.clip('evenodd'); g.lineWidth = .13 * k * bold; g.beginPath(); for (let d = -u; d < u; d += u * .062) { g.moveTo(X + d - s, Y + s); g.lineTo(X + d + s, Y - s); } shade(.5, () => g.stroke()); g.restore();
       shade(.82, () => lines.forEach((t, i) => put(g, t, X, Y + size * (.36 + (i - 1) * 1.14), size, { weight: 500, align: 'center', max: u * .72 }))); inside(h.x, h.z, false, () => walls(false)); return;
     }
-    const lines = id === 1 || id === 4 ? [PLACES[id]] : PLACES[id].split(' '), size = u * (small ? .195 : .16) * type, plate = u * .45, top = Y - s + u * (lines.length > 1 ? .07 : .15); if (id === 4) inside(h.x, h.z, false, () => { g.fillRect(-1.5, -36.5, 3, 25); g.beginPath(); g.arc(0, -36.5, 2, 0, 7); g.fill(); });              // the bridge at the end of which there is no aircraft
-    line(.95 * k, () => g.rect(X - s, Y - s, u, u)); g.beginPath(); g.roundRect(X - plate / 2, top, plate, plate, plate * .09); g.fill(); pictogram(g, SIGNS[id], X - plate * .37, top + plate * .13, plate * .74, paper, ink); lines.forEach((t, i) => put(g, t, X, Y + s - u * .11 - (lines.length - 1 - i) * size * 1.06, size, { align: 'center', max: u * .88 })); words.push([X - s, Y - s, X + s, Y + s]);
+    const lines = id === 1 || id === 4 ? [PLACES[id]] : PLACES[id].split(' '), size = u * (small ? .195 : .16) * type, plate = u * (names ? .45 : .74), top = names ? Y - s + u * (lines.length > 1 ? .07 : .15) : Y - plate / 2; if (id === 4) inside(h.x, h.z, false, () => { g.fillRect(-1.5, -36.5, 3, 25); g.beginPath(); g.arc(0, -36.5, 2, 0, 7); g.fill(); });              // the bridge at the end of which there is no aircraft
+    line(.95 * k, () => g.rect(X - s, Y - s, u, u)); g.beginPath(); g.roundRect(X - plate / 2, top, plate, plate, plate * .09); g.fill(); pictogram(g, SIGNS[id], X - plate * .37, top + plate * .13, plate * .74, paper, ink); if (names) lines.forEach((t, i) => put(g, t, X, Y + s - u * .11 - (lines.length - 1 - i) * size * 1.06, size, { align: 'center', max: u * .88 })); words.push([X - s, Y - s, X + s, Y + s]);
   }
   function youAreHere() {
     const R = u * .17, [X, Y] = P(here[0], here[1]), x = Math.max(r.x + R * 1.3, Math.min(r.x + r.w - R * 1.3, X)), y = Math.max(r.y + R * 1.3, Math.min(r.y + r.h - R * 1.3, Y)), size = u * (small ? .26 : .21) * type, side = here[1] > 48 === upright ? 1 : -1;       // towards the middle of the sheet

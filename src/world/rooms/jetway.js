@@ -144,8 +144,9 @@ export default class Jetway {
     def.envU?.uBoxMin.value.set(DOOR, 0, -1.25); def.envU?.uBoxMax.value.set(SILL + 1, 2.25, 1.25);
     // ---- the crystal, or where it was
     const c = at('crystal')[0]?.p || [11.9, 1.28, 0]; this.home = new THREE.Vector3(...c); this.gem = new THREE.Vector3(...c); this.taken = false; this.up = 1; this.fall = 0; this.glow = v(new THREE.Vector3()); this.q1 = new THREE.Quaternion(); this.e1 = new THREE.Euler(); this.p1 = new THREE.Vector3(); this.o = [0, 0]; this.ring = 0; this.fresh = true;
-    // The emergency telephone. Whoever lifts the receiver hears another one ringing, somewhere; the day it rings here, nobody is left to answer it.
-    const ph = at('phone')[0]?.p; this.phone = ph ? { p: ph, pos: new THREE.Vector3(), radius: 1.05, verb: 'Lift the receiver', enabled: true, act: () => { this.line = 8; this.phone.enabled = false; this.audio?.play('phoneRing', { pos: this.phone.pos, gain: .22 }); } } : null; this.line = 0; this.interactables = this.phone ? [this.phone] : [];
+    // The emergency telephone. Whoever lifts the receiver is put through (answered: whoever knows what is said there), or hears another one ringing,
+    // somewhere; the day it rings here, nobody is left to answer it.
+    const ph = at('phone')[0]?.p; this.phone = ph ? { p: ph, pos: new THREE.Vector3(), radius: 1.05, verb: 'Lift the receiver', enabled: true, act: () => { if (this.answered) return this.answered(); this.line = 8; this.phone.enabled = false; this.audio?.play('phoneRing', { pos: this.phone.pos, gain: .22 }); } } : null; this.line = 0; this.interactables = this.phone ? [this.phone] : [];
     const gem = v(this.gem), fall = v(0), up = v(1); this.u = { fall, up }; const S = screenUniforms(shared);
     // ---- rain: one draw
     const r = rng(27), seed = [], kind = [], drops = (n, k) => { for (let i = 0; i < n; i++) { seed.push(r(), r(), r(), r()); kind.push(k, 0); } }; drops(420, 0); drops(860, 1); drops(70, 2); drops(1, 3);

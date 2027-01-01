@@ -109,7 +109,7 @@ const css = () => /* css */`
 .ti-ret .dot { width: 3px; height: 3px; left: -1.5px; top: -1.5px; background: var(--white); box-shadow: 0 0 0 1px rgba(9, 10, 11, .35); transition: transform .16s, opacity .16s }
 .ti-ret .ring { width: 15px; height: 15px; left: -7.5px; top: -7.5px; border: 1.5px solid var(--white); box-shadow: 0 0 0 1px rgba(9, 10, 11, .30), inset 0 0 0 1px rgba(9, 10, 11, .30); transform: scale(.2); opacity: 0; transition: transform .18s cubic-bezier(.2, .9, .3, 1), opacity .1s }
 .ti-ret.open .dot { transform: scale(.66) } .ti-ret.open .ring { transform: none; opacity: 1 }
-.ti-prompt { position: absolute; left: 50%; top: calc(50% + 4.2 * var(--u)); transform: translateX(-50%); display: flex; align-items: center; gap: .6em; font-size: var(--f2); white-space: nowrap; max-width: 92cqw; text-shadow: var(--lift); opacity: 0; transition: opacity .14s } .ti-prompt.on { opacity: 1 } .ti-prompt .ti-caps:empty { display: none } .ti-prompt .ti-cap { box-shadow: 0 0 0 1px rgba(9, 10, 11, .35) }
+.ti-prompt { position: absolute; left: 50%; top: calc(50% + 4.2 * var(--u)); transform: translateX(-50%); display: flex; align-items: center; gap: .6em; font-size: var(--f2); white-space: nowrap; max-width: 92cqw; text-shadow: var(--lift); opacity: 0; transition: opacity .14s } .ti-prompt.on { opacity: 1 } .ti-prompt.strip { background: rgba(12, 13, 14, .84); padding: .42em .8em; text-shadow: none } .ti-prompt .ti-caps:empty { display: none } .ti-prompt .ti-cap { box-shadow: 0 0 0 1px rgba(9, 10, 11, .35) }
 .ti-gems { position: absolute; left: max(var(--ml) - 3 * var(--u), var(--sl) + 18px); bottom: calc(var(--sb) + 4.5 * var(--u)); display: flex; align-items: center; gap: calc(.55 * var(--u)); opacity: 0; transition: opacity .9s } .ti-gems.on { opacity: 1; transition-duration: .25s }
 .ti-gem { width: calc(1.9 * var(--u)); height: calc(2.7 * var(--u)); color: var(--white); filter: drop-shadow(0 0 1px rgba(9, 10, 11, .8)) } .ti-gem path { fill: none; stroke: currentColor; transition: fill .2s, opacity .2s }
 .ti-gem .slot { stroke-width: 1.5; opacity: .55 } .ti-gem .core { stroke: none; fill: currentColor; transform-origin: 9.5px 13.5px; transform: scale(0); transition: transform .32s cubic-bezier(.3, 1.6, .5, 1) } .ti-gem.carried .core { transform: none } .ti-gem.carried .slot { opacity: 0 } .ti-gem.paid .core { transform: scale(.5) } .ti-gem.paid .slot { opacity: 1; stroke-width: 1.7 }
@@ -136,7 +136,7 @@ const css = () => /* css */`
 .ti-tb.held, .ti-tb[aria-pressed=true] { background: var(--white); color: var(--black) } .ti-tb.use { width: 76px; height: 76px } .ti-tb.use .ti-icon { width: 36px; height: 36px } .ti-tb.use:not(.live) { opacity: .5 } .ti-tb.use.live { background: var(--white); color: var(--black) }
 .ti-tb.use { right: calc(var(--sr) + 22px); bottom: calc(var(--sb) + 34px) } .ti-tb.crouch { right: calc(var(--sr) + 116px); bottom: calc(var(--sb) + 26px) } .ti-tb.sprint { right: calc(var(--sr) + 34px); bottom: calc(var(--sb) + 128px) }
 .ti-tb.pass { right: calc(var(--sr) + 80px); top: calc(var(--st) + 14px); width: 48px; height: 48px } .ti-tb.map { right: calc(var(--sr) + 142px); top: calc(var(--st) + 14px); width: 48px; height: 48px } .ti:not(.hasmap) .ti-tb.map { display: none } .ti-tb.pause { right: calc(var(--sr) + 18px); top: calc(var(--st) + 14px); width: 48px; height: 48px }
-[data-device=touch] .ti-gems { bottom: auto; left: calc(var(--sl) + 20px); top: calc(var(--st) + 26px) } [data-device=touch] .ti-guide { top: calc(var(--st) + 80px) } [data-device=touch] .ti-captions { bottom: calc(var(--sb) + 200px) } [data-device=touch] .ti-breath { bottom: calc(var(--sb) + 14px) } [data-device=touch] .ti-tip { bottom: auto; top: calc(var(--st) + 76px); right: calc(var(--sr) + 20px) }
+[data-device=touch] .ti-gems { bottom: auto; left: calc(var(--sl) + 20px); top: calc(var(--st) + 26px) } [data-device=touch] .ti-guide { top: calc(var(--st) + 80px) } [data-device=touch] .ti-captions { bottom: calc(var(--sb) + 200px) } [data-device=touch] .ti-breath { bottom: calc(var(--sb) + 14px) } [data-device=touch] .ti-tip { bottom: auto; top: calc(var(--st) + 118px); right: calc(var(--sr) + 14px); max-width: 66cqw; padding: .3em .6em; background: rgba(12, 13, 14, .66) }
 
 /* --- home ---------------------------------------------------------------------------------------------------------- */
 .ti-end { display: grid; grid-template: 'head stub' 1fr 'acts stub' 1fr / minmax(0, 1fr) min(47 * var(--u), 46cqw); column-gap: min(8 * var(--u), 5cqw); row-gap: calc(4 * var(--u)); padding: calc(var(--st) + 4 * var(--u)) var(--mr) calc(var(--sb) + 4 * var(--u)) var(--ml); overflow: hidden auto; background: rgba(12, 11, 10, .36); transition-duration: 1.6s } .ti-end.on { transition-duration: 1.6s }
@@ -175,7 +175,7 @@ const css = () => /* css */`
 /* a phone on its side */
 @container ti (max-height: 480px) {
   .ti-in { --u: 6.4px; --ml: calc(var(--sl) + 24px); --mr: calc(var(--sr) + 24px) } .ti-sign { --h: 66px; margin-top: calc(var(--st) + 16px); max-width: none } .ti-foot { max-width: none; grid-template-columns: minmax(0, 56fr) minmax(0, 36fr); column-gap: 5cqw; padding-top: 10px } .ti-premise { margin-bottom: 10px } .ti-notes { margin-top: 10px; padding-top: 8px }
-  [data-device=touch] .ti-captions { bottom: calc(var(--sb) + 26px); width: 50cqw; font-size: var(--f2) } [data-device=touch] .ti-guide { top: calc(var(--st) + 18px) } .ti-prompt { top: calc(50% + 24px) }
+  [data-device=touch] .ti-captions { bottom: calc(var(--sb) + 26px); width: 50cqw; font-size: var(--f2) } [data-device=touch] .ti-guide { top: calc(var(--st) + 68px) } [data-device=touch] .ti-tip { top: calc(var(--st) + 106px) } .ti-prompt { top: calc(50% + 24px) }
 }
 /* the list of controls is the first thing to go when there is no room under the menu */
 @container ti (max-height: 372px) { .ti-pause .ti-keys { display: none } }
@@ -194,12 +194,13 @@ const css = () => /* css */`
 @container ti (max-width: 560px) and (max-height: 720px) { .reading[data-device=touch] .ti-captions { top: calc(var(--st) + 78px); font-size: var(--f2) } }
 @container ti (max-height: 480px) { .reading[data-device=touch] .ti-captions { top: calc(var(--st) + 14px) } }
 
-/* A map or somebody else's telephone takes most of the picture. The verb goes to its foot, on a dark strip, for it lies on the paper; announcements go to the top. */
+/* A map or somebody else's telephone takes most of the picture. The verb goes to its foot, on a dark strip, for it lies on the paper; announcements go to the top.
+   The key of the map itself stands in the corner, where there is nothing to read; on a telephone its button is enough. */
 :is(.mapping, .using) :is(.ti-guide, .ti-gems, .ti-ret, .ti-tip) { opacity: 0 }
 :is(.mapping, .using) .ti-prompt { top: auto; bottom: calc(var(--sb) + 2.2 * var(--u)); background: rgba(12, 13, 14, .84); padding: .42em .8em; text-shadow: none; animation: ti-come .3s .2s backwards }
 :is(.mapping, .using) .ti-captions { bottom: auto; top: calc(var(--st) + 2.2 * var(--u)); animation: ti-come .3s .14s backwards }
-:is(.mapping, .using) .ti-touch :is(.crouch, .sprint) { opacity: 0; pointer-events: none !important } .mapping .ti-touch .use { opacity: 0; pointer-events: none !important } :is(.mapping, .using) .ti-stick:not(.on) { opacity: 0 }
-:is(.mapping, .using)[data-device=touch] .ti-captions { top: calc(var(--st) + 72px) } .using[data-device=touch] .ti-prompt { bottom: calc(var(--sb) + 14px); right: calc(var(--sr) + 112px); left: auto; transform: none }
+:is(.mapping, .using) .ti-touch :is(.crouch, .sprint) { opacity: 0; pointer-events: none !important } .mapping .ti-touch .use:not(.live) { opacity: 0; pointer-events: none !important } .mapping .ti-prompt[data-key=map] { left: auto; right: max(var(--mr) - 6 * var(--u), var(--sr) + 14px); transform: none } .mapping[data-device=touch] .ti-prompt[data-key=map] { display: none } :is(.mapping, .using) .ti-stick:not(.on) { opacity: 0 }
+:is(.mapping, .using)[data-device=touch] .ti-captions { top: calc(var(--st) + 72px) } :is(.mapping, .using)[data-device=touch] .ti-prompt { bottom: calc(var(--sb) + 14px); right: calc(var(--sr) + 112px); left: auto; transform: none }
 @container ti (max-height: 480px) { :is(.mapping, .using)[data-device=touch] .ti-captions { top: calc(var(--st) + 12px) } }
 
 /* --- people who asked for less ------------------------------------------------------------------------------------------ */

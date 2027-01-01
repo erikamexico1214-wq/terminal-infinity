@@ -1,6 +1,6 @@
 // Every way of steering, reduced to one small state: move (x right, y forward, length ≤ 1), look deltas in radians, a few buttons.
 // Pointer lock is preferred; where it is refused (embedded frames, some browsers) holding the mouse button and dragging looks around.
-const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], KeyD: [1, 0] }, LOOK = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], PageUp: [0, -1], PageDown: [0, 1] };
 
 export class Input extends EventTarget {
   constructor(canvas) {
@@ -26,7 +26,7 @@ export class Input extends EventTarget {
   }
   unlock() { this.lockWanted = false; if (document.pointerLockElement) try { document.exitPointerLock(); } catch { /* already gone */ } }
   key(e, down) {
-    if (e.target?.closest?.('input,select,textarea')) return; const c = e.code; if (this.enabled && (MOVE[c] || c === 'Tab' || c === 'Space')) e.preventDefault();
+    if (e.target?.closest?.('input,select,textarea')) return; const c = e.code; if (this.enabled && (MOVE[c] || LOOK[c] || c === 'Tab' || c === 'Space')) e.preventDefault();
     if (down && e.repeat) return; down ? this.keys.add(c) : this.keys.delete(c); this.lastDevice = 'keyboard'; if (down) this.finger = false; if (c === 'Escape' && down && !this.locked) { this.emit('pause'); return; } if (!this.enabled) return;
     // crouch: a tap toggles, holding works like holding
     if (c === 'KeyC') { if (down) { this.crouchDownAt = performance.now(); this.crouchWas = this.crouch; this.crouch = true; } else if (this.crouchWas || performance.now() - this.crouchDownAt > 280) this.crouch = false; }
@@ -35,12 +35,12 @@ export class Input extends EventTarget {
   release() { if (this.keys.has('KeyC') && !this.crouchWas) this.crouch = false; this.keys.clear(); this.dragging = false; this.dx = this.dy = 0; }
   /** Call once per frame before reading. */
   poll(dt) {
-    let x = 0, y = 0; for (const k of this.keys) { const m = MOVE[k]; if (m) { x += m[0]; y += m[1]; } } this.sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'); let analog = 1;
+    let x = 0, y = 0; for (const k of this.keys) { const m = MOVE[k], l = LOOK[k]; if (m) { x += m[0]; y += m[1]; } if (l) { this.dx += l[0] * 1.9 * dt * this.sensitivity; this.dy += l[1] * 1.2 * dt * this.sensitivity; } } this.sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'); let analog = 1;
     const t = this.touch; if (t) { if (Math.hypot(t.move.x, t.move.y) > .02) { x = t.move.x; y = t.move.y; this.lastDevice = 'touch'; } this.dx += t.look.dx * .0052 * this.sensitivity; this.dy += t.look.dy * .0052 * this.sensitivity; t.look.dx = t.look.dy = 0; if (t.sprint) this.sprint = true; if (t.crouch !== undefined && t.crouch !== this.touchCrouch) { this.touchCrouch = t.crouch; this.crouch = t.crouch; } }
     let pad = null; try { pad = [...navigator.getGamepads?.() ?? []].find(p => p && p.connected && p.mapping === 'standard'); } catch { /* a frame without permission for gamepads throws */ }
     if (pad) {
       const dz = v => { const a = Math.abs(v); return a < .14 ? 0 : Math.sign(v) * (a - .14) / .86; }, lx = dz(pad.axes[0]), ly = -dz(pad.axes[1]), rx = dz(pad.axes[2]), ry = dz(pad.axes[3]); if (lx || ly) { x = lx; y = ly; this.lastDevice = 'gamepad'; } if (this.enabled && (rx || ry)) { this.dx += Math.sign(rx) * rx * rx * 3.1 * dt * this.sensitivity; this.dy += Math.sign(ry) * ry * ry * 2.2 * dt * this.sensitivity; this.lastDevice = 'gamepad'; }
-      const b = pad.buttons.map(q => q.pressed), hit = i => b[i] && !this.padButtons[i]; if (hit(0) || hit(2)) this.emit('interact'); if (hit(1) && this.enabled) this.crouch = !this.crouch; if (hit(3)) this.emit('pass'); if (hit(8)) this.emit('map'); if (hit(9)) this.emit('pause'); if (b[4] || b[5] || b[7] || b[10]) this.sprint = true; this.padButtons = b;
+      const b = pad.buttons.map(q => q.pressed), hit = i => b[i] && !this.padButtons[i]; if (b.some(Boolean)) this.lastDevice = 'gamepad'; if (hit(0) || hit(2)) this.emit('interact'); if (hit(1) && this.enabled) this.crouch = !this.crouch; if (hit(3)) this.emit('pass'); if (hit(8)) this.emit('map'); if (hit(9)) this.emit('pause'); if (b[4] || b[5] || b[7] || b[10]) this.sprint = true; this.padButtons = b;
     }
     const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } this.move.x = this.enabled ? x * analog : 0; this.move.y = this.enabled ? y * analog : 0; if (!this.enabled) this.dx = this.dy = 0; return this;
   }

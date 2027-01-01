@@ -9,7 +9,7 @@ const FINE = 7.9;                                                           // f
 const rule = (g, x0, x1, y, w = 1, c = INK) => { g.fillStyle = c; g.fillRect(x0, y - w / 2, x1 - x0, w); };
 const upright = (g, x, y0, y1, w = .7, c = 'rgba(25,24,21,.5)') => { g.fillStyle = c; g.fillRect(x - w / 2, y0, w, y1 - y0); };
 
-/* ================================================================ The Small Hours =========================================== */
+/* ================================================================ The Morning Edition ======================================= */
 
 // A broadsheet folded in half, so what one holds is the top of page one. Three arrangements of the same page: a desk, a telephone held
 // sideways (the lower part stays in the hand), a telephone held upright (folded once more, like somebody reading on a train).
@@ -77,7 +77,7 @@ export class Newspaper {
   photo(g, x, y, w, h, seed) { picture(g, this.d.picture, x, y, w, h, { pitch: this.P.dot }); smallPrint(g, x, y + h + 10.5, w, 1, 8, seed + 5, { size: 7.2, end: false }); }
   /** Three short pieces under the picture. */
   sides(g, x, y, w, h, seed) {
-    const s = this.P.side;
+    const s = this.P.side; g.fillStyle = INK;
     this.d.side.forEach(([title, text], i) => {
       if (i) { rule(g, x, x + w, y - s * .9, .7); y += s * .5; } y += s * .15; type(g, title, x, y, s * 1.12, { weight: 700, max: w }); y += s * 1.3;
       y = setLines(g, compose([text], s, w, { indent: 0 }), x, y, s, s * 1.27) + s * .62;

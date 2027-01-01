@@ -223,7 +223,7 @@ export default class Security {
   /** @param ctx { lib, shared, world, audio = null, renderer } */
   constructor({ lib, shared, world, audio = null, renderer = null }) {
     Object.assign(this, { lib, shared, world, audio, renderer }); this.group = new THREE.Group(); this.group.name = 'security'; this.group.matrixAutoUpdate = false; this.cell = null; this.def = null; this.w = [0, 0]; this.amb = new Float32Array(18); this.v = new THREE.Vector3(); this.pose = null; this.poseY = 0;
-    this.button = { pos: new THREE.Vector3(), radius: 1.7, verb: 'Run belt', enabled: false, act: () => this.run() }; this.list = [this.button]; this.ears = [1, 2].map(() => ({ at: new THREE.Vector3(), o: { pos: null, gain: .4, rate: 1 }, loop: null, v: 0 })); for (const e of this.ears) e.o.pos = e.at; this.beepAt = new THREE.Vector3(); this.beepIt = { buffer: null, pos: this.beepAt, group: 'set', ref: 2, wet: .55, gain: .28 };
+    this.button = { pos: new THREE.Vector3(), radius: 1.7, verb: 'Run the belt', enabled: false, act: () => this.run() }; this.list = [this.button]; this.ears = [1, 2].map(() => ({ at: new THREE.Vector3(), o: { pos: null, gain: .4, rate: 1 }, loop: null, v: 0 })); for (const e of this.ears) e.o.pos = e.at; this.beepAt = new THREE.Vector3(); this.beepIt = { buffer: null, pos: this.beepAt, group: 'set', ref: 2, wet: .55, gain: .28 };
     /** The light that the crystal has baked into the tunnel and its mouths follows it: it stutters, and is gone once the crystal is out. */
     this.leak = 0; this.fx = (cx, cz, t, m, c) => { if (c === this.cell) m.special *= this.leak; }; this.lanes = [0, 1, 2].map(n => ({ n, run: 0, v: 0, to: 0, wait: 2 + 3 * hash01(n, 1), k: 0, jerk: 0, jerkTo: 0 })); this.clear(); const def = lib.modules.get('security'); if (def) this.build(def);
   }
@@ -259,7 +259,7 @@ export default class Security {
     this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); this.mat.uniforms = { ...this.shared, ...this.u }; this.mat.name = 'security sheets';
     this.sheet = this.mesh(this.geo, this.mat, LAYER.WORLD); this.twin = this.mesh(this.geo, this.mat, LAYER.MIRROR); this.sheet.renderOrder = this.twin.renderOrder = 4; this.buildTrays(def);
     this.carrier = this.lib.prop('tray') ? new DynamicProp(this.lib, 'tray', { def, mirror: false, contact: false }) : null; if (this.carrier) { this.carrier.object.name = 'tray of the crystal'; this.group.add(this.carrier.object); }
-    const c = this.consoleAt; if (c?.verb) this.button.verb = c.verb; if (c?.radius) this.button.radius = Math.max(c.radius, 1.5);
+    const c = this.consoleAt; if (c?.radius) this.button.radius = Math.max(c.radius, 1.5);
   }
   mesh(geo, mat, layer) { const m = new THREE.Mesh(geo, mat); m.layers.set(layer); m.matrixAutoUpdate = false; this.group.add(m); return m; }
   /** Pictures are painted when they are first needed, by then the fonts are there; if they were late, once more. */
@@ -269,15 +269,18 @@ export default class Security {
   }
   /** All loose trays with their contents in one mesh. Only its positions change, and only while nobody is looking. */
   buildTrays(def) {
+    this.loose = this.trays.filter(t => t.full).flatMap((t, k) => ITEMS[k % ITEMS.length].filter(([name]) => name !== 'coil').map(([name, x, z]) => ({ name, t, x, z, pos: new THREE.Vector3() })));
     const tray = this.lib.prop('tray'); this.load = null; if (!tray) { console.warn('security: no tray in the prop library'); return; } const parts = [], belt = coil(this.lib); let full = 0;
     for (const t of this.trays) { parts.push([tray, t, 0, 0, 0, 0]); if (t.full) for (const [name, x, z, r] of ITEMS[full++ % ITEMS.length]) { const far = name === 'headphones' || name === 'coat', s = name === 'coil' ? belt : this.lib.prop(name, far ? 1 : 0); if (s) parts.push([s, t, x, .0135, z, r]); } }
     const n = parts.reduce((a, p) => a + p[0].count, 0), m = parts.reduce((a, p) => a + p[0].i.length, 0), T = new Float32Array(n * 2), M = new Uint8Array(n * 4), A = new Float32Array(n), I = n > 65535 ? new Uint32Array(m) : new Uint16Array(m); let o = 0, q = 0;
     for (const [s] of parts) { T.set(s.t, o * 2); for (let i = 0; i < s.count; i++) { M[(o + i) * 4] = s.m[i]; A[o + i] = s.a ? s.a[i] / 255 : 1; } for (let i = 0; i < s.i.length; i++) I[q++] = s.i[i] + o; o += s.count; }
     const g = new THREE.BufferGeometry(), set = (k, a, c, u = false) => { const b = new THREE.BufferAttribute(a, c, u); g.setAttribute(k, b); return b; }; set('position', new Float32Array(n * 3), 3); set('normal', new Int8Array(n * 4), 4, true); set('uv', T, 2); set('mat', M, 4); for (const k of ['vl0', 'vl1', 'vl2']) set(k, new Uint8Array(n * 4), 4, true); g.setIndex(new THREE.BufferAttribute(I, 1)); this.load = { geo: g, parts, A, n }; this.load.mesh = this.mesh(g, def.matProps, LAYER.WORLD); this.lay();
   }
+  /** Where the loose things are by now, in the world: for somebody who wants to pick one up (game/things.js). */
+  find() { if (this.cell) for (const q of this.loose) { const t = q.t, c = Math.cos(t.yaw), s = Math.sin(t.yaw), w = this.world.toWorld(this.cell, t.x + q.x * c + q.z * s, t.z - q.x * s + q.z * c, this.w); q.pos.set(w[0], t.y + .03, w[1]); } }
   /** Write the trays to where they are now, with the light they get there. */
   lay() {
-    const L = this.load, s = this.geo.attributes.position; this.trays.forEach((t, k) => { const b = this.trayShadow + k * 4, c = Math.cos(t.yaw), d = Math.sin(t.yaw); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([u, v], i) => { const x = u * .37, z = -v * .28; s.setXYZ(b + i, t.x + x * c + z * d, t.y + .0016, t.z - x * d + z * c); }); }); s.needsUpdate = true; if (!L) return;
+    this.find(); const L = this.load, s = this.geo.attributes.position; this.trays.forEach((t, k) => { const b = this.trayShadow + k * 4, c = Math.cos(t.yaw), d = Math.sin(t.yaw); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([u, v], i) => { const x = u * .37, z = -v * .28; s.setXYZ(b + i, t.x + x * c + z * d, t.y + .0016, t.z - x * d + z * c); }); }); s.needsUpdate = true; if (!L) return;
     const P = L.geo.attributes.position.array, Q = L.geo.attributes.normal.array; let o = 0; for (const [m, t, x, y, z, r] of L.parts) {
       const c0 = Math.cos(t.yaw), s0 = Math.sin(t.yaw), X = t.x + x * c0 + z * s0, Z = t.z - x * s0 + z * c0, c = Math.cos(t.yaw + r), d = Math.sin(t.yaw + r);
       for (let i = 0; i < m.count; i++, o++) { const a = m.p[i * 3], e = m.p[i * 3 + 2], na = m.n[i * 3], ne = m.n[i * 3 + 2]; P[o * 3] = X + a * c + e * d; P[o * 3 + 1] = t.y + y + m.p[i * 3 + 1]; P[o * 3 + 2] = Z - a * d + e * c; Q[o * 4] = Math.round(na * c + ne * d); Q[o * 4 + 1] = m.n[i * 3 + 1]; Q[o * 4 + 2] = Math.round(ne * c - na * d); }
@@ -297,7 +300,7 @@ export default class Security {
   // ------------------------------------------------------------------ coming and going
   attach(cell) {
     if (this.cell) this.detach(); if (!this.def) this.build(cell.def); if (!this.def) return; this.cell = cell; this.paint(); const g = this.group; g.position.set(cell.cx * CELL, 0, cell.cz * CELL); g.rotation.y = cell.rot || 0; g.updateMatrix(); this.world.group.add(g); g.updateMatrixWorld(true); this.world.fx.push(this.fx); if (this.owed) { this.owed = false; this.shuffle(); this.late = this.gone; } this.far = 0;
-    const c = this.consoleAt, w = this.world.toWorld(cell, c.p[0], c.p[2], this.w); this.button.pos.set(w[0], c.p[1], w[1]); this.button.enabled = this.phase !== 'run'; this.ears.forEach((e, i) => { const b = this.belts[i + 1].p, w = this.world.toWorld(cell, b[0], b[2], this.w); e.at.set(w[0], .9, w[1]); }); this.place(true); this.relight();
+    const c = this.consoleAt, w = this.world.toWorld(cell, c.p[0], c.p[2], this.w); this.button.pos.set(w[0], c.p[1], w[1]); this.button.enabled = this.phase !== 'run'; this.find(); this.ears.forEach((e, i) => { const b = this.belts[i + 1].p, w = this.world.toWorld(cell, b[0], b[2], this.w); e.at.set(w[0], .9, w[1]); }); this.place(true); this.relight();
   }
   detach() { this.group.removeFromParent(); const i = this.world.fx.indexOf(this.fx); if (i >= 0) this.world.fx.splice(i, 1); for (const e of this.ears) { e.loop?.stop(.6); e.loop = null; } this.button.enabled = false; this.cell = null; this.owed = true; }
   /** A new run: the crystal is back in the tunnel, and nobody has walked through anything yet. */

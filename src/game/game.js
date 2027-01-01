@@ -118,11 +118,13 @@ export class Game {
   resign() { for (const c of this.world.list) this.signSets.get(c.key)?.update({ home: this.homeFor(c), places: this.placesFor(c), stage: this.stage, looked: true }); }
 
   // ------------------------------------------------------------------ crystals and the machine
+  /** Cell of the nearest such room. One half way between two of them keeps the one it had, or every step sideways would turn the arrows on the map round. */
+  sideOf(i, name, P) { const w = this.world, at = w.locate(name, P.x, P.z), was = (this.sides ??= [])[i], far = q => w.walkDistance(P.x, P.z, q[0] * CELL, q[1] * CELL); return this.sides[i] = was && w.moduleAt(was[0], was[1]) === name && far(was) < far(at) + 14 ? was : at; }
   /** Where every crystal is right now, near or far. */
   locateAll() {
     const P = this.player.pos, w = this.world, h = w.locate('hub', P.x, P.z); this.hubAt[0] = h[0]; this.hubAt[1] = h[1]; this.shown.fill(false);
     for (let i = 0; i < 5; i++) {
-      if (this.taken[i]) continue; const name = HOLDS[i], at = w.locate(name, P.x, P.z), def = this.lib.modules.get(name), a = def.crystal ??= def.anchors.find(q => q.t === 'crystal') || { p: [0, 1.2, 0] }, c = w.cell(at[0], at[1]), room = c && this.rooms.at[name] === c ? this.rooms.get(name) : null, p = this.pose[i]; const rot = name === 'jetway' ? 1 : 0;
+      if (this.taken[i]) continue; const name = HOLDS[i], at = this.sideOf(i, name, P), def = this.lib.modules.get(name), a = def.crystal ??= def.anchors.find(q => q.t === 'crystal') || { p: [0, 1.2, 0] }, c = w.cell(at[0], at[1]), room = c && this.rooms.at[name] === c ? this.rooms.get(name) : null, p = this.pose[i]; const rot = name === 'jetway' ? 1 : 0;
       this.places[i].set(at[0] * CELL + (rot ? a.p[2] : a.p[0]), a.p[1], at[1] * CELL + (rot ? -a.p[0] : a.p[2])); this.shown[i] = !!c; p.locked = false; p.quat.identity(); p.pos.copy(this.places[i]); if (room?.crystalPose) { if (room.crystalPose(this.time, p) === false) this.shown[i] = false; else this.places[i].copy(p.pos); }
     }
     const c = w.cell(h[0], h[1]); this.hub = c || null; const def = this.lib.modules.get('hub'), m = def.machine ??= def.anchors.find(a => a.t === 'machine') || { p: [0, 0, 0], r: Math.PI / 2 }, g = def.portal ??= def.anchors.find(a => a.t === 'portal') || { p: [2.6, 0, 0], r: Math.PI / 2 };
@@ -142,10 +144,11 @@ export class Game {
     if (this.hub && this.carried.length && !this.machine.moving && this.machine.canInteract(cam)) { const s = 1.05; if (s > bs) { bs = s; best = { kind: 'machine', verb: `Insert ${CRYSTALS[this.carried[0]].name}` }; } }
     else if (this.hub && !this.carried.length && this.stage < 5 && !(this.things.pressed > 0) && bs < .86 && !this.machine.moving && this.machine.canInteract(cam)) best = { kind: 'press', verb: 'Press a button' };
     if (!best) for (let i = 0; i < 5; i++) if (!this.taken[i] && this.shown[i] && this.pose[i].locked && look(this.places[i], REACH + .35, .80) > 0) best = { kind: 'locked', id: i, verb: 'Reach in' };
+    if (this.ui?.mapUp && (!best || best.kind === 'press')) return { kind: 'map', verb: 'Put it away' };                                      // with both hands full there is only what one came for
     return best;
   }
   interact() {
-    if (this.state !== 'play') return; const u = this.find(); if (!u) return; if (u.kind === 'crystal') this.take(u.id); else if (u.kind === 'room' || u.kind === 'thing') u.use.act(); else if (u.kind === 'leave') this.things.leave(); else if (u.kind === 'press') this.things.press(); else if (u.kind === 'locked') this.outOfReach(u.id); else this.insert();
+    if (this.state !== 'play') return; const u = this.find(); if (!u) return; if (u.kind === 'crystal') this.take(u.id); else if (u.kind === 'room' || u.kind === 'thing') u.use.act(); else if (u.kind === 'leave') this.things.leave(); else if (u.kind === 'press') this.things.press(); else if (u.kind === 'map') this.ui.toggleMap(false); else if (u.kind === 'locked') this.outOfReach(u.id); else this.insert();
   }
   /** A hand is too short for the tunnel of a scanner. Say what would help. */
   outOfReach(i) { this.audio?.play('tubeTick', { pos: this.places[i], gain: .5 }); this.ui?.caption?.('Too far in. The belt would have to bring it out.', { seconds: 4.5, hint: true }); }
@@ -159,7 +162,7 @@ export class Game {
     const A = this.audio, pos = this.machinePos; if (name === 'crack') A?.play('glassCrack', { pos }); else if (name === 'burst') { A?.play('glassBurst', { pos }); this.push = 1; } else if (name === 'open') this.openPortal();
   }
   surge() {
-    this.state = 'surge'; this.busy = 1e9; this.last = false; this.ui?.setPrompt(null); this.ui?.setGuide(null); this.director.startSurge(this.hubAt); this.machine.transform(); this.audio?.play('surge', { pos: this.machinePos }); this.travellers.faceAll(this.v.copy(this.machinePos).setY(1.4).clone()); this.gathering = true;
+    this.state = 'surge'; this.things.leave(true); this.ui?.toggleMap?.(false); this.busy = 1e9; this.last = false; this.ui?.setPrompt(null); this.ui?.setGuide(null); this.director.startSurge(this.hubAt); this.machine.transform(); this.audio?.play('surge', { pos: this.machinePos }); this.travellers.faceAll(this.v.copy(this.machinePos).setY(1.4).clone()); this.gathering = true;
   }
   openPortal() { if (this.state !== 'surge') return; this.state = 'open'; this.openT = 0; this.portal.group.visible = true; this.portal.open(3.1); this.audio?.play('portalOpen', { pos: this.portal.group.position }); this.travellers.faceAll(this.portal.group.position.clone().setY(1.35)); this.voice = this.audio?.loop('portal', 'portal', { pos: this.portal.group.position, gain: 0 }); }
 
@@ -179,7 +182,7 @@ export class Game {
     this.homeScene.updateMatrixWorld(); this.pipe.view(this.homeScene, v, this.view, this.homeClear);
   }
   cross() {
-    const M = this.passage(), p = this.player, q = this.v.copy(p.pos).applyMatrix4(M), turn = this.arriveYaw + Math.PI - this.portal.group.rotation.y; this.state = 'home'; this.homeT = 0; this.voice?.stop(1.2); this.voice = null; this.audio?.play('portalEnter'); this.ui?.caption?.(null); this.travellers.enabled = false; this.stats = { time: this.clock, distance: p.distance, gates: this.gates, noticed: this.travellers.noticed, read: this.things.read, order: this.order.slice() };
+    if (this.things.has) this.things.show(); const M = this.passage(), p = this.player, q = this.v.copy(p.pos).applyMatrix4(M), turn = this.arriveYaw + Math.PI - this.portal.group.rotation.y; this.state = 'home'; this.homeT = 0; this.voice?.stop(1.2); this.voice = null; this.audio?.play('portalEnter'); this.ui?.caption?.(null); this.travellers.enabled = false; this.stats = { time: this.clock, distance: p.distance, gates: this.gates, noticed: this.travellers.noticed, read: this.things.read, order: this.order.slice() };
     // from the wrong side, or too close to the door frame, one still ends up on the mat, facing in
     const g = this.portal.group, back = (this.prev.x - g.position.x) * Math.sin(g.rotation.y) + (this.prev.z - g.position.z) * Math.cos(g.rotation.y) < 0; if (back || this.homeWorld.clearance(q.x, q.z) < .3) { const c = this.homeWorld.list[0], a = c.def.arrive, o = this.homeWorld.toWorld(c, a.p[0], a.p[2], this.r2); q.set(o[0], 0, o[1]); }
     p.world = this.homeWorld; p.place(q.x, q.z, back ? this.arriveYaw + Math.PI : p.yaw + turn, p.pitch); p.shake = 0; p.pull = null; const L = this.pipe.look; L.warp = 0; L.flash = this.calm ? .1 : .5; L.aberration = .0014; L.strain = 0; this.director.shake = 0; this.pipe.cut(); this.ui?.setPrompt(null); this.ui?.togglePass?.(false); this.things.leave(true); this.ui?.toggleMap?.(false);
@@ -219,8 +222,8 @@ export class Game {
   rules(dt) {
     const s = this.state, p = this.player, ui = this.ui; if (this.busy > 0 && this.busy < 1e8) { this.busy -= dt; if (this.busy <= 0) { this.collecting = -1; if (this.last && s === 'play') this.surge(); } }
     if (s === 'play') {
-      const u = this.find(), verb = u?.verb || null; if (verb !== this.prompt) { this.prompt = verb; ui?.setPrompt(verb); }
-      if (this.passAt > 0 && (this.passAt -= dt) <= 0) { ui?.togglePass?.(true); this.passDown = 6.5; this.passFrom = p.distance; } if (this.passDown > 0 && ((this.passDown -= dt) <= 0 || (this.passDown < 2 && p.distance > this.passFrom + 2.2))) { this.passDown = 0; ui?.togglePass?.(false); }
+      const u = this.find(), verb = u?.verb || null; if (verb !== this.prompt) { this.prompt = verb; ui?.setPrompt(verb, u?.kind === 'map' ? 'map' : 'interact', !!u?.use?.t?.use.bright); }
+      if (this.passAt > 0 && (this.passAt -= dt) <= 0 && !ui?.holding) { ui?.togglePass?.(true); this.passDown = 6.5; this.passFrom = p.distance; } if (this.passDown > 0 && ((this.passDown -= dt) <= 0 || (this.passDown < 2 && p.distance > this.passFrom + 2.2))) { this.passDown = 0; ui?.togglePass?.(false); }
       const c = this.world.cellAt(p.pos.x, p.pos.z); if (c && !this.passed.has(c.key)) { this.passed.add(c.key); this.gates += c.def.gates ??= Math.max(0, c.def.anchors.filter(a => a.t === 'gate').length); }
     }
     if (s === 'surge' || s === 'open') { if (this.gathering && this.director.surge.t > 2) { this.travellers.gather((this.portal.group.position.x + this.machinePos.x) / 2, (this.portal.group.position.z + this.machinePos.z) / 2, 15); } this.clear.setRGB(.010, .014, .020); }

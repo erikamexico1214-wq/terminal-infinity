@@ -6,12 +6,16 @@ on a map that one can carry. This page says how the parts fit together and how t
 ## What the player finds
 
 - **Maps** are at the yellow stands (every information point, see `src/world/extras.js`) and come out of the check-in machines. The first map has the two
-  nearest rooms ringed; other maps, compared with one's own, add what is near where they lie. M raises the map, the way Q raises the boarding pass.
+  nearest rooms ringed; other maps, compared with one's own, add what is near where they lie. M raises the map, the way Q raises the boarding pass. A map that
+  has just been taken stays up for twenty seconds, or until one walks off with it; the first time it then says which key brings it back.
 - **Things** have a message or a clue. A clue names one of the five rooms and how to get at what is in there, it is always true, and it is marked on the map.
-  The first thing asked knows something, and after two that only have something to say the next one does again.
+  The first thing asked knows something, and after two that only have something to say the next one does again. But never more than three rooms are known that one
+  has not been to: until one of them has been found, whoever knows something speaks of those three. Then there is news again. Without this rule somebody who presses
+  everything in the first hall knows all five rooms after half a minute, and nothing in the building has anything left to tell.
 - Some say it without words: the knocks that come back from behind a door count the halls to the nearest crystal, the current of a loose cable runs down the
   lamps in its direction, a pair of headphones plays the sound of its room, somebody's glasses make the pulse in the tubes easier to read.
 - The Machine answers when a button is pressed by somebody who has nothing to give it.
+- Whatever is said aloud has a caption, and what a screen answers is told to screen readers as well (`UI.tell()`).
 
 ## Where it lives
 
@@ -28,8 +32,9 @@ on a map that one can carry. This page says how the parts fit together and how t
 
 ## Another thing
 
-1. The prop has to stand in a room (`docs/ROOMS.md`) or in `extras.js`.
-2. Give it a line in `USE`: the verb, where one has to look, how near one has to be, how likely it is to know something (`knows`), and either what it shows
+1. The prop has to stand in a room (`docs/ROOMS.md`) or in `extras.js`. What moves about (the trays at Security) is listed by its room, which says where it is (`loose`).
+2. Give it a line in `USE`: the verb, where one has to look, how near one has to be, how likely it is to know something (`knows`), whether it shines so that the verb needs
+   a dark strip behind it (`bright`), and either what it shows
    (`show`: a kind of `reader.js`, `data`: a function of `messages.js`) or what it does (`act`: a method of `Things`).
 3. Write five clues and a handful of messages in `messages.js`. House style: calm, polite, a little too personal; one thing is wrong, and the thing does not know it.
 4. `node test/unit/things.test.mjs` uses every thing in the building and checks that nobody is told anything that is not true.
