@@ -19,7 +19,7 @@ const option = (name, otherwise) => {
 const out = option('--out', '.cache/audio'), only = new RegExp(option('--only', '.')), solo = option('--solo', '');
 const PATIENCE = 150_000; // ms for one situation
 const LOOPS = new RegExp('^(hvac|hum|rain|wind|tube.buzz|cry.[023]$|pad|machine.(hum|run)|carousel|xray|travelator|rollerbag|board|portal$'
-  + '|home.(rain|fridge|clock)|line.(tone|noise))');
+  + '|home.(rain|fridge|clock)|line.(tone|noise)|field.(air|grass|leaves))');
 
 fs.mkdirSync(out, { recursive: true });
 const server = await serve();

@@ -8,7 +8,7 @@ import { Spot } from './mixer.js';
 const AHEAD = 0.25; // seconds scheduled in advance; a frame may be late by this much without anything being heard
 const cents = c => 2 ** (c / 1200);
 
-class Player {
+export class Player {
   constructor(engine, into) {
     this.engine = engine;
     this.into = into;

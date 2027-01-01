@@ -49,7 +49,8 @@ export class Travellers {
   }
   /** Decide who is in a cell. Pure function of the seed and the place. */
   plan(c) {
-    const r = rng(hash(this.world.seed, c.cx, c.cz, 101)), out = [], A = c.def.anchors, near0 = Math.abs(c.cx) + Math.abs(c.cz) < 2, stands = A.filter(a => a.t === 'stand'), queue = this.places(c.def), seats = this.seats(c.def).filter(s => c.dress >> s[4] & 1 && !(c.dress & s[5]));
+    const r = rng(hash(this.world.seed, c.cx, c.cz, 101)), out = [], A = c.def.anchors, near0 = Math.abs(c.cx) + Math.abs(c.cz) < 2, shop = A.find(a => a.t === 'exchange'), stands = A.filter(a => a.t === 'stand' && !(shop && Math.hypot(a.p[0] - shop.p[0], a.p[2] - shop.p[2]) < 4.2)),                       // nobody is ever seen at the exchange
+       queue = this.places(c.def), seats = this.seats(c.def).filter(s => c.dress >> s[4] & 1 && !(c.dress & s[5]));
     const take = arr => arr.splice(r.int(0, arr.length - 1), 1)[0], sit = n => { while (n-- > 0 && seats.length) { const s = take(seats); for (let i = seats.length - 1; i >= 0; i--) if (Math.hypot(seats[i][0] - s[0], seats[i][1] - s[1]) < .7) seats.splice(i, 1); out.push({ role: 'sitter', x: s[0], z: s[1], yaw: s[2], y: s[3] }); } };
     const stand = n => { while (n-- > 0 && stands.length) { const a = take(stands); out.push({ role: 'stander', x: a.p[0], z: a.p[2], yaw: a.r, at: a.look || null }); } }, walk = n => { while (n-- > 0) out.push({ role: 'walker', x: r.range(-9, 9), z: r.pick([-1, 1]) * r.range(2.75, 3.7), dir: r.pick([-1, 1]), freezer: r.chance(near0 ? 0 : .72) }); }, line = n => { const q = queue.slice(0, n); q.forEach((a, i) => out.push({ role: 'queuer', x: a[0], z: a[1], yaw: a[2], i, spots: q })); };
     switch (c.name) {
@@ -166,7 +167,7 @@ export class Travellers {
   remember(P) { const T = this.trail, l = T[T.length - 1]; if (!l || Math.hypot(l[0] - P.x, l[1] - P.z) > .8) { if (l && Math.hypot(l[0] - P.x, l[1] - P.z) > 12) T.length = 0; T.push([P.x, P.z]); if (T.length > 40) T.shift(); } }
   hidden(x, z, y = 1.2) { const dx = x - this.cx, dz = z - this.cz, l = Math.hypot(dx, dz) || 1, f = Math.hypot(this.fwd.x, this.fwd.z) || 1; return (dx * this.fwd.x + dz * this.fwd.z) / (l * f) < this.cosSeen - .05; }
   follow(dt, s) {
-    this.quiet -= dt; const t = this.companion; if (t?.gone) this.companion = null; if (this.quiet > 0 || (t && t.unseen < 1.1)) return; const T = this.trail; let far = 0, spot = null;
+    if (this.alone) return; this.quiet -= dt; const t = this.companion; if (t?.gone) this.companion = null; if (this.quiet > 0 || (t && t.unseen < 1.1)) return; const T = this.trail; let far = 0, spot = null;
     for (let i = T.length - 1; i > 0 && far < 19; i--) { far += Math.hypot(T[i][0] - T[i - 1][0], T[i][1] - T[i - 1][1]); const [x, z] = T[i - 1], d = Math.hypot(x - s.player.x, z - s.player.z); if (far > 13 && d > 9.5 && this.hidden(x, z) && this.world.clearance(x, z) > .42 && !this.list.some(q => q !== t && Math.hypot(q.x - x, q.z - z) < 1)) { spot = [x, z]; break; } }
     if (!spot) return; const yaw = Math.atan2(s.player.x - spot[0], s.player.z - spot[1]); this.quiet = 1.5;
     if (!t) { const n = this.companion = this.enter('companion', hash(this.world.seed, 4242), null, {}, spot[0], spot[1]); if (!n) return; n.yaw = yaw; this.pose(n); this.put(n); this.light(n, true); return; }
@@ -174,6 +175,8 @@ export class Travellers {
   }
 
   // ------------------------------------------------------------------ the end
+  /** When the light comes back there is nobody left in the hall but one. */
+  vanish(x, z, r) { for (const t of this.list.slice()) if (Math.hypot(t.x - x, t.z - z) < r) this.leave(t); this.gathered.length = 0; }
   /** Everybody turns to one point (the Machine, then the opening), or goes back to normal with null. */
   faceAll(pos) { this.focus = pos; if (pos) for (const t of this.list) t.h.setFrozen(false), t.awake = true, t.look.set(t.x + Math.sin(t.yaw) * 5, 1.5, t.z + Math.cos(t.yaw) * 5); }
   /** Passengers come to see you off: they are simply there the next time you turn round. Returns how many are standing. */

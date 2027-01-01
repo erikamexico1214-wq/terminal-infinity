@@ -99,7 +99,7 @@ export class Exchange {
 `play('sell', { id, n, of, pos })` a stone goes into the hatch: its own chord (see `crystals.js`), put out. `play('paid', { pos })` coins, a slip, a shutter.
 `play('forbidden', { from: 'dark' })` the whole scene as one piece, `marks` `{ hush, near1, near2, near3, say, cut, end }` exported as `FORBIDDEN` from `src/audio/shots.js`;
 the line itself is `play('voice', { id: 'forbidden' })`-like inside it at `say`, recorded close to the ear, with a caption event like every voice, and everything stops dead at `cut`.
-`play('fieldWake')` the first breath. `loop('field', 'field', { gain })` wind in grass, a lark very far up, insects, nothing else; `set({ gain, tree })` with `tree` 0..1 how near the tree is (leaves).
+`play('fieldWake', { only: 'breath' | 'sit' | 'rise' })` the first breath, sitting up, getting up. `sinceHush` the seconds of the scene as they reach the ear: the picture follows it. `loop('field', 'field', { gain })` wind in grass, a lark very far up, insects, nothing else; `set({ gain, tree })` with `tree` 0..1 how near the tree is (leaves).
 `footstep({ surface: 'grass' })`. `update(dt, { space: 'field' })` no walls: no reverb, no hum, no loudspeakers.
 Announcement `forbidden_sale`, tag `keep`: said once two crystals are carried and none has been sold.
 
@@ -111,4 +111,4 @@ Boarding pass: stamp state 3 = sold. `eyelids(k)` 0 closed … 1 open, for wakin
 
 ### Marks of the scene (`src/game/forbidden.js`, rules)
 
-`FORBIDDEN` from `src/audio/shots.js` is the clock for everything: `hush` 0 (hum stops) · halls go out from 1.2 · `near1` 6.4 · `near2` 8.0 · `near3` 9.4 · `say` 10.6 · `cut` 13.1 · `end` 14.6.
+`FORBIDDEN`, `DARK` and `lampAt()` from `src/audio/forbidden.js` are the clock for everything: `hush` 0 (hum stops) · halls go out from 1.2 · `near1` 6.4 · `near2` 8.0 · `near3` 9.4 · `say` 10.6 · `cut` 13.1 · `end` 14.6.

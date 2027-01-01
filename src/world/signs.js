@@ -1,5 +1,5 @@
 // Every lit sign in the terminal: overhead wayfinding, gate numbers, departure screens, exits, notices and adverts, and the two kinds
-// that answer: check-in machines and directory boards.
+// that answer: check-in machines and directory boards. And the machine that buys, which answers too, but does not ask.
 //
 // The world streams in cells, so signs do too. A cell hands over its anchors and a description of where it is; it gets back one
 // small geometry (one draw call per cell) that samples a shared texture array. Artwork is painted on a 2D canvas a little at a
@@ -28,10 +28,12 @@
 //   lane      security lane, n = lane number (from 1).      carousel   baggage belt display, n = belt number (from 1)
 //   ad_v      poster, 2:3, e.g. 1.2 x 1.8 m.                ad_h       poster, 2:1, e.g. 3.0 x 1.5 m.   id: a campaign of adverts.js
 //   kiosk     check-in machine, upright, .330 x .528 m.     plan       directory board, .720 x 1.2545 m
+//   exchange  screen of the machine that buys, .470 x .520; exchange_sign and exchange_plate: what else is written on it (exchangeart.js)
 //
-// Kiosks and plans can be told what to show, by number like everything else that is counted: set.tell(type, n, state).
+// Kiosks, plans and the exchange can be told what to show, by number like everything else that is counted: set.tell(type, n, state).
 //   kiosk   what messages.kiosk() returns; to: [dx, dz] adds the arrow, for a clue and for the way home. null: waiting for somebody
 //   plan    { plan, here: [x, z], known: [bool x5] }, all of it as plan.js understands it. null: an empty board
+//   exchange  a page of exchangeart.js, which is what Exchange.screen in src/game/exchange.js always is. null: nobody is there
 //
 // Directions are either dir, as the reader of the front face sees it ('left' | 'right' | 'ahead' | 'back' and the four corners
 // such as 'ahead-left'; mirrored for the rear face), or to: [dx, dz], a vector in the module's coordinates that is worked out
@@ -44,6 +46,7 @@ import { LAYER } from '../render/pipeline.js';
 import * as lore from './lore.js';
 import { paintSign } from './signart.js';
 import { board, idle, kiosk } from './kioskart.js';
+import { exchange } from './exchangeart.js';
 import { ADVERTS, advertFor, advertSteps } from './adverts.js';
 import { grainTexture } from './grain.js';
 
@@ -238,9 +241,10 @@ const TYPE = {
   way: { kind: KIND.box, glow: 1.5, ppm: 360 }, gate: { kind: KIND.box, glow: 1.5, ppm: 400 }, exit: { kind: KIND.exit, glow: 1.9, ppm: 500, bright: true }, notice: { kind: KIND.print, glow: .8, ppm: 900 },
   fids: { kind: KIND.screen, glow: 1.25, ppm: 800, bright: true }, carousel: { kind: KIND.screen, glow: 1.3, ppm: 500, bright: true }, lane: { kind: KIND.panel, glow: 1.35, ppm: 560, bright: true },
   ad_v: { kind: KIND.advert, glow: 1.55, ppm: 0 }, ad_h: { kind: KIND.advert, glow: 1.55, ppm: 0 }, kiosk: { kind: KIND.screen, glow: 1.05, ppm: 1550, bright: true, lap: .010 }, plan: { kind: KIND.panel, glow: 1.1, ppm: 816, px: [1024, 1024], bright: true, lap: .008 },
+  exchange: { kind: KIND.screen, glow: 1.1, ppm: 2100, px: [1024, 1024], bright: true }, exchange_sign: { kind: KIND.panel, glow: 1.7, ppm: 1160, px: [1024, 256], bright: true }, exchange_plate: { kind: KIND.print, glow: .8, ppm: 2700, px: [512, 128] },
 };
 /** Painters that are not in signart.js; several of them paint one after the other, with a frame in between if need be. */
-const PAINTERS = { kiosk: [kiosk], plan: board };
+const PAINTERS = { kiosk: [kiosk], plan: board, exchange: [exchange] };
 const HALL = [.40, .44, .41];  // light on an upright face under ordinary tubes, for when nobody can tell us more
 const NEAR = 22;               // cells whose middle is closer than this follow every flicker of the room
 const COARSEST = 3;            // artwork comes in full size and in 1/2, 1/4 and 1/8 of it
@@ -282,6 +286,8 @@ export function describe(a, k, nth, ctx, rear, all) {
     }
     case 'kiosk': { const s = ctx.told?.get(a.t + n) || idle(ctx, n); return { type: 'kiosk', W, H, ...s, to: undefined, dir: s.to && facing(s, yaw, rear) }; }
     case 'plan': return { type: 'plan', W, H, ...ctx.told?.get(a.t + n) };
+    case 'exchange': return { type: 'exchange', W, H, ...(ctx.told?.get(a.t + n) || { page: 'idle' }) };
+    case 'exchange_sign': case 'exchange_plate': return { type: 'exchange', W, H, page: a.t.slice(9) };
     default: return null;
   }
 }

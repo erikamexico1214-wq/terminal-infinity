@@ -26,6 +26,9 @@ Maps are at the yellow stands, and check-in machines print them. The first one h
 about can be used: telephones, newspapers, luggage, gate computers, headphones. Some of it tells you where the others are, and what you have been
 told is marked on your map. Nobody tells you everything at once: when you have been to one of the marked rooms there is news again.
 
+Nobody forces you to pay. The crystals can be kept, and the exchange in the rotunda buys them. It is forbidden to sell them. If you do it all the same, you
+will see what comes of it, and where you wake up.
+
 Things worth knowing, all of which the terminal tells you in its own way: lamps breathe and the air hums near a crystal; the
 overhead signs show the way to the Machine as soon as you carry something; the boarding pass keeps count.
 
@@ -50,7 +53,7 @@ Then open the address it prints. `?debug` puts the running game on `window`, `?s
 | `src/game`    | Rules, player, pacing, crystals, what things know, the Machine, the portal                                      |
 | `src/ui`      | Title, menus, boarding pass, the map, everything one can read, prompts, captions, touch controls                |
 | `pipeline`    | Blender scripts that model every room, bake its light and pack it into `assets/`                                |
-| `docs`        | The creative and technical spec, how a room is built, the prop library, maps and things one can use            |
+| `docs`        | The creative and technical spec, how a room is built, the prop library, maps and things, the other ending      |
 | `test`        | Bots that play whole runs without a graphics card, and one that plays the finished page in a real browser       |
 
 Tests:

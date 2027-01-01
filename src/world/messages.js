@@ -58,6 +58,7 @@ const CHATTER = [
   ['Your mother says there is no hurry', 'She has said it three times'],
   ['Which side of the glass are you on?', 'We waved'],
   ['Ring when you\u2019re at the gate', 'Not that gate'],
+  ['Somebody is buying crystals in the rotunda', 'Please don\u2019t', 'We would rather have you'],
 ];
 const DONE = ['That\u2019s everything. Well done', 'Now put them in the machine and come home', 'We\u2019ll leave the door on the latch'];
 /** { from, lines: [text, …] in the order they arrive, battery, missed } */
@@ -83,6 +84,7 @@ const HEADLINES = [
   () => ({ head: 'Time to remain 3:14', sub: 'Talks about quarter past adjourned until quarter past', picture: 'clock', body: ['There are no plans to change the time, the terminal said at 3:14. Passengers who feel that it is later are asked to sit down until this passes.', 'Clocks will go back an hour on Sunday, and then forward again.'] }),
   () => ({ head: 'New pier found behind old one', sub: 'It had been there for some time', picture: 'hall', body: ['The terminal is longer than was thought. Surveyors walking in opposite directions met again shortly afterwards and were surprised to have been expected.', 'The new pier has the same number of gates, and the same carpet, and the same surveyors.'] }),
   () => ({ head: 'Everybody accounted for', sub: 'Count includes one more than yesterday', picture: 'seat', body: ['All passengers were counted last night while they sat still. The total was correct. It was then counted again with you in it.', 'Passengers need do nothing.'] }),
+  () => ({ head: 'Exchange reports brisk night', sub: 'All crystals welcome; no questions asked, or answered', picture: 'hall', body: ['It remains forbidden to sell the crystals. It is not forbidden to buy them, said the exchange, which has never been closed.', 'Passengers who have sold theirs could not be reached for comment. They are said to be out of doors.'] }),
   () => ({ head: 'Vending machine not out of order', sub: 'Shelves nearly full; prices unchanged', picture: 'machine', body: ['The only vending machine in the terminal is working, and has been kept warm. Everything in it is from home.', 'It does not take coins. It has asked after you.'] }),
   c => ({ head: 'Gates to be numbered', sub: 'Passengers \u201cwill get used to it\u201d', picture: 'gate', body: [`Every gate in the terminal is to have a number. Some have been given theirs already. A passenger who came past ${Math.max(1, Math.round(c.stats?.gates || 0))} of them tonight called the numbers \u201cnumbers\u201d.`, 'Numbers that cannot be written down will be read out.'] }),
 ];
@@ -198,8 +200,8 @@ export function button(c) { return c.clue ? BUTTON[c.clue.id] : deal(['ONE OF EA
 
 /* ================================================================ voices, and things that need no words ===================== */
 
-/** Recorded lines of src/audio/lines.js for somebody who lifts a receiver. */
-export function call(c) { return c.clue ? `call_${c.clue.id}` : c.left === 0 ? 'call_done' : deal(['call_light', 'call_dinner', 'call_you', 'call_number'], c.seed, c.turn, SALT.phone); }
+/** Recorded lines of src/audio/lines.js for somebody who lifts a receiver. Whoever carries several crystals is told, sooner or later, that one could also keep them. */
+export function call(c) { return c.clue ? `call_${c.clue.id}` : c.left === 0 ? 'call_done' : c.carried > 1 && c.turn % 3 === 0 ? 'call_keep' : deal(['call_light', 'call_dinner', 'call_you', 'call_number'], c.seed, c.turn, SALT.phone); }
 /** What is playing in a pair of headphones, for a caption. The sound is the room of the crystal itself. */
 export const LISTEN = ['(A conveyor belt. Something going round.)', '(A heartbeat, through a wall of glass.)', '(A piano. Somebody hesitates.)', '(A fan, and a belt that wants to start.)', '(Rain on a long metal roof.)'];
 export const LISTEN_NOTHING = ['(Somebody at home, washing up.)', '(The sea, or an air conditioner.)', '(You, a moment ago.)'];

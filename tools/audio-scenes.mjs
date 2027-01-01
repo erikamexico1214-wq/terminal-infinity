@@ -251,6 +251,51 @@ const ending = [() => {
   };
 }];
 
+/** Everything that is in one's hands goes into the hatch, and what comes after it: paid, the hum stops, the four words, the field, and a walk
+ *  to the tree. from: seconds of it to leave out. */
+const sold = ({ from = 0, seconds = 78, calm = false } = {}) => [({ from, seconds, calm }) => {
+  const exchange = { x: -2, y: 1.2, z: -1.3 }, me = { x: 0, z: 0 }, tree = { x: -5.5, z: -46 }, at = { paid: 5.55, hush: 12.2, wake: 26.8, walk: 37 };
+  let next = at.walk, sitting = 1.6;
+  return {
+    seconds,
+    state: { space: 'hub', stage: 5, carried: 5, sold: 0, machine: { pos: { x: 6, y: 1.1, z: 2 }, dist: 6, inserted: 0 }, tubes: [{ pos: { x: 1, y: 5, z: 2.2 }, level: 1, failing: false }] },
+    frame(e, s, t, i) {
+      const T = t + from, is = seconds => i === Math.round((seconds - from) * 60);
+      if (i === 0) {
+        e.setReverb('hub', true);
+        e.prepareForbidden();
+        e.pa.wait = 1e9;
+        if (T < at.hush) e.loop('m', 'machine', { pos: s.machine.pos });
+      }
+      for (let n = 0; n < 5; n++) if (is(1 + n * 0.95)) {
+        e.play('sell', { id: [1, 3, 0, 4, 2][n], n, of: 5, pos: exchange });
+        s.sold = n + 1;
+        s.carried = 4 - n;
+      }
+      if (is(at.paid)) e.play('paid', { pos: exchange });
+      if (is(at.hush)) e.play('forbidden', { from: 'dark', calm });
+      if (T >= at.wake) {
+        s.space = 'field';
+        s.time = T + 40;
+        this.air ??= e.loop('field', 'field', { gain: 0 });
+        if (is(at.wake + 0.35)) e.play('fieldWake');
+        sitting = T < at.wake + 5.6 ? 0.25 : T < at.wake + 9 ? 0.8 : 1.62;
+        const far = Math.hypot(tree.x - me.x, tree.z - me.z);
+        if (T > at.walk && far > 3) {
+          me.x += (tree.x - me.x) / far * 1.8 / 60;
+          me.z += (tree.z - me.z) / far * 1.8 / 60;
+          if (T >= next) {
+            e.footstep({ surface: 'grass', speed: 1.8 });
+            next += 0.54;
+          }
+        }
+        this.air.set({ gain: Math.min(1, (T - at.wake - 0.3) / 4.2), tree: Math.max(0, Math.min(1, 1 - (far - 3) / 24)) });
+      }
+      e.setListener({ x: me.x, y: sitting, z: me.z }, { x: 0, y: 0, z: -1 }, { x: 0, y: 1, z: 0 });
+    },
+  };
+}, { from, seconds, calm }];
+
 const five = [0, 1, 2, 3, 4], arm = { x: 0.2, y: 1.2, z: -1.1 }, onTheLine = LINES.filter(l => l.tags.includes('call'));
 const all = (names, fn) => Object.fromEntries(names.map(name => fn(name)));
 /** name → [function, its argument] */
@@ -279,7 +324,7 @@ const SITUATIONS = {
   ...all([['mapUp', 'map', { up: true }], ['mapDown', 'map', { up: false }], ['paperUp', 'paper', { up: true }], ['paperDown', 'paper', { up: false }], ['pen', 'pen'],
     ['buzz', 'buzz'], ['typing', 'typing'], ['touch', 'touch'], ['touchSoft', 'touch', { soft: true }]], ([name, shot, options]) => [name, once(shot, 2, options)]),
   ...all([['handsetUp', 'handset', 2, { up: true }], ['handsetDown', 'handset', 2.6, { up: false }], ['key', 'key', 1.6], ['scanOk', 'scan', 2, { ok: true }], ['scanNo', 'scan', 2, { ok: false }],
-    ['printer', 'printer', 4.5], ['till', 'till', 3], ['drink', 'drink', 4.5], ['knock', 'knock', 9, { back: 4 }], ['charge', 'charge', 6, { toward: { x: 100, z: 0 } }]],
+    ['paid', 'paid', 5], ...five.map(n => [`sell.${n}`, 'sell', 4, { id: n, n, of: 5 }]), ['printer', 'printer', 4.5], ['till', 'till', 3], ['drink', 'drink', 4.5], ['knock', 'knock', 9, { back: 4 }], ['charge', 'charge', 6, { toward: { x: 100, z: 0 } }]],
   ([name, shot, seconds, options]) => [name, once(shot, seconds, { pos: arm, ...options })]),
   flyover: once('flyover', 9),
   ...all(five, id => [`headphones.${id}`, once('headphones', 10.5, { id })]),
@@ -295,23 +340,51 @@ const SITUATIONS = {
       e.loop('a', 'home');
     },
   })],
+  fieldWake: [() => ({
+    seconds: 12,
+    state: { space: 'field' },
+    frame(e, s, t, i) {
+      if (i === 18) e.play('fieldWake');
+    },
+  })],
+  'loop.field': [() => ({
+    seconds: 75,
+    state: { space: 'field' },
+    frame(e, s, t, i) {
+      s.time = t;
+      if (i === 0) e.loop('a', 'field', { tree: 0 });
+    },
+  })],
+  'loop.field.tree': [() => ({
+    seconds: 24,
+    state: { space: 'field' },
+    frame(e, s, t, i) {
+      s.time = t;
+      if (i === 0) e.loop('a', 'field', { tree: 1 });
+      e.setListener({ x: -3, y: 1.62, z: -43 }, { x: 0, y: 0, z: -1 }, { x: 0, y: 1, z: 0 });
+    },
+  })],
   'loop.rollerbag.stops': suitcaseStops,
   'steps.terrazzo': steps('terrazzo', 'concourse'),
   'steps.carpet': steps('carpet', 'carpeted'),
   'steps.metal': steps('metal', 'tunnel'),
   'steps.rubber': steps('rubber', 'tunnel'),
   'steps.wood': steps('wood', 'home'),
+  'steps.grass': steps('grass', 'field'),
   ...all(five, id => [`crystal.${id}`, crystal(id)]),
   'bed.spaces': everySpace,
   'bed.frozen': everyoneStops,
   'bed.failing': failingTube,
   breath: outOfBreath,
-  ...all(LINES.filter(l => !onTheLine.includes(l)), ({ id }) => [`pa.${id}`, announcement(id)]),
+  ...all(LINES.filter(l => !onTheLine.includes(l) && l.voice !== 'her'), ({ id }) => [`pa.${id}`, announcement(id)]),
   ...all(onTheLine, line => [`phone.${line.id}`, call(line)]),
   'insert.all': allFive,
   'pan.turning': turningHead,
   scene: walkthrough,
   'scene.surge': ending,
+  'scene.sold': sold(),
+  'scene.forbidden': sold({ from: 11, seconds: 17 }),
+  'scene.forbidden.calm': sold({ from: 11, seconds: 17, calm: true }),
 };
 /** name → source text for bench.pcm(). */
 const source = ([name, [make, argument = {}]]) => [name, `(${make})(${JSON.stringify(argument)})`];

@@ -16,7 +16,7 @@ export const KNOCK = { mine: [.04, .31, .57], answer: 2.95, gap: .5 }; // three 
  *  sheet never sounds like a steady noise). haste(seconds): how fast the hands are going, 0..1; they are never quite still.
  *  flaps [[seconds, force], …]: a whole panel falls open, and pushes the air in front of it. from, to: Hz; newsprint is soft and
  *  dull, a coated sheet is neither. rub: dry fingers, whose own colour is `hand`. */
-function* sheet(r, T, haste, flaps, { from = 950, to = 10500, rub = .17, hand = 2700, air = .8 } = {}) {
+export function* sheet(r, T, haste, flaps, { from = 950, to = 10500, rub = .17, hand = 2700, air = .8 } = {}) {
   const x = mono(T + .2), grip = unsteady(Math.round(T * SR), 55, r), fingers = white(mono(T), r);
   const busy = t => Math.min(1, haste(t) + .18 * smooth(0, .05, t) * (1 - smooth(T * .8, T, t)));
   for (let t = .002, i = 0; t < T; t += .0011 * r.range(.3, 1.8), i++) {

@@ -94,6 +94,12 @@ export const LINES = [
     "words": [0.08, 0.55, 1.53, 2.01, 3.35, 3.63, 4.0, 4.2, 4.3, 4.69, 5.3, 5.4, 5.48, 5.68, 5.7, 5.75, 5.78, 5.9, 6.0, 6.42], "duration": 6.54, "file": "voice/call_you.mp3"},
   { "id": "call_number", "voice": "operator", "tags": ["call"], "text": "The number you have dialled is the number you are calling from.", "keep": [1, 4, 10, 11],
     "words": [0.03, 0.13, 0.18, 0.48, 0.53, 0.66, 0.68, 0.83, 0.88, 1.43, 1.85, 1.95, 2.0, 2.07, 2.12, 2.4, 2.45, 2.57, 2.6, 2.67, 2.75, 3.07, 3.15, 3.55], "duration": 3.67, "file": "voice/call_number.mp3"},
+  { "id": "call_keep", "voice": "home", "tags": ["call"], "text": "You could keep them. Nobody would say anything. Well… she might.", "keep": [2, 6, 9],
+    "words": [0.08, 0.18, 0.23, 0.38, 0.45, 0.68, 0.73, 1.01, 1.65, 2.13, 2.18, 2.3, 2.38, 2.58, 2.63, 3.28, 4.38, 4.75, 5.48, 5.68, 5.73, 6.15], "duration": 6.27, "file": "voice/call_keep.mp3"},
   { "id": "call_done", "voice": "home", "tags": ["call"], "text": "You've got everything. Good. Put it in the machine, and come home.", "keep": [2, 3, 8, 11],
     "words": [0.07, 0.19, 0.24, 0.44, 0.54, 1.29, 2.12, 2.52, 3.19, 3.34, 3.37, 3.44, 3.49, 3.57, 3.59, 3.64, 3.69, 4.32, 4.41, 4.48, 4.56, 4.76, 4.83, 5.29], "duration": 5.41, "file": "voice/call_done.mp3"},
+  { "id": "forbidden_sale", "voice": "f", "tags": ["keep"], "text": "Passengers are reminded that it is forbidden to sell the crystals. The exchange is open.", "keep": [6, 8, 10, 12, 14],
+    "words": [0.05, 0.7, 0.77, 0.82, 0.87, 1.54, 1.77, 1.9, 1.92, 2.0, 2.05, 2.15, 2.2, 2.67, 2.72, 2.8, 2.87, 3.05, 3.07, 3.12, 3.17, 3.79, 4.82, 4.92, 4.97, 5.6, 5.65, 5.75, 5.8, 6.28], "duration": 6.4, "file": "voice/forbidden_sale.mp3"},
+  { "id": "forbidden", "voice": "her", "tags": ["forbidden"], "text": "You did the forbidden…", "keep": [0, 1, 2, 3],
+    "words": [0.69, 0.9, 0.98, 1.16, 1.23, 1.31, 1.39, 2.65], "duration": 3.52, "file": "voice/forbidden.mp3"},
 ];

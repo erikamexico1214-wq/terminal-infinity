@@ -26,7 +26,7 @@ export class Hud {
   constructor(host) {
     this.ret = el('div.ti-ret', null, el('i.ring'), el('i.dot'));
     this.promptCaps = el('span.ti-caps'); this.promptVerb = el('span'); this.promptBox = el('div.ti-prompt', null, this.promptCaps, this.promptVerb); this.prompt = null; this.action = 'interact';
-    this.gems = CRYSTALS.map(c => { const n = el('span.ti-gem', { html: `<svg viewBox="0 0 19 27"><path class="core" d="${GEM}"/><path class="slot" d="${GEM}"/></svg>` }); n.dataset.id = c.id; return n; });
+    this.gems = CRYSTALS.map(c => { const n = el('span.ti-gem', { html: `<svg viewBox="0 0 19 27"><path class="core" d="${GEM}"/><path class="slot" d="${GEM}"/><path class="strike" d="M1 19.5 18 7.5"/></svg>` }); n.dataset.id = c.id; return n; });
     this.tally = el('span.ti-tally'); this.gemRow = el('div.ti-gems', { 'aria-hidden': 'true' }, this.gems, this.tally); this.count = [0, 0, 0, 0, 0]; this.hold = false;
     this.breath = el('div.ti-breath', { 'aria-hidden': 'true' }); this.stamina = 1; this.tired = false;
     this.guideText = el('span'); this.guideBox = el('div.ti-guide', { 'aria-hidden': 'true', html: '<i></i><svg viewBox="0 0 12 12"><path d="M4 .8 9.6 6 4 11.2"/></svg>' }); this.guideBox.append(this.guideText); this.guideOn = false; this.guideX = NaN; this.guideLabel = ''; this.guideFar = NaN; this.guideSide = 0;
@@ -45,28 +45,29 @@ export class Hud {
 
   /** bright: what lies behind it shines. */
   setPrompt(verb, action = 'interact', bright = false) {
-    if (verb === this.prompt && action === this.action) return;
+    if (verb === this.prompt && action === this.action && (!verb || bright === this.bright)) return;
     this.prompt = verb; this.action = action; this.ret.classList.toggle('open', !!verb); this.promptBox.classList.toggle('on', !!verb); if (verb) { this.promptBox.dataset.key = action; this.bright = bright; this.promptBox.classList.toggle('strip', bright); }
     if (!verb) return;                                                              // the old words stay while they fade
     this.promptCaps.replaceChildren(...(this.device === 'touch' ? [] : capsFor(action, this.device, this.padId))); this.promptVerb.textContent = verb;
   }
 
   /** @returns a sentence describing what changed, or '' */
-  setCrystals({ carried = [], deposited = [], hold = false }, quietly) {
-    let news = '', have = 0, paid = 0;
+  setCrystals({ carried = [], deposited = [], sold = [], hold = false }, quietly) {
+    let news = '', have = 0, paid = 0, gone = 0, went = 0;
     for (let i = 0; i < 5; i++) {
-      const v = deposited[i] ? 2 : carried[i] ? 1 : 0; have += v > 0; paid += v === 2; if (v === this.count[i]) continue;
-      if (v > this.count[i]) news = `${CRYSTALS[i].name} ${v === 2 ? 'paid in' : 'found'}. `;
-      this.count[i] = v; this.gems[i].classList.toggle('carried', v === 1); this.gems[i].classList.toggle('paid', v === 2); this.gems[i].style.color = v ? CRYSTALS[i].screen : '';
+      const v = sold[i] ? 3 : deposited[i] ? 2 : carried[i] ? 1 : 0; have += v > 0; paid += v === 2; gone += v === 3; if (v === this.count[i]) continue;
+      if (v === 3) went++; if (v > this.count[i]) news = v === 3 && went > 1 ? `${went} crystals sold. ` : `${CRYSTALS[i].name} ${v === 3 ? 'sold' : v === 2 ? 'paid in' : 'found'}. `;
+      this.count[i] = v; this.gems[i].classList.toggle('carried', v === 1); this.gems[i].classList.toggle('paid', v === 2); this.gems[i].classList.toggle('sold', v === 3); this.gems[i].style.color = v && v < 3 ? CRYSTALS[i].screen : '';      // its colour went with it
       news = news || ' ';
     }
     const held = hold !== this.hold; this.hold = hold;
-    if (news.trim() && !quietly) { news += /paid/.test(news) ? `${paid} of 5.` : `${have} of 5.`; this.tally.textContent = news; } else if (news || !this.tally.textContent) this.summarise(have, paid);
+    if (news.trim() && !quietly) { if (!/sold/.test(news)) news += /paid/.test(news) ? `${paid} of 5.` : `${have} of 5.`; this.tally.textContent = news; } else if (news || !this.tally.textContent) this.summarise(have, paid, gone);
     if ((news.trim() && !quietly) || held) this.showCrystals(news.trim() ? 6 : 2.5, true);
     return news.trim();
   }
-  summarise(have = this.count.filter(Boolean).length, paid = this.count.filter(v => v === 2).length) {
-    this.tally.textContent = !have ? '5 to find' : paid === have ? `${paid} of 5 paid in` : paid ? `${have - paid} carried, ${paid} paid in` : `${have} of 5 carried`;
+  summarise(have = this.count.filter(Boolean).length, paid = this.count.filter(v => v === 2).length, sold = this.count.filter(v => v === 3).length) {
+    const some = [[have - paid - sold, 'carried'], [paid, 'paid in'], [sold, 'sold']].filter(([n]) => n).map(p => p.join(' ')).join(', ');
+    this.tally.textContent = sold ? some : !have ? '5 to find' : paid === have ? `${paid} of 5 paid in` : paid ? some : `${have} of 5 carried`;
   }
   /** Bring the lozenges up for a few seconds. */
   showCrystals(seconds = 5, keepWords = false) {
@@ -95,7 +96,7 @@ export class Hud {
     const far = roundly(g.distance), name = g.label || 'Machine';                    // numbers are compared first, so that a frame without news makes no strings
     if (far !== this.guideFar || name !== this.guideLabel) { this.guideFar = far; this.guideLabel = name; this.guideText.replaceChildren(name + ' ', ...figures(metres(far))); }
   }
-  reset() { this.count.fill(0); this.gems.forEach(g => { g.classList.remove('carried', 'paid'); g.style.color = ''; }); this.hold = false; clearTimeout(this.timer); this.gemRow.classList.remove('on'); this.tally.textContent = ''; this.tip(null); this.setPrompt(null); this.setGuide(null); this.setStamina(1); }
+  reset() { this.count.fill(0); this.gems.forEach(g => { g.classList.remove('carried', 'paid', 'sold'); g.style.color = ''; }); this.hold = false; clearTimeout(this.timer); this.gemRow.classList.remove('on'); this.tally.textContent = ''; this.tip(null); this.setPrompt(null); this.setGuide(null); this.setStamina(1); }
   destroy() { clearTimeout(this.timer); clearTimeout(this.tipTimer); }
 }
 

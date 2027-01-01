@@ -17,12 +17,16 @@ Two things here are less obvious than they look:
 
 *Starred* words are the ones a line cannot do without; the runtime never loses them.
 
+Whatever stands behind a | in the phonemes is spoken and thrown away. Somebody who is going to say more sounds different from
+somebody who has finished, and the only way to make a voice sound like that is to let it go on.
+
 --only says which lines to record (again). The files and the entries of all the others stay exactly as they are; the model
 never says a line twice in quite the same way.
 """
 import argparse, json, os, re, shutil, subprocess, tempfile
 import numpy as np
-from scipy.signal import butter, sosfilt, sosfiltfilt
+from scipy.linalg import toeplitz
+from scipy.signal import butter, lfilter, sosfilt, sosfiltfilt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SR, FRAME = 24000, 600                    # model output rate, and samples per duration unit (25 ms)
@@ -32,13 +36,18 @@ SPEAKERS = ['af', 'af_bella', 'af_nicole', 'af_sarah', 'af_sky', 'am_adam', 'am_
 # little of a whispering one mixed in: correct, and slightly closer to you than she should be. At the Machine she is closer.
 # Whoever answers the telephone at home is older than any of them. No voice here is, so she is put together: four women for the
 # melody, a man for the years (they bring her down to 174 Hz; the announcer is at 169, but hardly moves), some breath, no hurry.
+# And there is a woman of about fifty who has been fourteen metres away all night. She says four words, and nothing stands between her and
+# the microphone: two English voices, a good deal of the whispering one, a trace of a man, and everything a little lower (OLDER).
 VOICES = {
     'f': (dict(bf_emma=.70, af_nicole=.30), .90),
     'm': (dict(bm_george=.60, bm_lewis=.40), .88),
     'near': (dict(bf_emma=.50, af_nicole=.50), .92),
     'home': (dict(af_sarah=.25, af_bella=.15, bf_isabella=.15, af_nicole=.15, bm_george=.30), .80),
     'operator': (dict(am_michael=.70, bm_george=.30), .92),
+    'her': (dict(bf_isabella=.30, bf_emma=.20, af_nicole=.40, bm_george=.10), .70),
 }
+CLOSE = {'her': 64}                       # at arm's length: kbit/s, because here one hears the breath, and no horn will hide the rest
+OLDER = .965                              # pitch and vowels together, as a share of what they were: a longer throat
 TREMBLE = {'home': .008}                  # how far the pitch of a voice wavers, as a share of it: nobody over seventy holds a note quite still
 # Extra silence after punctuation, seconds. Announcers wait for the hall to finish the last sentence.
 PAUSE = {'.': .30, '…': .55, ',': .04, '?': .30}
@@ -149,8 +158,16 @@ LINES = [
      "həlˈəʊ?… həlˈəʊ?… ˈəʊ. ɪts jˈuː. aɪ θˈɔːt ɪt wɒz jˈuː."),
     ('call_number', 'operator', 'call', "The *number* you have *dialled* is the number you are *calling* *from*.",
      "ðə nˈʌmbə juː hav dˈaɪəld, ɪz ðə nˈʌmbə juː ɑː kˈɔːlɪŋ fɹˈɒm."),
+    ('call_keep', 'home', 'call', "You could *keep* them. Nobody would *say* anything. Well… *she* might.",
+     "juː kʊd kˈiːp ðˌɛm. nˈəʊbɒdi wʊd sˈeɪ ˈɛnɪθˌɪŋ. wˈɛl… ʃˈiː mˌaɪt."),
     ('call_done', 'home', 'call', "You've got *everything*. *Good*. Put it in the *machine*, and come *home*.",
      "juːv ɡɒt ˈɛvɹɪθˌɪŋ. ɡˈʊd. pˌʊt ɪt ɪn ðə məʃˈiːn, and kˈʌm hˈəʊm."),
+    # --- for somebody who carries two of them or more, and has walked past the exchange
+    ('forbidden_sale', 'f', 'keep', "Passengers are reminded that it is *forbidden* to *sell* the *crystals*. The *exchange* is *open*.",
+     "pˈasɪndʒəz ɑː ɹɪmˈaɪndɪd ðat ɪt ɪz fəbˈɪdən tə sˈɛl ðə kɹˈɪstəlz. ðɪ ɛkstʃˈeɪndʒ ɪz ˈəʊpən."),
+    # --- and for somebody who has sold them. Not on the loudspeakers, and she does not get to the end of it: see confide()
+    ('forbidden', 'her', 'forbidden', "*You* *did* *the* *forbidden*…",
+     "juː dˈɪd ðə fəbˈɪdən…| θˈɪŋ."),
 ]
 
 
@@ -245,11 +262,53 @@ def tremble(x, depth, seed):
     return np.interp(t + late, t, x) * (1 + 3 * depth * sum(np.cos(w * t + p + 1) for w, p in waves) / np.sqrt(2))
 
 
+def breath(x, at, seconds, seed):
+    """Air drawn in by whoever is speaking: noise through the shape their mouth has in the middle of the vowel at sample `at`, a little more open."""
+    r, k = np.random.default_rng(seed), 22; s = x[at - 360:at + 360] * np.hamming(720); a = np.correlate(s, s, 'full')[719:720 + k]; a[0] *= 1.002
+    lpc = np.concatenate([[1], -np.linalg.solve(toeplitz(a[:k]), a[1:])]); roots = np.roots(lpc)
+    wider = np.angle(roots) + np.sign(np.angle(roots)) * .10 * np.exp(-np.abs(np.angle(roots)) * 1.2)                       # an open glottis pulls the formants up
+    throat = np.real(np.poly(np.minimum(np.abs(roots), .965) * np.exp(1j * wider))); n = int(seconds * SR); t = np.arange(n) / n
+    y = lfilter([1], throat, r.standard_normal(n)); y = sosfilt(butter(1, [500, 3800], 'bp', fs=SR, output='sos'), y)
+    flutter = sosfiltfilt(butter(2, 24, 'lp', fs=SR, output='sos'), r.standard_normal(n)); y *= 1 + .16 * flutter / flutter.std()
+    y *= np.sin(np.pi * t ** .8 / 2) ** 1.6 * np.clip((1 - t) / .22, 0, 1) ** 1.3; return y / np.sqrt(np.mean(y ** 2))
+
+
+def linger(x, a, b, most):
+    """Slower and slower between the samples a and b, `most` times as slow in the end. 30 ms windows, each taken from where it goes on best from the last."""
+    hop, reach, w = 240, 160, np.hanning(721)[:720]; x = np.pad(x, (720, 1440)); a, b = a + 720, b + 720; out, norm = np.zeros(2 * len(x)), np.zeros(2 * len(x)); at, last, to = 0., None, 0
+    while at + 720 + reach < len(x):
+        i = int(at)
+        if last is not None and a < at < b:
+            want = x[last + hop:last + hop + 720]; near = range(max(0, i - reach), i + reach, 4); i = max(near, key=lambda j: np.dot(x[j:j + 720], want) / np.sqrt(np.sum(x[j:j + 720] ** 2) + 1e-6))
+        elif last is not None and at >= b: i = last + hop
+        out[to:to + 720] += x[i:i + 720] * w; norm[to:to + 720] += w; last = i; to += hop; at = (i if at >= b else at) + hop / (1 + (most - 1) * np.clip((at - a) / (b - a), 0, 1) if at < b else 1)
+    return (out / np.maximum(norm, .3))[720:to]
+
+
+def confide(x, words):
+    """Said to one person, from arm's length. She breathes in, speaks, and has opened her mouth again when the film tears (it is the game that
+    cuts, see FORBIDDEN in src/audio/forbidden.js: about half-way through that second breath)."""
+    n = int(len(x) / OLDER); x = np.interp(np.arange(n) * OLDER, np.arange(len(x)), x); words = words / OLDER
+    shelf = sosfiltfilt(butter(1, 210, 'lp', fs=SR, output='sos'), x); x = x + .45 * shelf                                    # so close that her voice has a chest
+    x = sosfiltfilt(butter(2, 60, 'hp', fs=SR, output='sos'), x); first, last = int(words[0][0]), int(words[-1][1])
+    level = np.sqrt(np.mean(x[first:last] ** 2)); vowel = first + int(.16 * SR); x = linger(x[:last], int(words[-1][0]) + int(.1 * SR), last, 1.5)   # the last word slows
+    last = words[-1][1] = len(x); n = int(.09 * SR); x[-n:] *= np.linspace(1, 0, n) ** 1.3
+    lead, gap = int(.66 * SR), int(.07 * SR); start = max(0, first - int(.03 * SR)); body = x[start:]; body[:360] *= np.linspace(0, 1, 360)
+    out = np.zeros(lead + len(body) + SR); out[lead:lead + len(body)] += body
+    before = breath(x, vowel, .52, 5) * level * 10 ** (-14.5 / 20); a = lead - gap - len(before); out[a:a + len(before)] += before
+    after = lead + len(body) + int(.27 * SR); lips = np.random.default_rng(8).standard_normal(96) * np.exp(-np.arange(96) / 17)   # and then she would have said it
+    lips = sosfilt(butter(1, [900, 4200], 'bp', fs=SR, output='sos'), np.pad(lips, (0, 200))); out[after:after + len(lips)] += lips / np.abs(lips).max() * level * .2
+    again = breath(x, vowel, .55, 6) * level * 10 ** (-13.5 / 20); a = after + int(.035 * SR); out[a:a + len(again)] += again
+    return out[:a + len(again) + 240], words - start + lead
+
+
 def render(model, line):
-    vid, voice, tags, text, ipa = line
+    vid, voice, tags, text, ipa = line; ipa, _, unsaid = ipa.partition('|')
     plain = text.replace('*', ''); mix, speed = VOICES[voice]
     if len(plain.split()) != len(ipa.split()): raise SystemExit(f'{vid}: {len(plain.split())} words but {len(ipa.split())} phoneme words')
-    x, edges = model.say(ipa, mix, speed)
+    x, edges = model.say(ipa + unsaid, mix, speed)
+    if unsaid: count = len(ipa.split()); words = words_of(ipa + unsaid, edges); x, words = x[:int(words[count][0])], words[:count]
+    if voice in CLOSE: x, words = confide(x, words); return finished(x, words, line)
     x, words = open_pauses(x, words_of(ipa, edges), ipa, edges)
     x = sosfiltfilt(butter(2, 75, 'hp', fs=SR, output='sos'), x)            # nothing below the voice: it would only eat bits
     x = sosfiltfilt(butter(4, 8500, 'lp', fs=SR, output='sos'), x)          # the horns stop at 4 kHz anyway
@@ -266,11 +325,16 @@ def render(model, line):
     if voice in TREMBLE: x = tremble(x, TREMBLE[voice], len(ipa))
     x = x[a:b]; words = np.clip(words - a, 0, len(x))
     n = int(.012 * SR); x[:n] *= np.linspace(0, 1, n); n = int(.06 * SR); x[-n:] *= np.linspace(1, 0, n) ** 2
+    return finished(x, words, line)
+
+
+def finished(x, words, line):
+    vid, voice, tags, text, _ = line
     x *= 10 ** ((-19 - loudness(x)) / 20)
     peak = np.abs(x).max(); limit = 10 ** (-1.5 / 20)
     if peak > limit: x = np.where(np.abs(x) > .6, np.sign(x) * (.6 + (limit - .6) * np.tanh((np.abs(x) - .6) / (limit - .6))), x)
     keep = [i for i, w in enumerate(text.split()) if '*' in w]
-    return x, dict(id=vid, voice=voice, tags=tags.split(), text=plain, keep=keep,
+    return x, dict(id=vid, voice=voice, tags=tags.split(), text=text.replace('*', ''), keep=keep,
                    words=[round(float(t), 2) for t in (words / SR).reshape(-1)], duration=round(len(x) / SR, 2), file=f'voice/{vid}.mp3')
 
 
@@ -297,7 +361,7 @@ def main():
             meta = json.loads(old[vid][:-1]); starred = [i for i, w in enumerate(text.split()) if '*' in w]
             if [meta[k] for k in ('voice', 'tags', 'text', 'keep')] != [voice, tags.split(), text.replace('*', ''), starred]: raise SystemExit(f'{vid} has changed since it was recorded: add it to --only')
             entries.append(old[vid]); seconds += meta['duration']; total += os.path.getsize(path); continue
-        model = model or Kokoro(a.model); x, meta = render(model, line); encode(x, path, a.kbps)
+        model = model or Kokoro(a.model); x, meta = render(model, line); encode(x, path, CLOSE.get(voice, a.kbps))
         if a.wav:
             from scipy.io import wavfile
             os.makedirs(a.wav, exist_ok=True); wavfile.write(os.path.join(a.wav, vid + '.wav'), SR, (x * 32767).astype(np.int16))

@@ -1,0 +1,41 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>TERMINAL ∞ — the machine that buys</title><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head><body><script type="module">
+// The exchange in the light of the real rotunda, with its signs, and the Machine in the middle.
+//   ?step=idle|offer|buying|sold|kept  &t=1.2   what it is doing, and for how many seconds (buying: since the first stone left the hand)
+//   &ids=0,1,2,3,4                     what one has in the hand
+//   &view=use|hatch|sign|side|far|in|both|door  where one stands   &q=high &fov=68 &n=10 &calm   quality, field of view, frames to settle, no flicker
+// go(step, t, {ids, view})   the same from outside; returns what its screen says and the events so far
+// show([x,y,z], [x,y,z], n)  stand somewhere else, in the rotunda's own axes;   step(n, dt)  run the clock
+import * as THREE from 'three'; import { Library } from '/src/world/library.js'; import { World } from '/src/world/world.js'; import { Pipeline, createShared, LAYER } from '/src/render/pipeline.js';
+import { SignSystem } from '/src/world/signs.js'; import { Machine } from '/src/game/machine.js'; import { Exchange } from '/src/game/exchange.js';
+const q = new URLSearchParams(location.search), getAsset = async p => { const r = await fetch('/assets/' + p); if (!r.ok) throw new Error(r.status + ' ' + p); return r.arrayBuffer(); };
+const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' }); document.body.append(renderer.domElement);
+renderer.debug.onShaderError = (gl, prog, vs, fs) => { const show = s => { const log = gl.getShaderInfoLog(s) || ''; if (!log.trim()) return ''; const n = +(log.match(/0:(\d+)/) || [])[1], src = gl.getShaderSource(s).split('\n').map((l, i) => (i + 1) + ': ' + l); return log.slice(0, 600) + '\n' + src.slice(Math.max(0, n - 3), n + 2).join('\n'); }; console.error('SHADER', gl.getProgramInfoLog(prog), show(vs), show(fs)); };
+const shared = createShared(), pipe = new Pipeline(renderer, shared), lib = new Library({ getAsset, renderer, shared }); await lib.load(); await lib.loadProps('hero'); for (const n of ['hub', 'gate_a', 'bridge']) (await lib.loadModule(n)).captureEnv();
+const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; const world = new World({ library: lib, shared, seed: 1 }); world.fallback = 'gate_a'; scene.add(world.group); world.special = { hub: new Float32Array([1, .62, .32]) };
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 68), innerWidth / innerHeight, .05, 400), clear = new THREE.Color(.010, .014, .020), cc = new THREE.Vector3(), player = new THREE.Vector3(), hand = new THREE.Vector3(), calm = q.has('calm'); let t = 0;
+const signs = new SignSystem({ renderer, getAsset, layers: 2, shared, ambientAt: (x, y, z, o) => world.ambientAt(x, y, z, o) }); signs.calm = calm; await signs.ready;
+const machine = new Machine({ lib, shared, renderer }), X = new Exchange({ lib, shared, renderer }), events = []; X.onEvent = (n, d) => events.push(`${n} ${d.id ?? ''} at ${(X.t - .3).toFixed(2)}`); scene.add(machine.group, X.object); const sets = new Map(); let hub = null;
+world.onCell = c => {
+  if (c.name === 'hub') { hub = c; const a = c.def.anchors.find(a => a.t === 'machine'); machine.group.position.set(a.p[0], a.p[1], a.p[2]); machine.group.rotation.y = a.r; }
+  const s = signs.acquire(c.key, c.def.anchors, { i: c.cx, row: Math.round(c.cz / 4), lap: 0, seed: world.seed, stage: 0, tubes: c.name === 'hub' ? 0 : 1 }); s.mesh.matrixAutoUpdate = false; s.mesh.matrix.copy(c.inst.root.matrix); s.mesh.matrixWorld.copy(c.inst.root.matrixWorld); scene.add(s.mesh); sets.set(c.key, s);
+};
+world.offCell = c => { const s = sets.get(c.key); if (s) { scene.remove(s.mesh); signs.release(c.key); sets.delete(c.key); } };
+const lamps = [machine.light, X.light], frame = (dt, draw) => {
+  t += dt; shared.uTime.value = t; world.update(cam.position, dt); player.set(cam.position.x, 0, cam.position.z); X.place(world, hub, hub?.def.anchors.find(a => a.t === 'exchange')); machine.update(t, dt, { player, camera: cam, world, reduceFlashing: calm }); X.update(t, dt, { player, camera: cam, calm, world });
+  lamps.forEach((l, i) => { shared.uPt.value[i].set(l.pos.x, l.pos.y, l.pos.z, 1 / l.radius); shared.uPtCol.value[i].copy(l.color); }); if (X.dirty && hub) { X.dirty = false; sets.get(hub.key).tell('exchange', 0, X.screen); } signs.tick(t, 20); scene.updateMatrixWorld(); if (draw) pipe.render(scene, cam, dt, { clear, contactCenter: cc.copy(player) });
+};
+window.step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) frame(dt, true); return renderer.info.render.calls; };
+const stand = (e, a) => { cam.position.set(...e); cam.lookAt(...a); cam.updateMatrixWorld(); pipe.cut(); };
+window.show = (e, a, n = 8) => { stand(e, a); step(2); signs.flush(); return step(n); };
+/** Places in front of it, in its own frame: where one stands, where one looks. */
+const VIEW = { use: [[.05, 1.62, 1.28], [.06, 1.38, .2]], hatch: [[-.12, 1.50, .92], [.02, 1.09, .2]], sign: [[-.3, 1.62, 3.4], [0, 1.55, .2]], side: [[1.25, 1.62, 1.35], [0, 1.25, .1]], low: [[-.75, 1.1, 1.3], [0, .75, .1]], glass: [[-.30, 1.56, .80], [-.22, 1.50, .2]] }, HALL = { in: [[11, 1.62, 0], [0, 1.5, 0]], both: [[1.9, 1.62, -.3], [-1.2, 1.45, -.9]], far: [[1.7, 1.62, -1.1], [-7.1, 1.3, -5]], door: [[13.5, 1.62, 1], [0, 1.4, -1.5]] };
+const look = name => { if (HALL[name]) return HALL[name]; const M = X.object.matrixWorld; return (VIEW[name] || VIEW.use).map(p => new THREE.Vector3(...p).applyMatrix4(M).toArray()); };
+window.go = (name = 'idle', at = 0, { ids = [0, 1, 2, 3, 4], view = 'use', n = +(q.get('n') || 10) } = {}) => {
+  X.reset(); events.length = 0; stand(...look(view)); hand.set(.16, -.26, -.5).applyMatrix4(cam.matrixWorld); const run = s => { for (let k = Math.round(s * 30); k > 0; k--) frame(1 / 30, false); }; run(.5);
+  if (name === 'offer') { X.offer(ids); run(at); } else if (name === 'kept') { X.offer(ids); X.refuse(); run(at); } else if (name === 'buying') { X.offer(ids); X.buy(ids, hand); run(.3 + at); } else if (name === 'sold') { X.offer(ids); run(X.buy(ids, hand) + 2.2 + at); } else run(at);
+  step(2, .0005); signs.flush(); step(n, .0005); return JSON.stringify({ state: X.state, says: X.words(), events, interact: X.canInteract(cam), t: +X.t.toFixed(2) });
+};
+Object.assign(window, { X, machine, pipe, world, shared, cam, renderer, signs, scene, THREE, lib });
+stand([0, 1.62, 3], [0, 1, 0]); shared.uHaze.value.set(.05, .055, .052); pipe.setQuality(q.get('q') || 'high'); pipe.resize(innerWidth, innerHeight, 1); frame(1 / 60, false); console.log(go(q.get('step') || 'idle', +(q.get('t') || 0), { ids: (q.get('ids') || '0,1,2,3,4').split(',').map(Number), view: q.get('view') || 'use' })); window.__ready = true;
+</script></body></html>

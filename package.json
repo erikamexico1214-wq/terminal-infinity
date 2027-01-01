@@ -7,7 +7,7 @@
   "scripts": {
     "serve": "node tools/serve.mjs",
     "build": "node tools/build.mjs",
-    "test": "node test/unit/world.test.mjs && node test/unit/governor.test.mjs && node test/unit/signs.test.mjs && node test/unit/arrows.test.mjs && node test/unit/plan.test.mjs && node test/unit/extras.test.mjs && node test/unit/things.test.mjs && node test/unit/input.test.mjs && node test/unit/mirror.test.mjs && node test/unit/player.test.mjs && node test/unit/game.test.mjs"
+    "test": "node test/unit/world.test.mjs && node test/unit/governor.test.mjs && node test/unit/signs.test.mjs && node test/unit/arrows.test.mjs && node test/unit/plan.test.mjs && node test/unit/extras.test.mjs && node test/unit/things.test.mjs && node test/unit/forbidden.test.mjs && node test/unit/input.test.mjs && node test/unit/mirror.test.mjs && node test/unit/player.test.mjs && node test/unit/game.test.mjs"
   },
   "dependencies": {
     "three": "0.170.0"

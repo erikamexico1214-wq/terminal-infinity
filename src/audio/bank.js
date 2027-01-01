@@ -9,23 +9,26 @@ import { AIR_RECIPES } from './air.js';
 import { CRYSTAL_RECIPES } from './crystals.js';
 import { THING_RECIPES } from './things.js';
 import { GADGET_RECIPES } from './gadgets.js';
+import { FORBIDDEN_RECIPES } from './forbidden.js';
+import { FIELD_RECIPES } from './field.js';
 import { hash, rng } from '../core/rng.js';
 
-const IR_RECIPES = Object.fromEntries(Object.keys(SPACES).map(name => [`ir.${name}`, () => impulse(name)]));
-export const RECIPES = { ...IR_RECIPES, ...STEP_RECIPES, ...AIR_RECIPES, ...CRYSTAL_RECIPES, ...THING_RECIPES, ...GADGET_RECIPES };
+const IR_RECIPES = Object.fromEntries(Object.keys(SPACES).filter(name => !SPACES[name].open).map(name => [`ir.${name}`, () => impulse(name)]));
+export const RECIPES = { ...IR_RECIPES, ...STEP_RECIPES, ...AIR_RECIPES, ...CRYSTAL_RECIPES, ...THING_RECIPES, ...GADGET_RECIPES, ...FORBIDDEN_RECIPES, ...FIELD_RECIPES };
 const NAMES = Object.keys(RECIPES);
 
 // Baked without being asked, in this order: what can be heard in the first minute comes first.
 const ALWAYS = [/^ir\.concourse/, /^step\.terrazzo/, /^cloth/, /^hvac/, /^hum/, /^tube/, /^rain\.glass/, /^ui/, /^ticket/,
   /^chime\.raw\.a/, /^step/, /^map|^key|^touch|^pen/, /^breath|^gasp|^air/, /^paper|^handset|^line|^buzz|^typing|^scan/, /^far/, /^machine|^box/,
   /^ir\.hub/, /^ir/, /^printer|^drink|^knock|^till/, /^flap/, /^phone|^insert/, /^rollerbag|^travelator|^board/, /^rain|^wind/,
-  /^carousel|^xray|^piano|^latch/, /^charge|^jet|^sink|^cry\.1\./]; // a heart can be heard from afar, in somebody's headphones
+  /^carousel|^xray|^piano|^latch/, /^charge|^jet|^sink|^cry\.1\./, /^sell\.hatch|^paid/]; // a heart can be heard from afar, in somebody's headphones
 // Slow or dull sounds do not need 48 kHz. Convolvers do: they must run at the rate of the context.
 const RATE = [
-  [/^hvac\.duct|^wind$|^line\./, 8000],
+  [/^hvac\.duct|^wind$|^line\.|^field\.(air|chime)|^dark\.door/, 8000],
   [/^hvac\.air|^hum|^rain|^air\.stop|^far|^machine|^board|^carousel|^xray|^travelator/, 24000],
   [/^cry\.[023]$|^pad|^piano|^portal$|^home\.(arrive|rain|fridge|bird)/, 24000],
   [/^buzz|^printer|^drink|^knock|^charge\.run|^jet|^sink/, 24000],
+  [/^field|^wake|^sell\.\d|^dark\.(hall|sleeve)/, 24000],
 ];
 const rateOf = name => RATE.find(([re]) => re.test(name))?.[1] ?? 48000;
 const rank = name => ALWAYS.findIndex(re => re.test(name));

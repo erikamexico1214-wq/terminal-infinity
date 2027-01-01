@@ -1,4 +1,4 @@
-// Information points: map stands, check-in machines, maps that somebody left on a desk.
+// Information points: map stands, check-in machines, maps that somebody left on a desk. And in the rotunda, the machine that buys.
 //
 // They came after the halls had been baked, so they are in none of the packs in assets/mod. withExtras() puts them into a module when
 // it is loaded, in a dressing group of their own which a hall has or has not (World.infoAt). From then on they are furniture like all
@@ -16,13 +16,15 @@ const DEG = Math.PI / 180;
 export const FACES = {
   map_stand: { t: 'notice', p: [0, 1.3466, -.0033], w: .300, h: .200, tilt: -14 * DEG, notice: { look: 'map', icon: 'info', title: 'Terminal map', body: ['Please take one.'] } },
   kiosk_checkin: { t: 'kiosk', p: [0, 1.3794, .1156], w: .330, h: .528, tilt: -12 * DEG },
+  // The first face is the one that is told what to show; `foot` becomes the place the casing stands on, from which src/game/exchange.js works. AT in pipeline/kit/props_exchange.py has the same numbers.
+  exchange: [{ t: 'exchange', p: [.199, 1.512, .2352], w: .470, h: .520, foot: true }, { t: 'exchange_sign', p: [0, 1.988, .2812], w: .880, h: .262 }, { t: 'exchange_plate', p: [.020, .952, .3354], w: .190, h: .046 }],
 };
 /** Anchors for all faces of a list of places, in the order of the places: the n-th machine of a hall has the n-th kiosk anchor. */
 function faces(place) {
-  return place.filter(([prop]) => FACES[prop]).map(([prop, x, y, z, turn, k = 1]) => {
-    const { p, w, h, ...rest } = FACES[prop], c = Math.cos(turn), s = Math.sin(turn);
-    return { ...rest, p: [x + (p[0] * c + p[2] * s) * k, y + p[1] * k, z + (p[2] * c - p[0] * s) * k], r: turn, w: w * k, h: h * k };
-  });
+  return place.filter(([prop]) => FACES[prop]).flatMap(([prop, x, y, z, turn, k = 1]) => [FACES[prop]].flat().map(({ p, w, h, foot, ...rest }) => {
+    const c = Math.cos(turn), s = Math.sin(turn);
+    return { ...rest, ...(foot && { foot: [x, y, z] }), p: [x + (p[0] * c + p[2] * s) * k, y + p[1] * k, z + (p[2] * c - p[0] * s) * k], r: turn, w: w * k, h: h * k };
+  }));
 }
 /** A lit directory board (directory_totem): its picture, which the engine keeps up to date, on both sides. */
 const board = (x, z, turn) => ({ t: 'plan', p: [x + .0775 * Math.sin(turn), 1.265, z + .0775 * Math.cos(turn)], r: turn, w: .720, h: 1.2545, two: true, d: .155 });
@@ -44,7 +46,9 @@ export const EXTRAS = {
   // Around a column: the stand beside the directory board, the machines where the hall goes on.
   junction: hall([at('map_stand', 4.86, 8.12, 211), at('kiosk_checkin', 7.35, 5.75, 205), at('kiosk_checkin', 8.12, 5.39, 205)], board(5.60, 7.60, 35 * DEG)),
   // The stand where one comes in from the first hall, opposite the one out there; the machines between the bridge and the information desk; and a handful on the desk.
-  hub: hall([at('map_stand', 11.05, -4.86, 55), at('kiosk_checkin', -3.79, 9.95, 90), at('kiosk_checkin', -3.79, 10.85, 90), at('map_fan', -6.585, 9.162, 128, 1.1)]),
+  // The exchange has its back against the column between the way out and the meeting point and faces the middle: whoever stands in front of the Machine, or comes
+  // in from the first hall, has both of them in one glance, the warm one and next to it the cold one.
+  hub: hall([at('exchange', -7.11, -4.98, 55), at('map_stand', 11.05, -4.86, 55), at('kiosk_checkin', -3.79, 9.95, 90), at('kiosk_checkin', -3.79, 10.85, 90), at('map_fan', -6.585, 9.162, 128, 1.1)]),
   // Beside a drink that somebody has finished.
   lounge: hall([at('map_folded', 5.06, -9.29, 45, .521)]),
 };

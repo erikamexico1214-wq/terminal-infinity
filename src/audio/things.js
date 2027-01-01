@@ -21,9 +21,9 @@ export const SURGE = { charge: 0, cut: 6.55, hit: 6.8, end: 9 };
 // --- small parts ---------------------------------------------------------------------------------------------------
 const PLATE = [[318, .07, .8], [612, .06, .9], [1130, .045, 1], [1890, .03, .9], [3120, .02, .8], [4850, .012, .6]];
 /** A piece of sheet steel, never exactly the same piece. */
-const steel = (r, size = 1) => PLATE.map(([f, t60, a]) => [f * size * r.range(.95, 1.05), t60, a]);
+export const steel = (r, size = 1) => PLATE.map(([f, t60, a]) => [f * size * r.range(.95, 1.05), t60, a]);
 /** Relay contactor in a steel cabinet: the biggest switch in the building. */
-function relay(out, at, amp, r, size = 1) {
+export function relay(out, at, amp, r, size = 1) {
   const cabinet = [[61, .26, 1], [97, .2, .9], [154, .14, .7], [310, .1, .6], [640, .07, .6], [1420, .045, .6], [2900, .028, .5]];
   strike(out, at, retuned(cabinet, size), .0007, amp, r, .04);
   strike(out, at + .013, steel(r), .0004, amp * .35, r, .03);

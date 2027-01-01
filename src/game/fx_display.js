@@ -38,7 +38,7 @@ export const LINES = [
   ['ONE MORE', 'NOT LONG NOW', 'WIPE YOUR FEET', 'YOU LEFT|THE LIGHT ON'],
   ['THANK YOU|FOR WAITING', 'NOBODY MOVE'],
 ];
-const GIVE = ['▼ PUT IT HERE ▼', 'IS THAT MINE?', '▼ JUST BELOW ▼'];
+const GIVE = ['▼ PUT IT HERE ▼', 'IS THAT MINE?', '▼ JUST BELOW ▼', 'DO NOT|SELL THEM'];
 
 export class Display {
   constructor() {

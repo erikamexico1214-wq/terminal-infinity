@@ -123,9 +123,45 @@ export const SURFACES = {
       drag(out, r, .03, .06, 2600, .05);
     },
   },
+  // Long grass, wet up to the ankle. The foot goes in through the stalks, and they close behind it; the ground gives; dew is pressed out and
+  // comes back; a few stems of last year snap. Nothing in it has a note.
+  grass: {
+    lufs: -31.5, takes: 7,
+    heel(out, r) {
+      const rush = r.range(.10, .15);
+      stalks(out, r, 0, rush, 1, r.range(2900, 3900));
+      const down = rush * .62;
+      strike(out, down, [[54, .085, 1], [86, .06, .8], [139, .04, .4]], .0085, .9, r, .1);
+      puff(out, down - .004, .010, .07, .34, r, ['lp', 420, .7, 'hp', 70, .7]);
+      puff(out, down + .012, .012, .05, .12, r, ['bp', r.range(820, 1150), 1.1]); // wet
+      for (let i = 0, n = r.int(2, 5); i < n; i++) snap(out, r, down + r.range(0, .09), .16 * r() ** 1.5);
+    },
+    ball(out, r) {
+      strike(out, .006, [[61, .07, .8], [104, .05, .6]], .009, .5, r, .1);
+      puff(out, .002, .012, .06, .2, r, ['lp', 520, .7, 'hp', 90, .7]);
+      puff(out, .02, .014, .06, .10, r, ['bp', r.range(1000, 1500), 1]);
+      stalks(out, r, .02, r.range(.2, .3), .8, r.range(3300, 4600)); // … and out again
+      for (let i = 0, n = r.int(1, 4); i < n; i++) snap(out, r, r.range(.01, .22), .12 * r() ** 1.5);
+      for (let i = 0, n = r.int(1, 4); i < n; i++) ring(out, r.range(.1, .33), r.range(1500, 3400), r.range(.006, .014), .05 * r(), 0); // drops, shaken off
+    },
+  },
 };
+/** Blades against leather: a rush of noise that is nowhere quite even, because every one of them lets go by itself. */
+function stalks(out, r, at, seconds, amp, hz) {
+  const x = white(mono(seconds), r), low = unsteady(x.length, 70, r), fine = unsteady(x.length, 420, r);
+  filter(x, 'hp', 900, .7, 'bp', hz, .42, 'lp', 7600, .6);
+  for (let i = 0; i < x.length; i++) x[i] *= (.2 + .8 * Math.abs(low(i))) * (.35 + .65 * Math.abs(fine(i)));
+  shape(x, (_, u) => Math.sin(Math.PI * u ** .8) ** 1.2);
+  add(out, x, at, 1.1 * amp);
+}
+/** A dry stem. */
+function snap(out, r, at, amp) {
+  const f = r.range(1300, 3800);
+  ring(out, at, f, r.range(.002, .006), amp);
+  ring(out, at + .0004, f * r.range(1.5, 2.3), .002, amp * .7);
+}
 
-const RINGS = { metal: .55, wood: .3 }; // seconds; anything else is over in .22
+const RINGS = { metal: .55, wood: .3, grass: .42 }; // seconds; anything else is over in .22
 export const STEP_RECIPES = {
   // Cloth and straps moving with each stride: almost nothing, but without it the body is missing.
   ...takes('cloth', 5, r => {

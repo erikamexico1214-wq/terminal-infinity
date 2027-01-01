@@ -1,9 +1,10 @@
 // One run through the terminal: waking up, looking, carrying, paying, going home, and doing it again.
 //
 //   title ──start──▶ wake ──▶ play ◀──▶ (paused by main.js) ──fifth crystal──▶ surge ──▶ open ──step through──▶ home ──▶ end
+//                                └──sells what is not his to sell──▶ sale ──▶ forbidden ──▶ waking ──▶ field ──▶ end
 //
 // This file owns the rules. What things look like lives in crystals/machine/portal, what the rooms do in world/rooms, what the
-// people do in travellers, and when the building reacts in director.
+// people do in travellers, and when the building reacts in director. The other ending (docs/PART2.md) is in forbidden and meadow.
 import * as THREE from 'three';
 import { LANDMARKS, World } from '../world/world.js';
 import { CELL } from '../render/surface.js';
@@ -17,10 +18,12 @@ import { Director, SURGE } from './director.js';
 import { hash01 } from '../core/rng.js';
 import { Player, EYE } from './player.js';
 import { SoloWorld } from './solo.js';
+import { Forbidden } from './forbidden.js';
+import { Meadow } from './meadow.js';
 
 const HOLDS = ['baggage', 'dutyfree', 'lounge', 'security', 'jetway'];                    // module with the anchor of each crystal
 const LANDMARK_OF = { jetway: 'gate_inf' };
-const REACH = 2.15, SIGNED = new Set(['way', 'gate', 'fids', 'ad_v', 'ad_h', 'exit', 'notice', 'lane', 'carousel', 'kiosk', 'plan']);
+const REACH = 2.15; export const SIGNED = new Set(['way', 'gate', 'fids', 'ad_v', 'ad_h', 'exit', 'notice', 'lane', 'carousel', 'kiosk', 'plan', 'exchange', 'exchange_sign', 'exchange_plate']);
 const WARM = [1.0, .62, .32], MORNING = [1.7, 1.42, 1.08], clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ease = x => x * x * (3 - 2 * x), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 
@@ -40,6 +43,7 @@ export class Game {
     this.machine = new Machine({ lib, shared, renderer }); this.scene.add(this.machine.group); this.machine.onEvent = (n, d) => this.machineEvent(n, d);
     this.portal = new Portal({ shared, renderer }); this.scene.add(this.portal.group);
     this.rooms = new Rooms({ lib, shared, world, audio, renderer }, x.rooms.single, x.rooms.many); this.travellers.flowAt = (a, b, o) => this.rooms.flowAt(a, b, o); this.signSets = new Map(); this.things = new Things(this);
+    const E = x.kit.Exchange; this.exchange = E ? new E({ lib, shared, renderer }) : null; if (E) { this.scene.add(this.exchange.object); this.exchange.onEvent = (n, d) => this.exchangeEvent(n, d); } this.forbidden = new Forbidden(this); this.meadow = new Meadow(this); this.field = null;
     world.onCell = c => this.onCell(c); world.offCell = c => this.offCell(c);
     // the other side
     const hs = this.homeScene = new THREE.Scene(); hs.matrixWorldAutoUpdate = false; hs.matrixAutoUpdate = false; this.homeWorld = new SoloWorld({ library: lib, shared, host: world }, 'home', 4, 2); hs.add(this.homeWorld.group); this.homeWorld.update(new THREE.Vector3(4 * CELL, 0, 2 * CELL), 0); this.home = new x.rooms.home({ lib, shared, world: this.homeWorld, audio, renderer }); this.home.attach(this.homeWorld.list[0]);
@@ -59,8 +63,8 @@ export class Game {
     const R = this.renderer, places = ['hub', 'gate_a', 'gate_b', 'transit', 'junction', 'bridge', ...HOLDS, 'gate_inf'], bare = [], show = root => root.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; bare.push(o); } }), dress = () => { for (const o of bare) o.frustumCulled = true; bare.length = 0; };
     for (const m of this.people.models?.values() || []) { R.initTexture(m.color); R.initTexture(m.normal); } this.reset(1); this.state = 'warm'; const total = places.length + 1; let n = 0;
     for (const name of places) {
-      const at = this.world.locate(name, 0, 0) || [0, 1]; this.player.place(at[0] * CELL + (name === 'hub' ? 6 : 1), at[1] * CELL + (name === 'hub' ? 0 : 1), Math.PI / 2); this.settle(); if (name === 'hub') { this.portal.group.visible = true; this.portal.open(.01); } this.update(1 / 60, null); if (name === 'hub') { this.machine.warm?.(true); this.portal.warm?.(true); }
-      show(this.scene); if (R.extensions?.has('KHR_parallel_shader_compile')) await R.compileAsync(this.scene, this.cam); this.render(1 / 60); this.signs?.flush?.(); dress(); if (name === 'hub') { this.machine.warm?.(false); this.portal.warm?.(false); this.portal.reset(); this.portal.group.visible = false; } progress(++n / total); await breath();
+      const at = this.world.locate(name, 0, 0) || [0, 1]; this.player.place(at[0] * CELL + (name === 'hub' ? 6 : 1), at[1] * CELL + (name === 'hub' ? 0 : 1), Math.PI / 2); this.settle(); if (name === 'hub') { this.portal.group.visible = true; this.portal.open(.01); } this.update(1 / 60, null); if (name === 'hub') { this.machine.warm?.(true); this.portal.warm?.(true); this.exchange?.warm?.(true); }
+      show(this.scene); if (R.extensions?.has('KHR_parallel_shader_compile')) await R.compileAsync(this.scene, this.cam); this.render(1 / 60); this.signs?.flush?.(); dress(); if (name === 'hub') { this.machine.warm?.(false); this.exchange?.warm?.(false); this.portal.warm?.(false); this.portal.reset(); this.portal.group.visible = false; } progress(++n / total); await breath();
     }
     show(this.homeScene); if (R.extensions?.has('KHR_parallel_shader_compile')) await R.compileAsync(this.homeScene, this.cam); this.state = 'home'; this.player.place(4 * CELL, 2 * CELL, 0); this.player.update(0, this.still); this.render(1 / 60); dress(); this.reset(1); this.state = 'title'; progress(1); await breath();
   }
@@ -68,8 +72,8 @@ export class Game {
   // ------------------------------------------------------------------ runs
   /** Everything back to 3:14. Nothing is created or destroyed on the graphics card. */
   reset(seed) {
-    this.seed = seed; const w = this.world; this.travellers.clear(); this.rooms.release(); w.clear(); w.setSeed(seed); w.time = (seed % 97) * 3.7; w.level[0] = w.level[1] = 1; this.director.reset(seed); this.player.reset(); this.rooms.reset(); this.things.reset();
-    this.carried = []; this.deposited = [false, false, false, false, false]; this.taken = [false, false, false, false, false]; this.order = []; this.payed = []; this.last = false; this.clock = 0; this.gates = 0; this.passed = new Set(); this.busy = 0; this.queue = 0; this.collecting = -1; this.prompt = null; this.wakeT = 0; this.passShown = false; this.homeT = 0; this.ticked = false; this.openT = 0; this.stats = null; this.gathering = false; this.push = 0;
+    this.meadow.leave(); this.seed = seed; const w = this.world; this.forbidden.reset(); this.exchange?.reset(); this.machine.dim = 1; this.travellers.alone = false; this.travellers.clear(); this.rooms.release(); w.clear(); w.setSeed(seed); w.time = (seed % 97) * 3.7; w.level[0] = w.level[1] = 1; this.director.reset(seed); this.player.reset(); this.rooms.reset(); this.things.reset();
+    this.carried = []; this.sold = []; this.wait = 0; this.deposited = [false, false, false, false, false]; this.taken = [false, false, false, false, false]; this.order = []; this.payed = []; this.last = false; this.clock = 0; this.gates = 0; this.passed = new Set(); this.busy = 0; this.queue = 0; this.collecting = -1; this.prompt = null; this.wakeT = 0; this.passShown = false; this.homeT = 0; this.ticked = false; this.openT = 0; this.stats = null; this.gathering = false; this.push = 0;
     for (const c of this.crystals) c.reset(); this.machine.reset(); this.portal.reset(); this.portal.group.visible = false; this.home.reset?.(); this.syncMachine(); this.glow(); this.pipe.look.fade.set(0, 0, 0, 0); this.pipe.look.tint.set(1, 1, 1); this.player.world = w; this.travellers.enabled = true;
   }
   /** The first look at the place: the rotunda from the hall, nobody awake. */
@@ -82,9 +86,9 @@ export class Game {
     this.reset(seed); this.state = 'wake'; this.wakeT = 0; this.world.update(this.v.set(CELL, 0, 0), 0); const s = this.seat = [CELL - 2, 3, -Math.PI / 2, CELL - 2.6, 3];
     this.player.place(s[3], s[4], Math.atan2(s[3], s[4]), -.05); this.player.frozen = true; this.settle();
   }
-  /** A run as plain data, or null when there is nothing worth keeping. Whoever has paid for the fifth finds it in their hand again. */
+  /** A run as plain data, or null when there is nothing worth keeping. Whoever has paid for the fifth finds it in their hand again, and so does whoever was just selling them. */
   snapshot() {
-    if (!['wake', 'play', 'surge', 'open'].includes(this.state)) return null; const p = this.player, fifth = this.state === 'surge' || this.state === 'open' || this.last, last = this.order[4], dep = this.deposited.slice(), carried = this.carried.slice(); if (fifth) { const id = this.payed.at(-1) ?? last; dep[id] = false; carried.push(id); }
+    if (!['wake', 'play', 'surge', 'open', 'sale', 'forbidden'].includes(this.state)) return null; const p = this.player, fifth = this.state === 'surge' || this.state === 'open' || this.last, last = this.order[4], dep = this.deposited.slice(), carried = [...this.carried, ...this.sold]; if (fifth) { const id = this.payed.at(-1) ?? last; dep[id] = false; carried.push(id); }
     return { v: 1, seed: this.seed, clock: this.clock, order: this.order, carried, deposited: dep, payed: fifth ? this.payed.slice(0, -1) : this.payed, at: [p.pos.x, p.pos.z, p.yaw, p.pitch], distance: p.distance, gates: this.gates, passed: [...this.passed], noticed: this.travellers.noticed, things: this.things.snapshot() };
   }
   /** Carry on from a snapshot. Returns false if it makes no sense. */
@@ -129,8 +133,9 @@ export class Game {
     }
     const c = w.cell(h[0], h[1]); this.hub = c || null; const def = this.lib.modules.get('hub'), m = def.machine ??= def.anchors.find(a => a.t === 'machine') || { p: [0, 0, 0], r: Math.PI / 2 }, g = def.portal ??= def.anchors.find(a => a.t === 'portal') || { p: [2.6, 0, 0], r: Math.PI / 2 };
     this.machinePos.set(h[0] * CELL + m.p[0], m.p[1], h[1] * CELL + m.p[2]); this.machine.group.visible = !!c; this.machine.group.position.copy(this.machinePos); this.machine.group.rotation.y = m.r || 0; this.portal.group.position.set(h[0] * CELL + g.p[0], g.p[1], h[1] * CELL + g.p[2]); this.portal.group.rotation.y = g.r || 0;
+    const X = this.exchange; if (X) { const a = def.exchangeAt ??= def.anchors.find(a => a.t === 'exchange') || null; X.place(this.world, a && c ? c : null, a); if (c?.key !== this.exchangeKey) { this.exchangeKey = c?.key; X.dirty = true; } }
   }
-  syncMachine() { this.machine.setState({ inserted: this.deposited, carried: [0, 1, 2, 3, 4].map(i => this.carried.includes(i)) }); this.ui?.setCrystals({ carried: [0, 1, 2, 3, 4].map(i => this.carried.includes(i)), deposited: this.deposited }); }
+  syncMachine() { const has = l => [0, 1, 2, 3, 4].map(i => l.includes(i)); this.machine.setState({ inserted: this.deposited, carried: has(this.carried) }); this.ui?.setCrystals({ carried: has(this.carried), deposited: this.deposited, sold: has(this.sold) }); }
   /** Light that crystals and the Machine have baked into their rooms, in their colour, for as long as they are there. */
   glow() { const S = this.world.special; for (let i = 0; i < 5; i++) { const a = S[HOLDS[i]] ??= new Float32Array(3), k = this.taken[i] ? 0 : 1; for (let j = 0; j < 3; j++) a[j] = CRYSTALS[i].color[j] * k; } S.gate_inf = S.jetway; const h = S.hub ??= new Float32Array(3); for (let j = 0; j < 3; j++) h[j] = WARM[j]; }
 
@@ -143,12 +148,13 @@ export class Game {
     for (const i of this.things.interactables()) { if (i.enabled === false || Math.hypot(i.pos.x - P.x, i.pos.z - P.z) > i.radius) continue; const s = look(i.pos, i.radius + 1.7, .925) - .17; if (s > bs) { bs = s; best = { kind: 'thing', verb: i.verb, use: i }; } }                   // a button that somebody needs comes before a newspaper that lies next to it
     if (this.hub && this.carried.length && !this.machine.moving && this.machine.canInteract(cam)) { const s = 1.05; if (s > bs) { bs = s; best = { kind: 'machine', verb: `Insert ${CRYSTALS[this.carried[0]].name}` }; } }
     else if (this.hub && !this.carried.length && this.stage < 5 && !(this.things.pressed > 0) && bs < .86 && !this.machine.moving && this.machine.canInteract(cam)) best = { kind: 'press', verb: 'Press a button' };
+    const X = this.exchange; if (X && bs < 1 && (X.state === 'idle' || X.state === 'offer') && X.canInteract(cam)) best = !this.carried.length ? { kind: 'rates', verb: 'Read the rates', bright: true } : X.state === 'idle' ? { kind: 'sell', verb: this.carried.length > 1 ? 'Sell your crystals' : 'Sell your crystal', bright: true } : { kind: 'sell', verb: this.carried.length > 1 ? 'Sell them' : 'Sell it', bright: true };
     if (!best) for (let i = 0; i < 5; i++) if (!this.taken[i] && this.shown[i] && this.pose[i].locked && look(this.places[i], REACH + .35, .80) > 0) best = { kind: 'locked', id: i, verb: 'Reach in' };
     if (this.ui?.mapUp && (!best || best.kind === 'press')) return { kind: 'map', verb: 'Put it away' };                                      // with both hands full there is only what one came for
     return best;
   }
   interact() {
-    if (this.state !== 'play') return; const u = this.find(); if (!u) return; if (u.kind === 'crystal') this.take(u.id); else if (u.kind === 'room' || u.kind === 'thing') u.use.act(); else if (u.kind === 'leave') this.things.leave(); else if (u.kind === 'press') this.things.press(); else if (u.kind === 'map') this.ui.toggleMap(false); else if (u.kind === 'locked') this.outOfReach(u.id); else this.insert();
+    if (this.state !== 'play') return; const u = this.find(); if (!u) return; if (u.kind === 'crystal') this.take(u.id); else if (u.kind === 'room' || u.kind === 'thing') u.use.act(); else if (u.kind === 'leave') this.things.leave(); else if (u.kind === 'press') this.things.press(); else if (u.kind === 'map') this.ui.toggleMap(false); else if (u.kind === 'sell') this.sell(); else if (u.kind === 'rates') this.rates(); else if (u.kind === 'locked') this.outOfReach(u.id); else this.insert();
   }
   /** A hand is too short for the tunnel of a scanner. Say what would help. */
   outOfReach(i) { this.audio?.play('tubeTick', { pos: this.places[i], gain: .5 }); this.ui?.caption?.('Too far in. The belt would have to bring it out.', { seconds: 4.5, hint: true }); }
@@ -158,6 +164,22 @@ export class Game {
   insert() {
     if (this.busy > 0) return; const id = this.carried.shift(); this.deposited[id] = true; this.payed.push(id); this.busy = 2.7; const from = this.q.set(.22, -.24, -.55).applyMatrix4(this.cam.matrixWorld); this.machine.insert(id, from); this.syncMachine(); this.ui?.showCrystals?.(5); this.audio?.play('insert', { id, pos: this.machine.slot || this.machinePos }); this.last = this.deposited.every(Boolean);
   }
+  // ------------------------------------------------------------------ selling
+  rates() { if (this.wait > 0) return; this.wait = 3; const X = this.exchange; this.audio?.play('key', { pos: X.pos }); this.ui?.caption?.('It buys crystals. You have none that it would want.', { hint: true, seconds: 4 }); }
+  /** The first time it asks whether one means it. One may also walk away. */
+  sell() {
+    const X = this.exchange; if (this.busy > 0 || this.wait > 0) return; this.things.leave(true); this.ui?.toggleMap?.(false); this.ui?.togglePass?.(false);
+    if (X.state === 'idle') { X.offer(this.carried.slice()); this.wait = .8; this.audio?.play('key', { pos: X.pos }); this.audio?.prepareForbidden?.(); this.wantField?.(); this.ui?.tell?.(X.words?.() || ['Sell them?', 'You may also keep them.']); return; }
+    this.state = 'sale'; this.wait = 1.3; this.ui?.setPrompt(null); this.ui?.setGuide(null); this.prompt = null; this.selling = this.carried.slice(); X.buy(this.selling.slice(), this.q.set(.16, -.26, -.5).applyMatrix4(this.cam.matrixWorld).clone());
+  }
+  exchangeEvent(name, d = {}) {
+    const A = this.audio, X = this.exchange; if (name === 'take') { const i = this.carried.indexOf(d.id); if (i < 0) return; this.carried.splice(i, 1); this.sold.push(d.id); this.forbidden.cost = this.sold.length; A?.play('sell', { id: d.id, n: this.sold.length - 1, of: this.selling.length, pos: X.pos }); this.director.breathe(.45, .15, 1.1); this.syncMachine(); this.ui?.showCrystals?.(5); }
+    else if (name === 'paid') A?.play('paid', { pos: X.pos }); else if (name === 'sold') this.wait = 1;
+  }
+  /** Nothing is in the hand any more. A moment later the hum stops. */
+  condemn() { this.state = 'forbidden'; this.hum?.stop(.25); this.hum = null; this.world.pulse = null; this.ui?.caption?.(null); this.ui?.hideCrystals?.(); this.forbidden.start(this.exchange.pos); this.audio?.play('forbidden', { spots: this.forbidden.spots, calm: this.calm }); this.stats = { kind: 'sold', time: this.clock, distance: this.player.distance, gates: this.gates, noticed: this.travellers.noticed, read: this.things.read, order: this.order.slice(), sold: this.sold.slice(), paid: this.deposited.filter(Boolean).length }; }
+  /** One's feet do not obey, one's eyes do. */
+  rooted(input) { const s = this._rooted ??= { takeLook: o => (this.input?.takeLook ? this.input.takeLook(o) : this.still.takeLook(o)), move: { x: 0, y: 0 }, sprint: false, crouch: false }; return input ? s : this.still; }
   machineEvent(name) {
     const A = this.audio, pos = this.machinePos; if (name === 'crack') A?.play('glassCrack', { pos }); else if (name === 'burst') { A?.play('glassBurst', { pos }); this.push = 1; } else if (name === 'open') this.openPortal();
   }
@@ -189,17 +211,17 @@ export class Game {
   }
 
   // ------------------------------------------------------------------ frame
-  step({ foot, speed, crouch }) { const p = this.player.pos, w = this.world; let surface = 'terrazzo'; if (this.state === 'home' || this.state === 'end') surface = 'wood'; else { const c = w.cellAt(p.x, p.z); surface = this.surfaceAt(c, p); } this.audio?.footstep({ surface, speed, foot: foot ? 1 : -1, crouch }); }
+  step({ foot, speed, crouch }) { const p = this.player.pos, w = this.world; let surface = 'terrazzo'; if (this.outdoors) surface = 'grass'; else if (this.state === 'home' || this.state === 'end') surface = 'wood'; else { const c = w.cellAt(p.x, p.z); surface = this.surfaceAt(c, p); } this.audio?.footstep({ surface, speed, foot: foot ? 1 : -1, crouch }); }
   surfaceAt(c, p) { if (!c) return 'terrazzo'; const o = this.r3 ??= [0, 0]; if (this.rooms.many.some(r => r.flowAt?.(p.x, p.z, o))) return 'metal'; const l = this.world.toLocal(c, p.x, p.z, o); if (c.name === 'jetway') return l[0] < -3.1 ? 'carpet' : 'rubber'; if (c.name === 'bridge') return l[1] > .95 && l[1] < 3.2 ? 'carpet' : 'terrazzo'; if (c.name === 'junction' && Math.abs(l[0]) < 4.6) return 'terrazzo'; if (['hub', 'security', 'baggage', 'dutyfree'].includes(c.name)) return 'terrazzo'; const dz = Math.abs(p.z - Math.round(p.z / 96) * 96); return dz > 5.2 && c.name !== 'transit' ? 'carpet' : 'terrazzo'; }
   spaceAt(c) { if (this.state === 'home' || this.state === 'end') return 'home'; if (!c) return 'concourse'; const P = this.player.pos, dz = Math.abs(P.z - Math.round(P.z / 96) * 96); if (c.name === 'dutyfree') { const l = this.world.toLocal(c, P.x, P.z, this.r3 ??= [0, 0]); if (l[1] < -5.7 && Math.abs(l[0]) < 6.2) return 'carpeted'; } return c.name === 'hub' ? 'hub' : c.name === 'bridge' ? 'bridge' : c.name === 'jetway' ? 'tunnel' : c.name === 'lounge' && dz > 5 ? 'carpeted' : 'concourse'; }
 
   /** @param dt seconds (already clamped)  @param input Input or null while nobody is steering */
   update(dt, input) {
     this.time += dt; this.shared.uTime.value = this.time % 3600; const s = this.state; this.input = input;
-    if (s === 'home' || s === 'end') return this.updateHome(dt, input); const p = this.player, w = this.world; this.prev.copy(p.pos); p.shake = this.director.shake; let steer = input || this.still;
-    if (s === 'title') { this.titleT += dt; const a = this.titleT * .045; p.pos.x = this.titleX(a); p.yaw = Math.PI / 2 + .16 + Math.sin(a * 1.3) * .035; p.pitch = .035; steer = this.still; } else if (s === 'wake') steer = this.wake(dt, input); else this.clock += dt;
+    if (this.outdoors) return this.meadow.update(dt, input); if (s === 'home' || s === 'end') return this.updateHome(dt, input); const p = this.player, w = this.world; this.prev.copy(p.pos); p.shake = this.director.shake; let steer = input || this.still;
+    if (s === 'title') { this.titleT += dt; const a = this.titleT * .045; p.pos.x = this.titleX(a); p.yaw = Math.PI / 2 + .16 + Math.sin(a * 1.3) * .035; p.pitch = .035; steer = this.still; } else if (s === 'wake') steer = this.wake(dt, input); else if (s === 'sale' || s === 'forbidden') { steer = this.rooted(input); if (s === 'sale') this.clock += dt; } else this.clock += dt;
     if (s === 'play' || s === 'surge' || s === 'open') this.carry(dt); p.update(dt, steer); if (s === 'title') p.cam.position.y = 1.5; else if (s === 'wake') this.pillow(); this.cam.updateMatrixWorld();
-    w.update(p.pos, dt); this.locateAll(); this.rules(dt); this.dress(dt);
+    w.update(p.pos, dt); this.locateAll(); this.rules(dt); if (!this.outdoors) this.dress(dt);
   }
   titleX(a) { return this.hubAt[0] * CELL + 10.6 - Math.sin(a) * .55; }
 
@@ -220,9 +242,12 @@ export class Game {
   }
 
   rules(dt) {
-    const s = this.state, p = this.player, ui = this.ui; if (this.busy > 0 && this.busy < 1e8) { this.busy -= dt; if (this.busy <= 0) { this.collecting = -1; if (this.last && s === 'play') this.surge(); } }
+    const s = this.state, p = this.player, ui = this.ui, X = this.exchange; if (this.wait > 0) this.wait -= dt; if (X?.dirty) { const set = this.signSets.get(this.exchangeKey); if (set || !this.signs) { X.dirty = false; set?.tell?.('exchange', 0, X.screen); } }
+    if (X?.state === 'offer' && s === 'play' && Math.hypot(p.pos.x - X.at.x, p.pos.z - X.at.z) > 1.9) { X.refuse(); this.wait = 0; this.ui?.tell?.(X.words?.() || ['You are keeping them, then.']); }
+    if (s === 'sale' && X.state === 'sold' && this.wait <= 0) this.condemn(); if (s === 'forbidden') { const e = this.forbidden.update(dt); if (e === 'cut') { this.pipe.look.fade.set(0, 0, 0, 1); this.ui?.eyelids?.(0); } else if (e === 'end') return this.meadow.enter(); }
+    if (this.busy > 0 && this.busy < 1e8) { this.busy -= dt; if (this.busy <= 0) { this.collecting = -1; if (this.last && s === 'play') this.surge(); } }
     if (s === 'play') {
-      const u = this.find(), verb = u?.verb || null; if (verb !== this.prompt) { this.prompt = verb; ui?.setPrompt(verb, u?.kind === 'map' ? 'map' : 'interact', !!u?.use?.t?.use.bright); }
+      const u = this.find(), verb = u?.verb || null; if (verb !== this.prompt) { this.prompt = verb; ui?.setPrompt(verb, u?.kind === 'map' ? 'map' : 'interact', !!(u?.bright || u?.use?.t?.use.bright)); }
       if (this.passAt > 0 && (this.passAt -= dt) <= 0 && !ui?.holding) { ui?.togglePass?.(true); this.passDown = 6.5; this.passFrom = p.distance; } if (this.passDown > 0 && ((this.passDown -= dt) <= 0 || (this.passDown < 2 && p.distance > this.passFrom + 2.2))) { this.passDown = 0; ui?.togglePass?.(false); }
       const c = this.world.cellAt(p.pos.x, p.pos.z); if (c && !this.passed.has(c.key)) { this.passed.add(c.key); this.gates += c.def.gates ??= Math.max(0, c.def.anchors.filter(a => a.t === 'gate').length); }
     }
@@ -237,7 +262,7 @@ export class Game {
     const rs = this.roomState; rs.stage = stage; rs.reduceFlashing = this.calm; rs.deposited = this.deposited; rs.state = this.state; this.rooms.update(dt, t, rs); this.things.update(dt);
     // crystals
     for (let i = 0; i < 5; i++) { const v = this.crystals[i], flying = v.taken && !v.done; v.object.visible = flying || (!this.taken[i] && this.shown[i]); if (!v.object.visible) continue; if (!flying) { v.object.position.copy(this.pose[i].pos); v.object.quaternion.copy(this.pose[i].quat); } v.object.updateMatrixWorld(); v.relight(w); v.update(t, dt, { near: i === D.id ? D.strength : 0, stage, reduceFlashing: this.calm, beat: i === 1 ? this.audio?.beat ?? null : null, breath: i === 2 ? this.audio?.breath ?? null : null }); }
-    if (this.hub) { this.machine.update(t, dt, { player: p.pos, camera: cam, reduceFlashing: this.calm, world: w }); } if (this.portal.group.visible) this.portal.update(t, dt, cam);
+    if (this.hub) { this.machine.update(t, dt, { player: p.pos, camera: cam, reduceFlashing: this.calm, world: w }); this.exchange?.update(t, dt, { player: p.pos, camera: cam, calm: this.calm, world: w }); } if (this.portal.group.visible) this.portal.update(t, dt, cam);
     this.lights(); const T = this.travellers; T.update(dt, { camera: cam, player: p.pos, stage: this.state === 'title' ? 0 : stage, target: D.id >= 0 ? this.places[D.id] : this.machinePos, machine: this.machinePos, playing });
     if ((this.tick = (this.tick | 0) + 1) % 11 === 0) this.signage(); this.signs?.tick(t, 1.6);
     const dim = !D.surge || D.surge.t < SURGE.cut ? 1 : D.surge.t < SURGE.hit ? 0 : .11;                                    // halls too far away to have lamps of their own go dark with the rest
@@ -247,10 +272,10 @@ export class Game {
   /** Strongest three glows near the eye become real lights for everything that moves. */
   lights() {
     const pt = this.shared.uPt.value, col = this.shared.uPtCol.value, e = this.cam.matrixWorld.elements, N = this.near; N.length = 0; const add = l => { if (!l || !(l.radius > 0)) return; const c = l.color.x + l.color.y + l.color.z; if (c < .002) return; const d2 = (l.pos.x - e[12]) ** 2 + (l.pos.y - e[13]) ** 2 + (l.pos.z - e[14]) ** 2; if (d2 > 3600) return; l.rank = c / (2 + d2); N.push(l); };
-    for (const v of this.crystals) if (v.object.visible) add(v.light); if (this.hub) add(this.machine.light); if (this.portal.group.visible) add(this.portal.light); N.sort((a, b) => b.rank - a.rank); for (let i = 0; i < 3; i++) { const l = N[i]; if (l) { pt[i].set(l.pos.x, l.pos.y, l.pos.z, 1 / l.radius); col[i].copy(l.color); } else { pt[i].set(0, 0, 0, 0); col[i].set(0, 0, 0); } }
+    for (const v of this.crystals) if (v.object.visible) add(v.light); if (this.hub) add(this.machine.light); if (this.portal.group.visible) add(this.portal.light); if (this.hub && this.exchange) add(this.exchange.light); add(this.forbidden.light); N.sort((a, b) => b.rank - a.rank); for (let i = 0; i < 3; i++) { const l = N[i]; if (l) { pt[i].set(l.pos.x, l.pos.y, l.pos.z, 1 / l.radius); col[i].copy(l.color); } else { pt[i].set(0, 0, 0, 0); col[i].set(0, 0, 0); } }
   }
   signage() {
-    const e = this.cam.matrixWorld.elements, P = this.player.pos; for (const c of this.world.list) { const s = this.signSets.get(c.key); if (!s) continue; const dx = c.cx * CELL - P.x, dz = c.cz * CELL - P.z, d = Math.hypot(dx, dz), seen = d < 26 || (-e[8] * dx - e[10] * dz) / d > .25; s.update({ stage: this.stage, looked: seen }); const q = this.director.surge; s.setPower(q ? (q.t < SURGE.cut ? 1 : q.t < SURGE.hit ? .02 : .35) : c.p.kind === 'dark' ? .9 : 1, clamp(c.own, 0, 1.4)); }
+    const e = this.cam.matrixWorld.elements, P = this.player.pos; for (const c of this.world.list) { const s = this.signSets.get(c.key); if (!s) continue; const dx = c.cx * CELL - P.x, dz = c.cz * CELL - P.z, d = Math.hypot(dx, dz), seen = d < 26 || (-e[8] * dx - e[10] * dz) / d > .25; s.update({ stage: this.stage, looked: seen }); const q = this.director.surge; s.setPower(this.forbidden.running ? clamp(c.own * 1.5, .02, 1) : q ? (q.t < SURGE.cut ? 1 : q.t < SURGE.hit ? .02 : .35) : c.p.kind === 'dark' ? .9 : 1, clamp(c.own, 0, 1.4)); }
   }
   /** Ways back to the Machine that a passenger would notice: the horizon tick and the arrow on the boarding pass. */
   way(dt, playing) {
@@ -262,11 +287,11 @@ export class Game {
     h.speed = p.speed; h.sprinting = p.sprinting; h.crouching = p.crouching; h.stamina = p.stamina; h.space = this.spaceAt(c); const dz = Math.abs(P.z - Math.round(P.z / 96) * 96); h.nearWindow = c?.name === 'bridge' ? .9 : clamp((dz - 4) / 7.5) * (c && ['gate_a', 'gate_b', 'gate_inf', 'junction', 'lounge'].includes(c.name) ? 1 : .35); h.stage = this.stage; h.remaining = this._left; h.paused = false; h.frozenCrowd = this.travellers.frozenCrowd;
     h.machine.dist = Math.hypot(P.x - this.machinePos.x, P.z - this.machinePos.z); h.machine.inserted = this.deposited.reduce((a, b) => a + b, 0); if (D.id >= 0) { const q = this.cry; q.id = D.id; q.pos = this.places[D.id]; q.dist = D.dist; q.strength = D.strength; h.crystal = q; } else h.crystal = null;
     let lit = 0; const cx = Math.round(P.x / CELL), cz = Math.round(P.z / CELL); for (let k = 0; k < 4; k++) { const q = this.tubes[k], n = w.cell(cx + (k >> 1) - (P.x < cx * CELL ? 1 : 0), cz); q.level = n && n.name !== 'bridge' ? (n.p.kind === 'failing' ? n.own / n.p.own : n.own * (.3 + .7 * n.fl)) : 0; q.failing = n?.p.kind === 'failing'; q.pos.x = n ? n.cx * CELL + (k & 1 ? 4 : -4) : 0; q.pos.z = cz * CELL + (k & 1 ? 2.2 : -2.2); if (n && n.cx === cx) lit = n.own; } h.darkness = clamp(1 - lit / .7);
-    if (!this.hum && this.hub) this.hum = A.loop('machine', 'machine', { pos: this.machinePos, gain: 1 }); this.hum?.set({ pos: this.machinePos, gain: this.state === 'open' ? .0 : 1 }); A.update(dt, h);
+    h.carried = this.carried.length; h.sold = this.sold.length; if (!this.hum && this.hub && this.state !== 'forbidden') this.hum = A.loop('machine', 'machine', { pos: this.machinePos, gain: 1 }); this.hum?.set({ pos: this.machinePos, gain: this.state === 'open' ? .0 : 1 }); A.update(dt, h);
   }
 
   /** While paused the building goes on murmuring behind a closed door. Returns false when time itself has to stop (the surge is timed by its sound). */
-  murmur(dt) { if (this.state === 'surge' || this.machine?.moving) return false; this.heard.paused = true; this.audio?.update(dt, this.heard); return true; }
+  murmur(dt) { if (['surge', 'sale', 'forbidden', 'waking'].includes(this.state) || this.machine?.moving) return false; this.heard.paused = true; this.audio?.update(dt, this.heard); return true; }
 
   updateHome(dt, input) {
     const p = this.player, t = this.homeT += dt, hw = this.homeWorld, H = this.home, L = this.pipe.look, ending = this.state === 'end'; L.flash = Math.max(0, L.flash - dt * 1.1); L.exposure = damp(L.exposure, 1, 1, dt); if (!ending) p.update(dt, input || this.still); hw.time = this.time; hw.update(p.pos, 0);
@@ -280,6 +305,7 @@ export class Game {
   rest(dt) { const a = this.restFrom, b = this.restTo, c = this.cam; if (!b) return; a.t += dt; const k = ease(clamp(a.t / 7)); c.position.lerpVectors(a.pos, b.pos, k); c.position.y += Math.sin(this.time * .8) * .0025; c.quaternion.slerpQuaternions(a.quat, b.quat, k); const f = a.fov + (b.fov - a.fov) * k; if (Math.abs(f - c.fov) > .01) { c.fov = f; c.updateProjectionMatrix(); } c.updateMatrixWorld(); }
 
   render(dt) {
+    if (this.outdoors) { const F = this.meadow.field, e = this.cam.matrixWorld.elements; this.contact.set(e[12], 0, e[14]); this.shared.uHaze.value.set(0, 0, 0); this.pipe.render(F.scene || (this.nothing ??= new THREE.Scene()), this.cam, dt, { clear: F.clear, contactCenter: this.contact }); return; }
     const inside = this.state === 'home' || this.state === 'end', scene = inside ? this.homeScene : this.scene; if (!inside && this.portal.group.visible && this.portal.openness > .001) this.lookThrough(); scene.updateMatrixWorld(); const e = this.cam.matrixWorld.elements; this.contact.set(e[12], 0, e[14]); this.shared.uHaze.value.set(.05, .055, .052).multiplyScalar(inside ? .2 : 1); this.pipe.render(scene, this.cam, dt, { clear: inside ? this.homeClear : this.clear, contactCenter: this.contact });
   }
   quietDown() { this.hum?.stop(.3); this.hum = null; this.morning?.stop(.6); this.morning = null; this.voice?.stop(.3); this.voice = null; this.shut = false; }

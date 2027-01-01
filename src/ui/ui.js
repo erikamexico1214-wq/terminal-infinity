@@ -16,6 +16,7 @@ import { BoardingPass, heading, metres } from './pass.js';
 import { TerminalMap } from './map.js';
 import { Reader } from './reader.js';
 import { Ending, Pause, Title } from './screens.js';
+import { Lids, PartTwo } from './field.js';
 import { Settings, SettingsSheet } from './settings.js';
 import { Touch } from './touch.js';
 import { PadNav } from './padnav.js';
@@ -69,11 +70,12 @@ export class UI extends EventTarget {
     const hooks = { sound: (n, o) => this.sound(n, o), reduced: () => this.calm };
     this.pass = new BoardingPass(this.inner, hooks); this.map = new TerminalMap(this.inner, hooks); this.reader = new Reader(this.inner, hooks); this.hasMap = false;
     for (const p of [this.map, this.reader]) this.inner.insertBefore(p.view, this.hud.root);                     // they are large: the verb lies on them
+    this.two = new PartTwo(); this.grab.after(this.two.root);                                                   // they stand in the picture: whatever one holds is nearer
     this.hint = el('div.ti-hint', { role: 'status', html: icon('mouse') });
     this.hint.append(this.hintText = el('span'));
     this.inner.append(this.hint);
     this.thumbs = new Touch(this.inner, this.touch, { action: (name, pressed) => this.onThumb(name, pressed), passKey: (down, at) => this.passKey(down, at), mapKey: (down, at) => this.mapKey(down, at) });
-    this.veil = el('div.ti-fade'); this.inner.append(this.veil);
+    this.lids = new Lids(); this.veil = el('div.ti-fade'); this.inner.append(this.lids.root, this.veil);
     this.captions = new Captions(this.inner);
 
     const sound = n => this.sound(n), settings = () => this.openSettings();
@@ -193,21 +195,25 @@ export class UI extends EventTarget {
   setError(title = 'Gate closed', message = 'This browser cannot draw the terminal. It needs WebGL 2.', retry = null) { this.ready = false; this.title.fail(title, message, retry); }
 
   showTitle() {
-    this.go('title'); this.title.tear(false); this.lower(); this.hud.reset(); this.caption(null);
+    this.go('title'); this.title.tear(false); this.partTwo(false, { instant: true }); this.eyelids(1); this.lower(); this.hud.reset(); this.caption(null);
     if (this.title.ready && this.device !== 'touch') this.focus(this.title.ticket);
   }
   showHUD() { if (this.state !== 'hud') this.go('hud'); }
   /** Only while walking; from anywhere else it does nothing, so it is safe to call whenever the pointer lock is lost. */
   showPause() { if (this.state !== 'hud') return; this.go('pause'); this.focus(this.pause.resume); }
   hidePause() { if (this.state === 'pause') this.go('hud'); }
-  /** stats: { time (s), distance (m), gates, noticed, read, order: [crystal ids, first found first] } */
+  /**
+   * stats: { time (s), distance (m), gates, noticed, read, order: [crystal ids, first found first] }
+   * The other ending: also { kind: 'sold', sold: [ids in the order they were sold], paid: how many the Machine had been given }. Its heading is partTwo().
+   */
   showEnding(stats) {
+    this.partTwo(stats?.kind === 'sold');
     this.ending.set(stats, Math.min(2, window.devicePixelRatio || 1));
     this.lower(); this.hud.reset(); this.caption(null); this.go('ending');
     this.focus(this.ending.go, this.calm ? 50 : 1500);                      // after the words have been read
   }
   /** Forget the run: empty pass, no map, empty lozenges, no captions. Settings stay. */
-  reset() { this.lower(); this.pass.set({ stamps: [0, 0, 0, 0, 0], machine: null }); this.giveMap(false); this.map.reset(); this.hud.reset(); this.caption(null); this.thumbs.release(true); }
+  reset() { this.partTwo(false, { instant: true }); this.eyelids(1); this.lower(); this.pass.set({ stamps: [0, 0, 0, 0, 0], machine: null }); this.giveMap(false); this.map.reset(); this.hud.reset(); this.caption(null); this.thumbs.release(true); }
 
   leave() {
     if (!this.ready || this.leaving || this.state !== 'title') return;
@@ -252,10 +258,10 @@ export class UI extends EventTarget {
   // --- while walking ----------------------------------------------------------------------------------------------------
   /** Verb for the thing in front of you, or null. 'Take the crystal' */
   setPrompt(verb, action = 'interact', bright = false) { this.hud.setPrompt(verb || null, action, bright); this.thumbs.setPrompt(!!verb && action === 'interact'); }
-  /** { carried: [bool x5], deposited: [bool x5], hold?: true to keep the lozenges up }. Also stamps and punches the pass. */
+  /** { carried: [bool x5], deposited: [bool x5], sold?: [bool x5], hold?: true to keep the lozenges up }. Also stamps, punches and cancels the pass. */
   setCrystals(state) {
     const news = this.hud.setCrystals(state, this.state !== 'hud'); if (news) this.captions.live.textContent = news;
-    this.pass.set({ stamps: [0, 1, 2, 3, 4].map(i => state.deposited?.[i] ? 2 : state.carried?.[i] ? 1 : 0) });
+    this.pass.set({ stamps: [0, 1, 2, 3, 4].map(i => state.sold?.[i] ? 3 : state.deposited?.[i] ? 2 : state.carried?.[i] ? 1 : 0) });
   }
   /** Bring the lozenges up for a few seconds without a change. */
   showCrystals(seconds) { this.hud.showCrystals(seconds); }
@@ -266,7 +272,7 @@ export class UI extends EventTarget {
     this.hud.setGuide(guide);
     if (guide) { this.way ||= { machine: null }; this.way.machine = guide; this.pass.set(this.way); } else this.pass.set(NO_WAY);
   }
-  /** Any of { name, from, to, gate, seat, flight, date, group, stamps: [0|1|2 x5], machine: {bearing, distance, label}|null } */
+  /** Any of { name, from, to, gate, seat, flight, date, group, stamps: [0|1|2|3 x5], machine: {bearing, distance, label}|null }; a stamp is none, there, paid in or sold */
   setPass(data) { this.pass.set(data); }
 
   /** Raise or lower the pass. Returns whether it is up. */
@@ -325,6 +331,15 @@ export class UI extends EventTarget {
 
   /** text may contain runs of ▒ for words nobody could make out. options: { seconds, speaker }. null clears. Not on the title. */
   caption(text, options) { if (!text || this.state !== 'title') this.captions.say(text, options); }
+
+  // ---- the field
+  /** PART 2 / COMING SOON over the picture. It does not take the pointer, it arrives slowly and then it stays, until off, reset() or showTitle(). Behind the pause menu it steps back. */
+  partTwo(on, { instant = false } = {}) {
+    on = !!on; if (on && !this.two.up && this.state === 'hud') this.captions.live.textContent = 'Part 2. Coming soon.';
+    this.two.show(on, instant); this.box.classList.toggle('two', on);
+  }
+  /** Every frame while one wakes up: 0 closed … 1 open. Over the picture and the display, under captions and menus. Open costs nothing. */
+  eyelids(k) { this.lids.set(k, this.calm || this.settings.values.reduceFlashing); }
 
   /** Full-screen veil under the menus and captions, over everything else. Resolves when it has arrived. */
   fade(color = '#000', opacity = 1, seconds = .6) {

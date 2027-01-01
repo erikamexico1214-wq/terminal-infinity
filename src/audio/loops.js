@@ -2,8 +2,10 @@
 // into audio nodes while somebody could hear it.
 import { Spot } from './mixer.js';
 import { HomePlayer, MachinePlayer, PianoPlayer } from './players.js';
+import { FieldPlayer } from './field.js';
 
-/** Everything loop() can start. range: metres beyond which it has no nodes at all. */
+/** Everything loop() can start. range: metres beyond which it has no nodes at all. outdoors: it does not belong to the terminal, and does not
+ *  fall silent with it. */
 export const LOOPS = {
   machine: { group: 'tone', player: MachinePlayer, ref: 1.8, wet: 0.45, range: e => (e.carrying ? 260 : 60), hrtf: true }, // carrying: it calls you
   piano: { group: 'tone', player: PianoPlayer, ref: 2.3, wet: 0.6, range: 60, hrtf: true },
@@ -14,12 +16,13 @@ export const LOOPS = {
   travelator: { group: 'set', buffer: 'travelator', ref: 3, wet: 0.5, range: 55 },
   rollerbag: { group: 'set', buffer: 'rollerbag', ref: 2.6, wet: 0.5, range: 46 },
   boardIdle: { group: 'set', buffer: 'board', ref: 2.4, wet: 0.35, range: 26 },
+  field: { group: 'tone', player: FieldPlayer, wet: 0, outdoors: true }, // set({ gain, tree }): tree 0..1, how near one is to it
 };
 const STILL = 0.02; // a rate below this is standing still
 
 /** What engine.loop() returns. Far away, at rest, or before the first click it exists without any audio nodes. */
 export class Loop {
-  constructor(engine, id, name, { pos = null, gain = 1, rate = 1 } = {}) {
+  constructor(engine, id, name, { pos = null, gain = 1, rate = 1, tree = 0 } = {}) {
     this.engine = engine;
     this.id = id;
     this.name = name;
@@ -27,13 +30,14 @@ export class Loop {
     this.pos = pos && { x: pos.x, y: pos.y, z: pos.z };
     this.gain = gain;
     this.rate = rate;
+    this.tree = tree;
     this.spot = this.player = this.source = null;
     this.idle = 0;
     this.ended = false;
   }
 
-  /** Any of { pos, gain, rate }. rate 0 stops it dead, the way a suitcase stops when its owner does. */
-  set({ pos, gain, rate } = {}) {
+  /** Any of { pos, gain, rate, tree }. rate 0 stops it dead, the way a suitcase stops when its owner does. */
+  set({ pos, gain, rate, tree } = {}) {
     if (this.ended) return this;
     if (pos) {
       this.pos ??= { x: 0, y: 0, z: 0 };
@@ -43,6 +47,7 @@ export class Loop {
       if (this.spot?.pan) this.spot.move(pos);
     }
     if (gain !== undefined) this.gain = gain;
+    if (tree !== undefined) this.tree = tree;
     if (rate !== undefined && Math.abs(rate - this.rate) > 0.004) {
       const was = this.rate;
       this.rate = rate;
@@ -54,6 +59,11 @@ export class Loop {
     if (this.ended) return;
     this.ended = true;
     if (this.engine.loops.get(this.id) === this) this.engine.loops.delete(this.id);
+    this.#sleep(fade);
+  }
+
+  /** Silent at once, without being over: it goes on as soon as it may be heard again. */
+  rest(fade = 0.1) {
     this.#sleep(fade);
   }
 
@@ -82,6 +92,7 @@ export class Loop {
   }
 
   #inRange() {
+    if (this.engine.gone && !this.spec.outdoors) return false;
     if (!this.pos) return true;
     const { range = 60 } = this.spec, metres = typeof range === 'function' ? range(this.engine) : range;
     return this.engine.distance(this.pos) < metres * (this.spot ? 1.1 : 1); // a little reluctant to let go, or it would flicker at the edge

@@ -186,6 +186,7 @@ export class Announcer {
     this.wait = this.r.range(7, 9.5); // the first line comes early: somebody has noticed that you are awake
     this.quiet = 0;
     this.near = 0;
+    this.tempted = 0; // seconds for which somebody has carried two of them and could have been reminded
   }
   get speaking() {
     return !!this.current?.nodes;
@@ -197,6 +198,7 @@ export class Announcer {
 
   /** What engine.announce() does. Without `force` it is polite: during a hold a stage line is put off rather than lost. */
   request({ stage, id, tags, force = false } = {}) {
+    if (this.engine.gone) return null; // there is nothing left to speak through
     if (!force && (this.quiet > 0 || this.current)) {
       if (typeof stage === 'number' && !this.told.has(stage)) this.pending = { stage, delay: 1.5 };
       return null;
@@ -206,10 +208,10 @@ export class Announcer {
 
   /** Returns { id, text, duration } at once, with the text already damaged. duration runs from now to the last word. */
   say({ stage, id, tags, force = false, chime = true }) {
-    if (this.current && !force) return null;
+    if ((this.current && !force) || this.engine.gone) return null;
     const wanted = typeof stage === 'number' ? `stage${clamp(Math.round(stage), 0, 5)}` : stage ?? 'ambient';
     const line = id === undefined ? this.#choose(tags ?? [wanted]) : LINE.get(id);
-    if (!line) return null;
+    if (!line || line.voice === 'her' || (!force && line.tags.includes('keep') && this.heard.has(line.id))) return null; // a reminder is not a nagging
     this.stop(0.12);
     this.heard.set(line.id, (this.heard.get(line.id) ?? 0) + 1);
     if (typeof stage === 'number') this.told.add(stage);
@@ -354,6 +356,11 @@ export class Announcer {
       this.pending = null;
       if (!this.told.has(due)) return void this.say({ stage: due });
     }
+    // Two of them in one's pocket, and somebody who buys round the corner: all passengers are reminded, once, when what there is to say about
+    // finding them has been said.
+    const tempted = (s.carried ?? 0) >= 2 && !((s.sold ?? 0) > 0) && !this.pending && (this.told.has(stage) || !engine.autoStage) && !this.heard.has('forbidden_sale');
+    this.tempted = tempted ? this.tempted + dt : 0;
+    if (this.tempted > 14 && calm) return void this.say({ id: 'forbidden_sale' });
     if ((this.wait -= dt) > 0 || !calm) return;
     if (stage === 0 && !this.told.has(0)) return void this.say({ stage: 0 });
     const left = s.remaining ?? (s.crystal ? [s.crystal.id] : []);

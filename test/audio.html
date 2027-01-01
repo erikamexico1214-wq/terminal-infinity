@@ -32,6 +32,7 @@
     <button id="crouch" aria-pressed="false">Crouch</button>
     <button id="frozen" aria-pressed="false">Everyone stops</button>
     <button id="paused" aria-pressed="false">Pause</button>
+    <button id="again">New run</button>
   </header>
   <section>
     <div id="caption" role="status"></div>
@@ -170,7 +171,7 @@ let pace = 0; // m/s
 // name: [value, highest, whole steps?]
 const sliders = {
   nearWindow: [0.3], stamina: [1], darkness: [0], crystal: [0], 'crystal id': [0, 4, true], 'turn (deg)': [0, 360, true],
-  'tube level': [1], failing: [0],
+  'tube level': [1], failing: [0], tree: [0],
   master: [0.9], ambience: [1], voice: [1],
 };
 const set = Object.fromEntries(Object.entries(sliders).map(([name, [value]]) => [name, value]));
@@ -208,19 +209,23 @@ toggle($('run'), on => (pace = on ? 5 : 0));
 toggle($('crouch'), on => (state.crouching = on));
 toggle($('frozen'), on => (state.frozenCrowd = on ? 1 : 0));
 toggle($('paused'), on => (state.paused = on));
+$('again').onclick = () => {
+  state.space = $('space').value = 'concourse';
+  engine.reset();
+};
 for (const name in ONE_SHOTS) {
-  if (name === 'pickup' || name === 'insert') for (let id = 0; id < 5; id++) {
-    button('shots', `${name} ${id}`, () => engine.play(name, { id, pos: here }));
+  if (['pickup', 'insert', 'sell'].includes(name)) for (let id = 0; id < 5; id++) {
+    button('shots', `${name} ${id}`, () => engine.play(name, { id, n: id, of: 5, pos: here }));
   }
   else if (name === 'headphones') for (let i = 0; i < 8; i++) button('shots', `headphones ${i < 5 ? i : `nothing ${i - 5}`}`, () => engine.play(name, i < 5 ? { id: i } : { nothing: i - 5 }));
   else if (['ticket', 'map', 'paper', 'handset'].includes(name)) for (const up of [true, false]) button('shots', `${name} ${up ? 'up' : 'down'}`, () => engine.play(name, { up, pos: here }));
   else button('shots', name, () => engine.play(name, { pos: here, count: 40 }));
 }
 for (const name in LOOPS) {
-  const pos = name === 'home' ? null : here;
+  const pos = name === 'home' || name === 'field' ? null : here;
   toggle(button('loops', name), on => (on ? engine.loop(name, name, { pos }) : engine.loop(name, name).stop(0.5)));
 }
-for (const { id, tags } of LINES) button('lines', id, () => (tags.includes('call') ? engine.call(id, { pos: here }) : engine.announce({ id, force: true })));
+for (const { id, tags, voice } of LINES) if (voice !== 'her') button('lines', id, () => (tags.includes('call') ? engine.call(id, { pos: here }) : engine.announce({ id, force: true })));
 button('lines', 'hang up', () => engine.hangUp());
 
 let forget = 0;
@@ -257,6 +262,8 @@ requestAnimationFrame(function loop(now) {
   Object.assign(state, { speed: pace, stamina: set.stamina, nearWindow: set.nearWindow, darkness: set.darkness });
   state.crystal = set.crystal > 0 ? { id: set['crystal id'], pos: { x: 4, y: 1.4, z: -6 }, dist: 7, strength: set.crystal } : null;
   const flicker = Math.sin(now * 0.021) * Math.sin(now * 0.0053) > -0.2 ? 1 : 0;
+  state.time = now / 1000;
+  engine.loops.get('field')?.set({ tree: set.tree });
   state.tubes = [{ pos: { x: 1, y: 5, z: 2.2 }, level: failing ? flicker : set['tube level'], failing }];
   engine.setListener({ x: 0, y: 1.62, z: 0 }, { x: Math.sin(turn), y: 0, z: -Math.cos(turn) }, { x: 0, y: 1, z: 0 });
   if (pace && !state.paused && (stride += dt * (pace > 3 ? 2.9 : 1.85)) >= 1) {

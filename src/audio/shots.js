@@ -9,6 +9,10 @@
 import { bufferOf } from './bank.js';
 import { cascade, SURGE } from './things.js';
 import { KNOCK, PRINT } from './gadgets.js';
+import { FORBIDDEN } from './forbidden.js';
+import { WAKE } from './field.js';
+
+export { DARK, FORBIDDEN, lampAt } from './forbidden.js';
 
 /** A sound that is simply there, at options.pos. */
 const at = (name, group, ref, wet) => (e, { pos, gain }) => e.shot(name, { pos, group, ref, wet, gain });
@@ -159,6 +163,35 @@ export const ONE_SHOTS = {
   headphones: { duration: 9, hold: 11, stops: true, play: (e, options) => e.headphones.play(options) },
   /** An aircraft over the roof. There is nothing to see. At `over` it is overhead. */
   flyover: { duration: 6, hold: 7, marks: { over: 2.9 }, play: (e, { gain }) => e.shot('jet', { group: 'tone', wet: 0.22, gain }) },
+
+  // --- the other ending (docs/PART2.md)
+  /** { id: 0..4, n: 0.., of, pos } The nth stone goes into the hatch, and at `shut` its note is put out. Each of them is a little lower than
+   *  the one before, and the hall has a little less to say to it. */
+  sell: {
+    duration: 1.5, hold: 20, marks: { drop: 0.17, shut: 0.43 }, // from the moment the hatch takes it: SALE in game/exchange.js
+    note: (e, { id = 0 }) => e.sold(id),
+    play(e, { id = 0, n = 0, pos = null, gain }) {
+      const when = e.ctx.currentTime + 0.01, tired = Math.min(n, 4);
+      e.dip(-7, 1.1, 1.4);
+      e.shot(`sell.hatch.${n % 3}`, { pos, group: 'tone', ref: 1.5, wet: 0.4, when, gain: 0.75 * gain, rate: 1 - 0.012 * tired });
+      e.shot(`sell.${id}`, { pos, group: 'tone', ref: 1.5, wet: [0.6, 0.42, 0.28, 0.16, 0.06][tired], when: when + 0.17, gain: 0.85 * gain * 0.94 ** tired, rate: 2 ** (-tired * 1.1 / 12), lp: [20000, 5200, 2900, 1700, 1000][tired] });
+    },
+  },
+  /** { pos } A slip, a few coins in a cup, and a shutter that comes down. */
+  paid: { duration: 2.1, hold: 20, marks: { slip: 0.02, coins: 0.47, shutter: 1.24, shut: 1.71 }, play: at('paid', 'tone', 1.4, 0.45) },
+  /** { spots: [[x, z] × 4], calm } The whole scene: see forbidden.js. The caption comes by itself, at `say`. Everything else is silent from now on. */
+  forbidden: { duration: FORBIDDEN.end, hold: 60, marks: FORBIDDEN, stops: true, note: (e, options) => e.scene.start(options), play: e => e.scene },
+  /** { only: 'breath' | 'sit' | 'rise' } Somebody wakes up, sits up at `sit` and stands up at `rise`. Or one thing at a time, if the picture has
+   *  a clock of its own. */
+  fieldWake: {
+    duration: ({ only }) => (only ? WAKE.seconds[only] : WAKE.rise + WAKE.seconds.rise), marks: { breath: WAKE.breath, out: WAKE.out, sit: WAKE.sit, rise: WAKE.rise },
+    play(e, { only = null, gain }) {
+      for (const part of only ? [only] : ['breath', 'sit', 'rise']) {
+        const at = e.ctx.currentTime + 0.01 + (only ? 0 : part === 'breath' ? 0 : WAKE[part]);
+        e.later(at - 0.3, () => e.shot(`wake.${part}`, { group: 'body', wet: 0, when: at, gain }), true);
+      }
+    },
+  },
 };
 
 const CURRENT = 46; // metres a second: as fast as the lamps brighten one after another (game/things.js)

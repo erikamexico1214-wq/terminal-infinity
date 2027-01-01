@@ -91,7 +91,7 @@ export class Things {
       const full = this.#rings() >= RINGS, list = full ? [0, 1, 2, 3, 4].filter(i => this.#heard(i) && !g.taken[i]) : this.#open(h.cell.cx * CELL, h.cell.cz * CELL), sure = !full && (!this.clues || this.plain >= 2), knows = list.length && (sure || hash01(seed, h.key, 0x77) < (h.t.use.knows ?? 0));
       if (knows && full) m = { clue: list[(this.turns.round = (this.turns.round | 0) + 1) % list.length], turn: 0 }; else if (knows) { m = { clue: list[list.length > 1 && hash01(seed, h.key, 0x78) < .25 ? 1 : 0], turn: 0 }; this.clues++; this.plain = 0; } else { m = { clue: -1, turn: this.turns[kind] = (this.turns[kind] ?? -1) + 1 }; this.plain++; } if (!this.told.has(h.key)) this.read++; this.told.set(h.key, m);
     }
-    const P = g.player.pos, q = g.places[m.clue]; return { seed, key: h.key & 0xffff, turn: m.turn, left, clue: m.clue < 0 ? null : { id: m.clue, dist: g.world.walkDistance(P.x, P.z, q.x, q.z) }, stats: { distance: g.player.distance, gates: g.gates, minutes: g.clock / 60, read: this.read } };
+    const P = g.player.pos, q = g.places[m.clue]; return { seed, key: h.key & 0xffff, turn: m.turn, left, carried: g.carried.length, clue: m.clue < 0 ? null : { id: m.clue, dist: g.world.walkDistance(P.x, P.z, q.x, q.z) }, stats: { distance: g.player.distance, gates: g.gates, minutes: g.clock / 60, read: this.read } };
   }
   /** Does one know of that place, or is somebody about to say it: a machine that is still thinking, a thing that is still in the hand? */
   #heard(i) { if (this.known[i] || this.open?.clue === i) return true; for (const m of this.machines.values()) if (m.step === 'busy' && m.c.clue?.id === i) return true; return false; }

@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>field test</title><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head><body><canvas id="view"></canvas><script type="module">
+// The field in the real pipeline. ?view=wake|sit|stand|walk|tree|back|up|feet &t=seconds &q=low|medium|high|ultra &n=frames to settle
+// view(name, t) a picture · walk(k, t) k 0..1 from the place one wakes up to the tree · turn(a, t) all the way round · roll(s, fps) frames in a row with everything moving · live() runs it, arrow keys walk
+import * as THREE from 'three'; import { Field } from '/src/world/field.js'; import { Pipeline, createShared } from '/src/render/pipeline.js';
+const q = new URLSearchParams(location.search), getAsset = async p => { const r = await fetch('/assets/' + p); if (!r.ok) throw new Error(r.status + ' ' + p); return r.arrayBuffer(); };
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('view'), antialias: false, alpha: false, depth: false }), shared = createShared(), pipe = new Pipeline(renderer, shared), cells = new THREE.DataTexture(new Float32Array(32 * 96 * 4), 32, 96, THREE.RGBAFormat, THREE.FloatType); cells.needsUpdate = true; shared.tCells.value = cells;
+const T0 = performance.now(), field = window.field = await Field.load({ getAsset, renderer, shared }); console.log('loaded in', Math.round(performance.now() - T0), 'ms');
+const cam = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, .05, 420), centre = new THREE.Vector3(), feet = new THREE.Vector3(), N = +(q.get('n') || 12); cam.rotation.order = 'YXZ';
+const size = (tier = q.get('q') || 'high') => { field.setQuality(tier); pipe.setQuality(tier); pipe.resize(innerWidth, innerHeight, 1); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; size(); addEventListener('resize', () => size());
+const { tint, ...rest } = field.look; Object.assign(pipe.look, rest); pipe.look.tint.fromArray(tint); field.enter();
+const VIEWS = { wake: [0, .20, 0, 0, 1.30], sit: [0, .78, .12, .06, .10], stand: [0, 1.62, 0, .02, -.02], walk: [-2.2, 1.62, -19, .02, -.06], tree: [-4.9, 1.62, -37, .12, .22], back: [0, 1.62, 0, Math.PI, -.05], up: [-4.6, 1.62, -42.6, .2, 1.05], feet: [0, 1.62, 0, .2, -1.05], far: [140, 1.62, 60, .6, -.02], sun: [0, 1.62, 0, -.42, .02] };
+let now = 0; const frame = (dt, t) => { now = t; feet.set(cam.position.x, 0, cam.position.z); field.update(dt, { time: t, camera: cam, player: feet, calm: false, eye: cam.position.y }); centre.copy(feet); shared.uTime.value = t; pipe.render(field.scene, cam, dt, { clear: field.clear, contactCenter: centre }); };
+const pose = (x, y, z, yaw, pitch) => { cam.position.set(x, y, z); cam.rotation.set(pitch, yaw, 0); cam.updateMatrixWorld(); };
+window.rings = () => field.rings.map(g => [g.geo.instanceCount, g.geo.instanceCount * g.geo.index.count / 3]);
+const info = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles });
+const settle = (t, n = N) => { pipe.cut(); for (let i = 0; i < n; i++) frame(1 / 60, t - (n - 1 - i) / 60); return info(); };
+Object.assign(window, { THREE, pipe, cam, renderer, shared, size, frame, pose, info,
+  view: (name, t = 20, n) => { pose(...VIEWS[name]); return settle(t, n); }, walk: (k, t = 20 + k * 30, n) => { pose(-4.9 * k, 1.62 + .012 * Math.sin(k * 160), -41 * k, .10 * (1 - k) + .05, -.03 + .2 * k * k); return settle(t, n); }, turn: (a, t = 20, n) => { pose(0, 1.62, 0, a, -.04); return settle(t, n); },
+  // what the eye gets while walking and turning: nothing may crawl, smear or pop
+  roll: (k0, k1, n, fps = 30, t = 20) => { pipe.cut(); for (let i = 0; i < n; i++) { const k = k0 + (k1 - k0) * i / (n - 1); pose(-4.9 * k, 1.62, -41 * k, .1 + .0 * i, -.06); frame(1 / fps, t + i / fps); } return info(); },
+  cost: (n = 20) => { const gl = renderer.getContext(), px = new Uint8Array(4), t = performance.now(); for (let i = 0; i < n; i++) { frame(1 / 60, now + 1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return ((performance.now() - t) / n).toFixed(1) + ' ms'; } });
+window.live = () => { const key = {}; addEventListener('keydown', e => { key[e.key] = 1; }); addEventListener('keyup', e => { key[e.key] = 0; }); addEventListener('mousemove', e => { if (e.buttons) { cam.rotation.y -= e.movementX * .003; cam.rotation.x -= e.movementY * .003; } }); let last = performance.now(); const go = ms => { const dt = Math.min(.05, (ms - last) / 1000), v = (key.Shift ? 4 : 1.5) * dt, a = cam.rotation.y, f = (key.ArrowUp || 0) - (key.ArrowDown || 0), s = (key.ArrowRight || 0) - (key.ArrowLeft || 0); last = ms; cam.position.x += (-Math.sin(a) * f + Math.cos(a) * s) * v; cam.position.z += (-Math.cos(a) * f - Math.sin(a) * s) * v; frame(dt, ms / 1000); requestAnimationFrame(go); }; requestAnimationFrame(go); };
+console.log(JSON.stringify(window.view(q.get('view') || 'stand', +(q.get('t') || 20)))); window.__ready = true; if (q.has('live')) live();
+</script></body></html>

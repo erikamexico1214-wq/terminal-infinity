@@ -102,7 +102,7 @@ export class Telephone {
    *  null if nobody has that to say. The sentences arrive as captions of kind 'phone', each of them when it is spoken. */
   call(id, { pos = null } = {}) {
     const { engine } = this, line = LINE.get(id);
-    if (!line) return null;
+    if (!line || engine.gone) return null;
     this.stop();
     this.hook = { pos: pos && { x: pos.x, y: pos.y, z: pos.z } };
     engine.play('handset', { up: true, pos: this.hook.pos });

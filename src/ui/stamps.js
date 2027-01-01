@@ -80,16 +80,28 @@ const ART = [
   },
 ];
 
+/** The exchange's own stamp: one word in a frame, and the wavy bars with which a post office makes sure that nobody uses a thing twice. */
+function sold(c) {
+  c.lineWidth = 1.7; c.lineCap = 'round';
+  for (const y of [-32, -25.5, 25.5, 32]) { c.beginPath(); for (let x = -42; x <= 42; x += 1.5) { const q = y + Math.sin((x + y) * .30) * 1.9; x > -42 ? c.lineTo(x, q) : c.moveTo(x, q); } c.stroke(); }
+  c.lineWidth = 3.4; c.beginPath(); c.roundRect(-46, -17.5, 92, 35, 3); c.stroke();
+  c.lineWidth = .9; c.lineJoin = 'miter'; word(c, 'SOLD', 0, 10.8, 30, SANS, 700, 2.4);
+}
+const BLACK = '#201d22';                                                                         // record ink, a little violet where it is thin
+
 const cache = new Map();
+/** The word SOLD and its bars, `px` device pixels square; n picks one of a few impressions. Composite it with 'multiply', over the stamp it takes back. */
+export function soldCanvas(px, n = 0) { return impression('sold' + n, px, BLACK, sold, .84 - n * .014, 21 + n); }
 /** The finished stamp on a transparent canvas `px` device pixels square. Composite it with 'multiply'. */
-export function stampCanvas(id, px) {
+export function stampCanvas(id, px) { return impression(id, px, CRYSTALS[id].ink, ART[id], .80 - id * .012, 3 + id); }
+function impression(id, px, ink, art, cover, seed) {
   px = Math.max(8, Math.round(px)); const key = id + ':' + px + ':' + (document.fonts?.size ?? 0);
   if (cache.has(key)) return cache.get(key);
   if (cache.size > 24) cache.clear();
   const c = canvas(px, px), x = c.getContext('2d'), k = px / 112;                              // a little room for the slip
-  x.fillStyle = x.strokeStyle = CRYSTALS[id].ink; x.lineJoin = 'round';
-  x.setTransform(k, 0, 0, k, px / 2, px / 2); ART[id](x);
-  wearInk(x, .80 - id * .012, 3 + id, Math.max(.6, px / 260));
+  x.fillStyle = x.strokeStyle = ink; x.lineJoin = 'round';
+  x.setTransform(k, 0, 0, k, px / 2, px / 2); art(x);
+  wearInk(x, cover, seed, Math.max(.6, px / 260));
   const out = canvas(px, px), o = out.getContext('2d');                                        // the hand slipped by a hair
   o.globalAlpha = .20; o.drawImage(c, k * .9, k * .7); o.globalAlpha = .95; o.drawImage(c, 0, 0);
   cache.set(key, out); return out;

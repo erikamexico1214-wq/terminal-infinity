@@ -320,6 +320,25 @@ for (let id = 0; id < 5; id++) {
     for (const ch of out) fade(ch, .004, 1.6);
     return yield* finishInSlices(out, -19);
   };
+  // Sold: the same voice once more, for a quarter of a second. Then the flap falls, and there is steel between you and it: the treble goes
+  // first, then the note lets go of its pitch, the way a turntable does that somebody has unplugged, and that is all.
+  CRYSTAL_RECIPES[`sell.${id}`] = function* (r) {
+    const T = 1.7, shut = .26, whole = yield* voice(id, T + .7, r, false), out = stereo(T), skip = id === 4 ? .5 : id === 2 ? .05 : 0; // the bell that gathers itself gets to its blow only when it is behind the flap
+    for (const [c, ch] of out.entries()) {
+      for (let i = 0, p = skip * SR; i < ch.length - 1; i++) {
+        const t = i / SR, j = p | 0;
+        ch[i] = (whole[c][j] ?? 0) * (1 - p + j) + (whole[c][j + 1] ?? 0) * (p - j);
+        p += t < shut ? 1 : 1 - .42 * smooth(shut, shut + .9, t);
+      }
+      yield;
+      sweep(ch, t => t < shut ? 9500 : 190 + 9300 * Math.exp(-(t - shut) * 24), .75, 'lp');
+      yield;
+      shape(ch, t => t < shut ? 1 : .8 * Math.exp(-(t - shut) * 4.6));
+      fade(ch, .003, .5);
+      yield;
+    }
+    return yield* finishInSlices(out, -22);
+  };
   // What the Machine goes on humming to itself afterwards.
   CRYSTAL_RECIPES[`pad.${id}`] = function* (r) {
     const T = 8, x = mono(T), a = wander(r, 4, [1, 2, 3]), b = wander(r, 5, [1, 3, 4]);

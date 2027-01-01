@@ -1,6 +1,7 @@
 // Behaviour of the sound engine rather than its sound: starting, stopping, surviving without audio, and not leaking.
 //   node tools/audio-life.mjs [minutes of simulated play, default 12]
 // Ends with 1 if anything is not as it should be.
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
 
@@ -43,18 +44,30 @@ async function withoutSound() {
     e.on('caption', c => c.kind === 'phone' && spoken.push(c.text));
     for (let i = 0; i < 120; i++) e.update(0.1, state);
     e.hangUp();
+    const hers = [], scene = e.play('forbidden', { from: 'dark' });
+    e.on('caption', c => hers.push({ ...c, at }));
+    let at = 0;
+    for (; at < 15; at += 0.1) e.update(0.1, state);
+    const dead = e.announce({ id: 'rows' }) === null && e.call('call_0', { pos }) === null;
+    e.loop('f', 'field', { gain: 1 }).set({ gain: 0.5, tree: 1 });
+    e.play('fieldWake');
+    for (let i = 0; i < 30; i++) e.update(0.1, { space: 'field' });
+    e.reset();
+    const back = e.announce({ id: 'rows', force: true }) !== null;
     await e.suspend();
     await e.resume();
     e.dispose();
     e.update(0.1, {});
     window.AudioContext = AudioContext;
-    return { unlocked, said, marks, captions, clocks, heard: spoken.join(' ') === call.text };
+    return { unlocked, said, marks, captions, clocks, heard: spoken.join(' ') === call.text, hers, scene, dead, back };
   });
   check('without WebAudio unlock() resolves to false', got.unlocked === false);
   check('without WebAudio announcements still produce captions', got.captions[0] === got.said.text, got.captions[0]);
   check('without WebAudio play() still returns its timing', got.marks.bloom === 2.12 && got.marks.duration === 8);
   check('without WebAudio there is no beat to follow', got.clocks.every(v => v === null));
   check('without WebAudio a call is still spoken, sentence by sentence', got.heard);
+  check('without WebAudio she still says it, and then nobody says anything', got.hers.length === 1 && got.hers[0].text === 'You did the forbidden…' && Math.abs(got.hers[0].at - got.scene.say) < 0.2 && got.dead && got.back,
+    `${got.hers.map(c => `"${c.text}" at ${c.at.toFixed(1)} s`)}`);
 }
 
 // --- a real context, unlocked by a real click, with calls made before, during and after -----------------------------------------
@@ -328,6 +341,118 @@ async function inTime() {
   check('breath tells when the reed breathes in', got.held > 2 * got.turn, `${(got.held / got.turn).toFixed(1)} times louder in mid-breath`);
 }
 
+// --- somebody sells them: the building falls silent and stays so, the film tears, the field has nothing of the terminal in it, and a new run
+//     has everything again ----------------------------------------------------------------------------------------------------------------
+async function sold() {
+  const got = await page.evaluate(async () => {
+    const pos = { x: 2, y: 1.2, z: -2 }, HUSH = 8, WAKE = HUSH + 15, AGAIN = WAKE + 22, refused = [], seen = [], nodes = {};
+    const play = solo => bench.render({
+      seconds: AGAIN + 30, solo, seed: 5,
+      state: { space: 'hub', stage: 3, carried: 3, sold: 0, tubes: [{ pos: { x: 1, y: 5, z: 2 }, level: 1, failing: true }], machine: { pos, dist: 3, inserted: 0 }, crystal: { id: 4, pos, dist: 3, strength: 0.5 } },
+      async frame(e, s, t, i) {
+        const is = at => i === Math.round(at * 60);
+        if (is(0)) {
+          e.setReverb('hub', true);
+          if (solo) e.atEar.disconnect(); // that is her, and she does not belong to the building
+        }
+        e.pa.wait = t < HUSH + 4 || t > AGAIN ? 99 : 0; // somebody very much wants to say something in the meantime
+        // the game goes on telling everything it always tells
+        e.loop('m', 'machine', { pos });
+        e.loop('c', 'carousel', { pos });
+        e.loop('bag', 'rollerbag', { pos });
+        if (i % 30 === 0) e.npcStep(pos);
+        if (i % 97 === 0) e.play('flap', { count: 40, pos });
+        if (is(6)) nodes.before = e.live;
+        if (is(HUSH - 1)) e.call('call_light', { pos });
+        for (let n = 0; n < 3; n++) if (is(1 + n)) {
+          e.play('sell', { id: n, n, of: 3, pos });
+          s.carried--;
+          s.sold++;
+        }
+        if (is(HUSH)) e.play('forbidden', { from: 'dark' });
+        if (t > HUSH && t < AGAIN && i % 60 === 0) refused.push(e.announce({ id: 'rows', force: true }), e.call('call_0', { pos }));
+        if (e.sinceHush !== null) seen.push(t - HUSH - e.sinceHush);
+        if (is(HUSH + 3)) nodes.running = e.stats().running;
+        if (is(HUSH + 14)) nodes.dark = e.live;
+        if (t >= WAKE && t < AGAIN) {
+          s.space = 'field';
+          s.time = t;
+          e.loop('field', 'field', { gain: 0 }).set({ gain: Math.min(1, (t - WAKE) / 4), tree: 0.4 });
+          if (is(WAKE + 0.35)) e.play('fieldWake');
+          if (t > WAKE + 11 && i % 32 === 0) e.footstep({ surface: 'grass' });
+        }
+        if (is(AGAIN)) {
+          e.reset();
+          Object.assign(s, { space: 'hub', stage: 0, carried: 0, sold: 0 });
+        }
+        if (is(AGAIN + 24)) {
+          nodes.after = e.live;
+          nodes.loops = [...e.loops.keys()].join();
+        }
+      },
+    });
+    const loudest = ({ L, R }, from, to) => {
+      let top = 0;
+      for (let i = Math.round(from * 48000); i < to * 48000; i++) top = Math.max(top, Math.abs(L[i]), Math.abs(R[i]));
+      return top;
+    };
+    const all = await play(null), building = await play(['air', 'set', 'voice']), { say, cut, end } = { say: 10.6, cut: 13.1, end: 14.6 };
+    return {
+      hum: loudest(building, HUSH - 2, HUSH - 1.2), hushed: loudest(building, HUSH + 5.5, AGAIN), back: loudest(building, AGAIN + 4, AGAIN + 20),
+      she: loudest(all, HUSH + say, HUSH + say + 1.6), torn: loudest(all, HUSH + cut + 0.03, HUSH + end), field: loudest(all, WAKE + 5, WAKE + 9), captions: all.captions.filter(c => c.kind === 'her'), phone: all.captions.filter(c => c.kind === 'phone' && c.at > HUSH).length,
+      refused: refused.every(v => v === null), nodes, drift: Math.max(...seen.map(Math.abs)), HUSH, peak: loudest(all, 0, AGAIN),
+    };
+  });
+  check('from the hush on nothing of the terminal is heard, whatever the game goes on telling', got.hum > 0.02 && got.hushed < 1e-4 && got.refused && got.phone === 0 && got.nodes.running === 0, `peak ${got.hum.toFixed(3)} before, ${got.hushed.toFixed(6)} after, ${got.nodes.running} loops running`);
+  check('she says it, once, when she should', got.captions.length === 1 && got.captions[0].text === 'You did the forbidden…' && Math.abs(got.captions[0].at - got.HUSH - 10.6) < 0.05 && got.she > 0.08, `at ${(got.captions[0]?.at - got.HUSH).toFixed(2)} s, peak ${got.she.toFixed(3)}`);
+  check('after the cut there is nothing, to the last digit', got.torn < 1e-7, `peak ${got.torn.toExponential(1)}`);
+  check('the picture can keep to it', got.drift < 0.04, `${(got.drift * 1000).toFixed(0)} ms apart at most`);
+  check('in the field one hears the field', got.field > 0.01 && got.peak < 0.97, `peak ${got.field.toFixed(3)}`);
+  check('a new run has its building back, and leaves nothing of the field', got.back > got.hum * 0.5 && got.nodes.after <= got.nodes.before + 30 && got.nodes.dark < 60 && !got.nodes.loops.includes('field'),
+    `peak ${got.back.toFixed(3)}; ${got.nodes.before} nodes before, ${got.nodes.dark} in the dark, ${got.nodes.after} in the new run`);
+}
+
+// --- who carries two of them is reminded, once, and not before everything else has been said --------------------------------------------
+async function reminder() {
+  const got = await page.evaluate(() => {
+    const { AudioContext } = window;
+    window.AudioContext = window.webkitAudioContext = undefined;
+    const run = (seed, story) => {
+      const e = new bench.AudioEngine({ getAsset: () => Promise.reject(new Error('offline')), seed }), said = [], s = { stage: 0, carried: 0, sold: 0, machine: { pos: { x: 0, y: 1, z: 0 }, dist: 50, inserted: 0 } };
+      e.on('caption', c => said.push(c.id));
+      for (let t = 0; t < 900; t += 0.1) {
+        story(t, s, e);
+        e.update(0.1, s);
+      }
+      return said;
+    };
+    const keeps = (t, s) => { s.stage = s.carried = t < 60 ? 0 : t < 120 ? 1 : t < 400 ? 2 : 3; }, out = { keeps: [], pays: [], sells: [], silent: [] };
+    for (let seed = 1; seed <= 6; seed++) {
+      out.keeps.push(run(seed, keeps));
+      out.pays.push(run(seed, (t, s) => { keeps(t, s); s.carried = Math.min(1, s.stage); s.machine.inserted = s.stage - s.carried; }));
+      out.sells.push(run(seed, (t, s) => { keeps(t, s); s.sold = s.stage ? 1 : 0; }));
+      out.silent.push(run(seed, (t, s) => { keeps(t, s); delete s.carried; delete s.sold; }));
+    }
+    const e = new bench.AudioEngine({ getAsset: () => Promise.reject(new Error('offline')) });
+    out.asked = [e.announce({ id: 'forbidden_sale' })?.id, e.announce({ id: 'forbidden_sale' })];
+    window.AudioContext = AudioContext;
+    return out;
+  });
+  const count = list => list.filter(id => id === 'forbidden_sale').length;
+  check('who keeps two of them is reminded once, after the announcement that counts them', got.keeps.every(l => count(l) === 1 && l.indexOf('forbidden_sale') > l.indexOf('two_collected') && l.includes('two_collected')), got.keeps[0].join(' '));
+  check('who pays, or has sold, is not', [...got.pays, ...got.sells, ...got.silent].every(l => count(l) === 0));
+  check('it can be asked for, but not twice', got.asked[0] === 'forbidden_sale' && got.asked[1] === null);
+}
+
+/** The wind is written down twice: in GLSL for what one sees, in src/audio/field.js for what one hears. */
+function oneWind() {
+  const read = path => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'), seen = read('src/world/field_light.js'), heard = read('src/audio/field.js');
+  const wave = (text, name) => text.match(new RegExp(`${name} = \\.5 \\+ \\.5 \\* (.*?), ?(roll|quick)?|${name} = \\.5 \\+ \\.5 \\* (.*?);`))?.[0].replace(/Math\.|, ?(roll|quick)?$|;$/g, '');
+  const tree = seen.match(/TREE = \[(.*?), 0, (.*?)\]/), crown = heard.match(/CROWN = \{ x: (.*?), y: .*?, z: (.*?) \}/);
+  check('the wind one hears is the wind one sees', ['slow', 'roll'].every(n => wave(seen, n) && wave(seen, n) === wave(heard, n)) && seen.includes('vec2(.86, -.42)') && heard.includes('.hypot(.86, -.42)'), `${wave(seen, 'slow')} | ${wave(heard, 'slow')}`);
+  check('and the tree one hears stands where it is seen', tree?.[1] === crown?.[1] && tree?.[2] === crown?.[2], `${tree?.slice(1)} | ${crown?.slice(1)}`);
+}
+
 // --- many minutes of play in one go: nodes must come and go, announcements must keep their distance ----------------------------------
 async function longPlay() {
   const got = await page.evaluate(async minutes => {
@@ -397,6 +522,9 @@ try {
   await heldToTheEar();
   await stuck();
   await inTime();
+  oneWind();
+  await reminder();
+  await sold();
   await longPlay();
   check('no errors in the console', complaints.length === 0, complaints.slice(0, 3).join('\n'));
 } catch (e) {

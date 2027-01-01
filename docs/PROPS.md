@@ -6,7 +6,7 @@ Place them with `m.put(name, (x, y, z), degrees)`, see `docs/ROOMS.md`. The mode
 
 ## Terminal
 
-`assets/props.tpk`, 122 props, 172,954 triangles
+`assets/props.tpk`, 124 props, 178,030 triangles
 
 | name | size | triangles | |
 |---|---|---:|---|
@@ -132,6 +132,8 @@ Place them with `m.put(name, (x, y, z), degrees)`, see `docs/ROOMS.md`. The mode
 | `map_stand` | 0.42 × 0.34 × 1.45 | 1392 | Yellow map stand, .42 x .34, 1.45 high |
 | `map_folded` | 0.11 × 0.21 × 0.02 | 168 | Terminal map, .11 x .21, left lying face up |
 | `map_fan` | 0.42 × 0.27 × 0.03 | 202 | Six maps fanned out on a desk for whoever asks, .42 wide |
+| `exchange` | 1.01 × 0.67 × 2.15 | 4812 | Automatic bureau de change, .95 x .63, 2.15 high, used from the front |
+| `exchange_hatch` | 0.33 × 0.01 × 0.12 | 264 | Hatch of `exchange`, .326 x .114, hanging from its hinge at the origin |
 
 ## The Machine and the crystals
 

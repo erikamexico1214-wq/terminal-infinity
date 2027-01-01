@@ -3,7 +3,7 @@
 // recipes in this folder, except the announcer's voice.
 //
 //   group ─ dry ───────────────────────────────────┐
-//         └ send ─ room (a convolver per space) ─ mix ─ hood ─ loudness ─ limiter ─ soft clip ─ volume ─ out
+//         └ send ─ room (a convolver per space) ─ mix ─ hood ─ gate ─ loudness ─ limiter ─ soft clip ─ volume ─ out
 //
 // Groups: air (the room tone), set (things standing about, other people), body (the player), tone (the crystals, the
 // Machine, whatever carries the story), voice (the loudspeakers). Interface sounds join after the hood, and what is held against
@@ -19,12 +19,14 @@ import { CrystalPlayer } from './players.js';
 import { ONE_SHOTS } from './shots.js';
 import { Announcer } from './pa.js';
 import { Headphones, Telephone } from './telephone.js';
+import { Scene } from './forbidden.js';
 import { SR, TAU, clamp, dBOf, gainOf, lerp, smooth } from './dsp.js';
 import { rng } from '../core/rng.js';
 
 export { SURGE, ONE_SHOTS, LOOPS };
 export { LINES } from './lines.js';
 export { BREATH, HEART } from './crystals.js';
+export { DARK, FORBIDDEN, lampAt } from './forbidden.js';
 
 const OFF = -90;
 /** Room tone per space, dB per layer. Rain on glass is what it is right at the window; nearWindow scales it. */
@@ -35,6 +37,7 @@ const BED = {
   bridge: { 'hvac.air': -9, 'hvac.duct': -4, 'hum.field': -5, 'rain.glass': 1, 'rain.roof': -11, wind: -7 },
   tunnel: { 'hvac.air': -18, 'hvac.duct': -9, 'hum.field': -14, 'rain.glass': OFF, 'rain.roof': 0, wind: 0 },
   home: { 'hvac.air': OFF, 'hvac.duct': OFF, 'hum.field': OFF, 'rain.glass': OFF, 'rain.roof': OFF, wind: OFF },
+  field: { 'hvac.air': OFF, 'hvac.duct': OFF, 'hum.field': OFF, 'rain.glass': OFF, 'rain.roof': OFF, wind: OFF },
 };
 const LAYERS = Object.keys(BED.concourse);
 const FAR_AWAY = ['far.door', 'far.trolley', 'far.lift', 'far.tonk', 'far.chair', 'far.jet', 'far.moan'];
@@ -43,6 +46,7 @@ const RESOLVED = 0.9375; // 15/16: what turns the hum from the G it always was i
 const BUSY = 90; // one-shots at once; more than this is a bug or a stampede, and nobody would hear the difference
 const WAITING = 8; // the same while the clock stands still: whatever is started then will all sound at the moment it goes on
 const PIER = 96, HALF_PIER = 48; // piers repeat every 96 m in z
+const YOURS = /^(ui|ticket|map|paper|pen|touch|forbidden|field)/; // one-shots that are still heard when there is no terminal any more
 
 export class AudioEngine {
   /** getAsset(path relative to assets/) → Promise<ArrayBuffer>.
@@ -60,6 +64,7 @@ export class AudioEngine {
     this.volumes = { master: 0.9, ambience: 1, voice: 1 };
     this.space = 'concourse';
     this.machineAt = null;
+    this.time = 0; // the clock of the picture, for what is seen and heard to move: see field.js
     this.ear = { x: 0, y: 1.62, z: 0 };
     this.ahead = { x: 0, y: 0, z: -1 };
     this.above = { x: 0, y: 1, z: 0 };
@@ -84,6 +89,7 @@ export class AudioEngine {
     this.pa = new Announcer(this);
     this.phone = new Telephone(this);
     this.headphones = new Headphones(this);
+    this.scene = new Scene(this);
     this.#forget();
   }
 
@@ -94,6 +100,7 @@ export class AudioEngine {
     this.nextId = -1; // the nearest one still out there
     this.wanted = []; // and what has to be baked before it can be heard
     this.carrying = false;
+    this.gone = false; // there is no terminal any more: see hush()
     this.surged = false; // the building has let go of its breath
     this.resolved = false;
     this.stage = 0;
@@ -108,9 +115,11 @@ export class AudioEngine {
     this.foot = 1;
   }
   /** A new run: whatever is still ringing from the last one fades out, and everything is forgotten. Called by itself when
-   *  state.stage or state.machine.inserted goes down. Loops started by the game are left alone. */
+   *  state.stage or state.machine.inserted goes down. Loops started by the game are left alone, except for those of the field. */
   reset() {
+    const { gone } = this;
     this.#forget();
+    this.scene.at = -1;
     this.pa.reset();
     this.phone.reset();
     this.headphones.stop(0.2);
@@ -118,6 +127,10 @@ export class AudioEngine {
     const now = this.ctx.currentTime;
     this.jobs = this.jobs.filter(j => !j.story);
     for (const sound of this.ringing) sound.stop(0.25);
+    for (const l of this.loops.values()) if (l.spec.outdoors) l.stop(0.3);
+    this.openGate();
+    if (gone && !SPACES[this.space].open) this.setReverb(this.space, true);
+    if (gone) this.bank.drop(/^(dark|field|wake|sell\.\d)/);
     for (const name of ['air', 'set']) for (const bus of [this.groups[name].bus, this.groups[name].sendBus]) {
       bus.gain.cancelScheduledValues(now);
       bus.gain.setTargetAtTime(this.volumes.ambience, now, 0.3);
@@ -175,6 +188,7 @@ export class AudioEngine {
     this.disposed = true;
     this.pa.current = this.phone.current = this.headphones.worn = null;
     for (const l of this.loops.values()) l.ended = true;
+    this.scene.at = -1;
     this.loops.clear();
     this.handlers.clear();
     this.bank.dispose();
@@ -252,7 +266,8 @@ export class AudioEngine {
     this.mixLevel = new Knob(this.mix.gain, 1);
     const hood = filter('lowpass', 20000);
     this.hoodCut = new Knob(hood.frequency, 20000);
-    this.mix.connect(hood).connect(this.low);
+    this.gate = gain(1); // shut once in the whole game, in the middle of a breath: see forbidden.js
+    this.mix.connect(hood).connect(this.gate).connect(this.low);
     this.atEar = gain(1);
     this.atEarLevel = new Knob(this.atEar.gain, 1);
     this.atEar.connect(hood);
@@ -377,7 +392,7 @@ export class AudioEngine {
   }
   /** Play a baked sound (or a buffer of your own) somewhere in the world, dry and into the room; with no pos, in your head.
    *  Returns { stop(fade seconds) }, or null if it is too far away to be heard. */
-  shot(name, { pos = null, group = 'set', gain = 1, rate = 1, when = 0, wet = 0.5, ref = 1.6, lp = 20000, buffer = null } = {}) {
+  shot(name, { pos = null, group = 'set', gain = 1, rate = 1, when = 0, wet = 0.5, ref = 1.6, lp = 20000, buffer = null, hrtf = false } = {}) {
     if (!this.ctx) return null;
     let near = 1, cut = lp;
     if (pos) {
@@ -393,13 +408,13 @@ export class AudioEngine {
     into.connect(direct);
     into.connect(room).connect(send);
     if (pos) {
-      const pan = this.panner(pos);
+      const pan = this.panner(pos, hrtf);
       direct.connect(pan).connect(dry);
       nodes.push(pan);
     } else direct.connect(dry);
     const source = this.fire(name, into, { when, gain, rate, lp: cut < 18500 ? cut : 0, buffer });
     this.#with(source, nodes);
-    return source && this.#stoppable(source, into.gain);
+    return source && this.stoppable(source, into.gain, null, group);
   }
   /** When this source has ended, these nodes go with it. */
   #with(source, nodes) {
@@ -410,9 +425,10 @@ export class AudioEngine {
       this.release(nodes);
     };
   }
-  /** For as long as it sounds it can be stopped: by whoever started it, or by a new run. */
-  #stoppable(source, level) {
+  /** For as long as it sounds it can be stopped: by whoever started it, or by a new run. over: what to do when it has ended. */
+  stoppable(source, level, over = null, group = '') {
     const ended = source.onended, sound = {
+      group,
       stop: (fade = 0.02) => {
         if (!this.ringing.delete(sound) || !this.ctx) return;
         const now = this.ctx.currentTime;
@@ -424,7 +440,8 @@ export class AudioEngine {
     this.ringing.add(sound);
     source.onended = () => {
       this.ringing.delete(sound);
-      ended();
+      ended?.();
+      over?.();
     };
     return sound;
   }
@@ -437,7 +454,7 @@ export class AudioEngine {
     }
   }
 
-  /** on('caption', fn({ text, seconds, kind: 'pa' | 'machine', id })) → a function that takes the handler off again. */
+  /** on('caption', fn({ text, seconds, kind: 'pa' | 'machine' | 'phone' | 'her', id })) → a function that takes the handler off again. */
   on(type, fn) {
     if (!this.handlers.has(type)) this.handlers.set(type, new Set());
     this.handlers.get(type).add(fn);
@@ -468,7 +485,7 @@ export class AudioEngine {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     let room = this.rooms.find(q => q.name === space);
-    if (!room) {
+    if (!room && !SPACES[space].open) {
       const hall = this.make('Convolver'), level = this.make('Gain');
       hall.normalize = false;
       hall.buffer = atRate(this.bank.get(`ir.${space}`), this.ctx.sampleRate);
@@ -517,7 +534,7 @@ export class AudioEngine {
   }
   /** One of the player's steps, at the moment the heel lands. speed in m/s. foot: 'L' | 'R' (alternates if left out). */
   footstep({ surface = 'terrazzo', speed = 1.8, foot, crouch = false } = {}) {
-    if (!this.ctx) return;
+    if (!this.ctx || (this.gone && this.space !== 'field')) return;
     const { r } = this, now = this.ctx.currentTime + 0.004, run = smooth(2.6, 5.2, speed);
     const name = SURFACES[surface] ? surface : 'terrazzo', { takes } = SURFACES[name];
     this.foot = foot === undefined ? -this.foot : foot === 'L' || foot === 0 || foot < 0 ? -1 : 1;
@@ -544,7 +561,7 @@ export class AudioEngine {
   }
   /** Somebody else's step. gain 1 is an adult walking. */
   npcStep(pos, surface = 'terrazzo', gain = 1) {
-    if (!this.ctx || this.distance(pos) > 45) return;
+    if (!this.ctx || this.gone || this.distance(pos) > 45) return;
     const name = SURFACES[surface] ? surface : 'terrazzo', { takes } = SURFACES[name], { r } = this;
     const how = { pos, group: 'set', ref: 1.7, wet: 0.55, gain: gain * 0.63 * r.range(0.8, 1.1), rate: r.range(0.9, 1.1) };
     this.shot(this.#take(`step.${name}.heel`, takes), how);
@@ -560,7 +577,7 @@ export class AudioEngine {
     if (!shot) return void console.warn('unknown sound', name);
     if (shot.hold) this.pa.hold(seconds(shot.hold));
     shot.note?.(this, options);
-    const sound = this.ctx ? shot.play(this, { ...options, gain }) : null;
+    const sound = this.ctx && (!this.gone || YOURS.test(name)) ? shot.play(this, { ...options, gain }) : null;
     return { duration: seconds(shot.duration), ...shot.marks, ...(shot.stops && { stop: fade => sound?.stop?.(fade) }) };
   }
   /** Lift the receiver of a telephone at pos, and somebody is there. id: a line of lines.js that is tagged 'call'. Returns { id,
@@ -595,13 +612,71 @@ export class AudioEngine {
   // --- the story, as far as the sound is concerned ---------------------------------------------------------------------------
   taken(id) {
     this.takenId = id;
-    this.bank.want(crystalSounds(id, 'bloom|pad'));
+    this.bank.want(crystalSounds(id, 'bloom|pad|sell'));
   }
   gave(id) {
     this.given.add(id);
     if (this.given.size >= 3) this.bank.want(/^(surge|glass|portal|chime)/);
     const { bank } = this;
-    if (this.ctx) this.later(this.ctx.currentTime + 14, () => bank.drop(crystalSounds(id, 'cry|pickup|bloom')), true);
+    if (this.ctx) this.later(this.ctx.currentTime + 14, () => bank.drop(crystalSounds(id, 'cry|pickup|bloom|sell')), true);
+  }
+  /** Its place is not in the Machine, and nobody will hear it again. */
+  sold(id) {
+    this.takenId = id;
+    this.prepareForbidden();
+    if (this.ctx) this.later(this.ctx.currentTime + 6, () => this.bank.drop(crystalSounds(id, 'cry|pickup|bloom|pad|sell')));
+  }
+  /** Something is being offered to somebody who buys: fetch the one recording that has to be there in time, and bake what will be heard from
+   *  now on, two milliseconds a frame. → Promise<whether the recording is there>; never rejects. The more often it is called the better. */
+  prepareForbidden() {
+    for (const names of [/^(field|wake)/, /^dark/, /^(sell\.hatch|paid)/]) this.bank.want(names); // the last of these comes first
+    this.hurry = true;
+    return this.scene.prepare();
+  }
+  /** The terminal falls silent: whatever goes on in it, the loudspeakers, whoever is on the telephone. It stays so, whatever the game goes on
+   *  telling, until reset(). `forbidden` begins with this, and state.space 'field' does it as well. */
+  hush(fade = 0.12) {
+    if (this.gone) return;
+    this.gone = true;
+    this.carrying = false;
+    this.pa.stop(fade);
+    this.phone.stop(fade);
+    this.headphones.stop(fade);
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.jobs = this.jobs.filter(j => !j.story);
+    for (const sound of this.ringing) if (sound.group === 'set') sound.stop(fade);
+    for (const l of this.loops.values()) if (!l.spec.outdoors) l.rest(fade);
+    this.airCut.jump(150, now, 0.12); // somebody has closed a door on it …
+    this.groups.air.duck.jump(0, now + 0.05, 0.4);
+  }
+  /** … and nothing of it is left, not even the echo. Only to be called when the gate is shut, or outside. */
+  leave() {
+    if (!this.ctx) return;
+    for (const sound of this.ringing) sound.stop(0);
+    for (const room of this.rooms) this.release(room.nodes);
+    this.rooms.length = 0;
+  }
+  openGate() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime, { gain } = this.gate;
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(1, now, 0.01);
+  }
+  /** Outside: no walls, no loudspeakers, nothing that hums. */
+  #outside() {
+    if (this.scene.running) { // the picture was quicker
+      this.scene.at = -1;
+      this.leave();
+    }
+    this.hush(0.3);
+    this.setReverb('field');
+    this.openGate();
+  }
+  /** Seconds since the hum has stopped, as they reach the ear, for the picture to keep to; null while there is no such scene, or no sound:
+   *  audio.sinceHush ?? clockOfYourOwn. */
+  get sinceHush() {
+    return this.ctx && this.scene.running ? Math.max(0, this.#heardNow() - this.scene.began) : null;
   }
   /** The notes it already has answer the new one, in the order they were given: the chord grows by one each time. */
   chord(newest, when, gain) {
@@ -621,7 +696,7 @@ export class AudioEngine {
       source.start(at);
       source.stop(at + 7.5);
       this.#with(source, [source, level, side, room]);
-      this.#stoppable(source, level.gain);
+      this.stoppable(source, level.gain);
     }
   }
   ending() {
@@ -650,25 +725,28 @@ export class AudioEngine {
 
   // --- every frame -----------------------------------------------------------------------------------------------------
   /** state: { speed, crouching, stamina, space, nearWindow, crystal: { id, pos, strength } | null, machine: { pos, dist,
-   *  inserted }, tubes: [{ pos, level, failing }], darkness, stage, frozenCrowd, paused, remaining? }. Everything is optional. */
+   *  inserted }, tubes: [{ pos, level, failing }], darkness, stage, frozenCrowd, paused, remaining?, carried?, sold?, time? }. Everything is
+   *  optional. time: the clock the field is drawn by, so that the wind one hears is the wind one sees. */
   update(dt, state = {}) {
     if (this.disposed) return;
     dt = Math.min(dt, 0.25);
+    this.time = state.time ?? this.time + dt;
     this.#story(state);
-    if (!state.paused) this.pa.update(dt, state);
+    if (!state.paused && !this.gone) this.pa.update(dt, state);
     this.phone.update(dt, state);
+    this.scene.update(dt);
     if (!this.ctx) return;
     this.headphones.update(this.ctx.currentTime);
-    const now = this.ctx.currentTime, { crystal } = state, strength = clamp(crystal?.strength ?? 0);
+    const now = this.ctx.currentTime, { gone } = this, crystal = gone ? null : state.crystal, strength = clamp(crystal?.strength ?? 0);
     const frozen = clamp(state.frozenCrowd ?? 0), dark = clamp(state.darkness ?? 0);
     this.#errands(now, dt, state);
     this.#roomTone(now, state, frozen, dark, strength);
-    this.#fixtures(now, dt, state.tubes, frozen);
+    this.#fixtures(now, dt, gone ? null : state.tubes, frozen);
     this.#crystal(now, dt, crystal, strength);
     this.#echoes(now, frozen);
     if (!state.paused) {
-      this.#breath(now, dt, state);
-      this.#distantThings(dt, frozen, dark);
+      if (!this.scene.running) this.#breath(now, dt, state);
+      if (!gone) this.#distantThings(dt, frozen, dark);
     }
     for (const l of this.loops.values()) l.tick(now, dt);
   }
@@ -678,8 +756,9 @@ export class AudioEngine {
     if (stage < this.stage || inserted < this.inserted) this.reset();
     this.stage = stage;
     this.inserted = inserted;
-    this.carrying = stage > inserted && !this.surged;
+    this.carrying = (s.carried ?? stage - inserted) > 0 && !this.surged && !this.gone;
     if (s.machine?.pos) this.machineAt = s.machine.pos;
+    if (s.space === 'field' && this.space !== 'field') this.#outside();
   }
   #errands(now, dt, s) {
     // Stopped without being told to: ask for it back now and then (unless the page has never been touched, when it is no use).
@@ -696,7 +775,8 @@ export class AudioEngine {
       const [room] = this.rooms.splice(i, 1);
       this.release(room.nodes);
     }
-    if (!this.bank.done && ++this.turn % 3 === 0) this.bank.step(2); // one slice, every third frame
+    if (this.bank.done) this.hurry = false;
+    else if (++this.turn % 3 === 0 || this.hurry) this.bank.step(2); // one slice, every third frame, unless somebody is waiting
     this.hoodCut.to(s.paused ? 480 : 20000, now, 0.08);
     const hush = Math.min(this.phone.hush, this.headphones.hush); // the room steps back quickly, and returns a little later than you
     this.mixLevel.to((s.paused ? 0.4 : 1) * gainOf(hush), now, hush || s.paused ? 0.1 : 0.3);
@@ -712,6 +792,10 @@ export class AudioEngine {
   /** The building breathes, a little more deeply for every crystal. When everybody in sight has stopped moving, it stops with
    *  them; you notice the silence before you notice them. */
   #roomTone(now, s, frozen, dark, strength) {
+    if (this.gone) {
+      for (const name of this.layers.keys()) this.#layer(name, 0, 150, now);
+      return;
+    }
     const bed = BED[this.space], window = clamp(s.nearWindow ?? 0.3), chest = Math.sin(now * TAU / 9.4), depth = 0.7 + 0.45 * this.stage;
     if (frozen > 0.55 && this.froze <= 0.55 && now - this.stoppedAt > 7) {
       this.stoppedAt = now;

@@ -41,6 +41,8 @@ export const SPACES = {
   home: {
     size: [5.2, 2.5, 4.1], rt: [.55, .45, .38, .34, .3, .27, .2], tilt: -1.8, soft: .5, early: 1, wet: .25, half: 2, ceiling: 2.5, own: .15,
   },
+  /** No walls at all: nothing comes back. */
+  field: { open: true, half: 100, ceiling: 100, own: 0 },
 };
 
 /** Two channels at SR. An ordinary sound comes back as loud as it went in; SPACES.wet decides how much of that is heard. */

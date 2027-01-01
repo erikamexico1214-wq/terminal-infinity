@@ -46,6 +46,8 @@ Every price is one ◆. Its display says `0/5`.
 runs *towards* it. After the first pickup the yellow overhead signs gain a line pointing back to the Machine, correct at every junction.
 Maps can be taken from the yellow stands and carried, and much of what lies about knows where something is (`docs/THINGS.md`).
 
+**There are two ways out.** The five can be paid into the Machine, and one goes home. Or they can be sold, which is forbidden: `docs/PART2.md`.
+
 ---
 
 ## 2. World metrics

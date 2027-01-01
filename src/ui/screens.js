@@ -3,7 +3,7 @@ import { el, figures, time } from './dom.js';
 import { CRYSTALS, icon, infinitySVG, logoSVG } from './theme.js';
 import { BINDINGS } from './bindings.js';
 import { BARCODE_TEXT, barcode } from './paper.js';
-import { STAMP_TILT, stampCanvas } from './stamps.js';
+import { STAMP_TILT, soldCanvas, stampCanvas } from './stamps.js';
 import { capsFor } from './hud.js';
 
 /** 3:14, drawn from the angles: hour hand 97 degrees, minute hand 84. The second hand tries, and is put back. */
@@ -92,19 +92,34 @@ export class Ending {
   constructor(hooks) {
     this.stats = el('dl.ti-stats'); this.order = el('ol.ti-order'); this.orderBox = el('div.all', null, el('dt', { id: 'ti-order' }, 'Stamped in this order'), el('dd', { style: 'font:inherit' }, this.order));
     this.go = el('button.ti-act.go', { type: 'button', onclick: hooks.again }, 'Fly again', el('span', { html: icon('arrow'), style: 'display:contents' }));
+    this.head = el('h2.ti-h', null, 'Welcome home.'); this.line = el('p.ti-sub', null, 'It is 3:15.');
     this.root = el('section.ti-screen.ti-end', { role: 'dialog', 'aria-label': 'Welcome home' },
-      el('div.ti-ehead', null, el('h2.ti-h', null, 'Welcome home.'), el('p.ti-sub', null, 'It is 3:15.')),
+      el('div.ti-ehead', null, this.head, this.line),
       el('div.ti-used', null, el('div.ti-uhead', { html: logoSVG() }, el('span', null, 'Keep this part')), el('div.ti-ubody', null, this.stats)),
       el('div.ti-acts', null, this.go, el('button.ti-act', { type: 'button', onclick: hooks.title }, 'Return to title')));
   }
-  /** stats: { time (s), distance (m), gates, noticed, read, order: [crystal ids] } */
-  set({ time: seconds, distance, gates, noticed, read, order = [] } = {}, dpr = 1) {
-    order = order.filter(id => CRYSTALS[id]);
+  /** stats: { time (s), distance (m), gates, noticed, read, order: [crystal ids] }, and for the other ending kind: 'sold', sold: [ids as they went], paid: how many the Machine has */
+  set({ time: seconds, distance, gates, noticed, read, order = [], kind, sold = [], paid = 0 } = {}, dpr = 1) {
+    const other = kind === 'sold'; this.root.classList.toggle('sold', other); this.root.setAttribute('aria-label', other ? 'Part 2, coming soon' : 'Welcome home');
+    this.head.textContent = other ? 'Part 2. Coming soon.' : 'Welcome home.'; this.line.replaceChildren(...(other ? ['It is morning. ', el('span', null, 'No further information is available at this time.')] : ['It is 3:15.']));
+    order = order.filter(id => CRYSTALS[id]); sold = sold.filter(id => CRYSTALS[id]);
     const cell = (name, value, cls = '') => el('div' + cls, null, el('dt', null, name), el('dd', null, figures(value))), n = v => Math.round(v || 0).toLocaleString('en-GB');
-    this.stats.replaceChildren(cell('Time inside, while the clock said 3:14', duration(seconds), '.all.big'), cell('Distance walked', far(distance)), cell('Gates passed', n(gates)), cell('Looks received', n(noticed)), cell('Things touched', n(read)), this.orderBox);
+    if (other) { this.setSold({ seconds, distance, noticed, read, order, sold, paid }, cell, n, dpr); return; }
+    this.orderBox.firstChild.hidden = false; this.stats.replaceChildren(cell('Time inside, while the clock said 3:14', duration(seconds), '.all.big'), cell('Distance walked', far(distance)), cell('Gates passed', n(gates)), cell('Looks received', n(noticed)), cell('Things touched', n(read)), this.orderBox);
     this.order.replaceChildren(...order.map((id, i) => {
-      const px = 76 * dpr, art = stampCanvas(id, px), c = el('canvas', { 'aria-hidden': 'true' }); c.width = c.height = Math.ceil(px * 1.12); const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate(STAMP_TILT[(i * 2 + id) % 5]); x.drawImage(art, -px / 2, -px / 2, px, px);
-      return el('li', { 'aria-label': CRYSTALS[id].name }, c, String(i + 1));
+      return el('li', { 'aria-label': CRYSTALS[id].name }, this.impression(id, i, dpr), String(i + 1));
     })); this.orderBox.hidden = !order.length;
+  }
+  impression(id, i, dpr, sold = false) {
+    const px = 76 * dpr, art = stampCanvas(id, px), c = el('canvas', { 'aria-hidden': 'true' }); c.width = c.height = Math.ceil(px * 1.12); const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate(STAMP_TILT[(i * 2 + id) % 5]); x.globalAlpha = sold ? .5 : 1; x.drawImage(art, -px / 2, -px / 2, px, px); x.globalAlpha = 1;      // whatever it was worth has gone out of it
+    if (sold) { x.rotate(-.24 - (i * 7 % 5) * .03); x.globalCompositeOperation = 'multiply'; x.drawImage(soldCanvas(px * 1.08, i), -px * .54, -px * .54, px * 1.08, px * 1.08); } return c;
+  }
+  /** What is left of somebody who kept them, and sold them: the stamps are all there, and they are worth nothing. First the sold ones as they went, then what the Machine has, then the empty fields. */
+  setSold({ seconds, distance, noticed, read, order, sold, paid }, cell, n, dpr) {
+    const given = order.filter(id => !sold.includes(id)).slice(0, paid), rest = CRYSTALS.map(c => c.id).filter(id => !sold.includes(id) && !given.includes(id)), nth = ['first', 'second', 'third', 'fourth', 'fifth'];
+    this.stats.replaceChildren(cell('Time inside', duration(seconds), '.big.time'), cell('Distance walked', far(distance)), cell('Things touched', n(read)), cell('Looks received', n(noticed)), cell('Crystals sold', String(sold.length)), this.orderBox);
+    this.orderBox.hidden = false; this.orderBox.firstChild.hidden = true;
+    this.order.replaceChildren(...sold.map((id, i) => el('li', { 'aria-label': `${CRYSTALS[id].name}, sold ${nth[i]}` }, this.impression(id, i, dpr, true), String(i + 1))),
+      ...given.map((id, i) => el('li.given', { 'aria-label': CRYSTALS[id].name + ', paid in' }, this.impression(id, sold.length + i, dpr), 'Paid in')), ...rest.map(id => el('li.none', { 'aria-label': CRYSTALS[id].name + ', never found' }, el('i'), '\u2013')));
   }
 }

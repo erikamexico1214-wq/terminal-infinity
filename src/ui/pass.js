@@ -8,7 +8,7 @@
 import { SANS, MONO } from '../core/fonts.js';
 import { COLOR, CRYSTALS, LOGO, drawInfinity, drawLogo } from './theme.js';
 import { BARCODE_TEXT, barcode, canvas, paperTile, wearInk } from './paper.js';
-import { STAMP_TILT, drawTime, stampCanvas } from './stamps.js';
+import { STAMP_TILT, drawTime, soldCanvas, stampCanvas } from './stamps.js';
 
 const LABEL = 'rgba(28,27,25,.66)', FAINT = 'rgba(28,27,25,.30)';
 // Sizes and positions are in points on the card. `wide` is a real ATB2 pass (203 x 82 mm); `tall` is for portrait screens.
@@ -98,7 +98,8 @@ export function paintPass(ctx, kind, data, scale) {
   wearInk(k, 1.02, 11, scale); k.globalCompositeOperation = 'destination-out'; k.fillStyle = 'rgba(0,0,0,.7)';
   if (tall) { k.fillRect(173.4, L.tear, .6, h); k.fillRect(361, L.tear, .45, h); } else { k.fillRect(0, 103.4, w, .55); k.fillRect(0, 174.6, w, .5); }   // two dead dots on the print head
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .96; ctx.drawImage(ink, 0, 0); ctx.restore();
-  for (let i = 0; i < 5; i++) if (data.stamps[i]) paintStamp(ctx, L, i, scale);
+  for (let i = 0; i < 5; i++) if (data.stamps[i]) paintStamp(ctx, L, i, scale, 1, data.stamps[i] === 3 ? .5 : 1);
+  for (let i = 0; i < 5; i++) if (data.stamps[i] === 3) paintSold(ctx, L, i, scale);
   // it has been in a pocket: one soft fold, handled corners
   ctx.lineWidth = 1.5; const fold = (a, b, colour, off) => { ctx.strokeStyle = colour; ctx.beginPath(); tall ? (ctx.moveTo(0, a + off), ctx.lineTo(w, b + off)) : (ctx.moveTo(a + off, 0), ctx.lineTo(b + off, h)); ctx.stroke(); };
   const [a, b] = tall ? [528, 525] : [462, 466]; fold(a, b, 'rgba(255,253,247,.42)', 0); fold(a, b, 'rgba(70,58,38,.13)', 1.5);
@@ -109,13 +110,19 @@ export function paintPass(ctx, kind, data, scale) {
   const end = tall ? w : h; for (let p = 15; p < end - 10; p += 9) { ctx.beginPath(); tall ? ctx.arc(p, L.tear, 1.7, 0, 7) : ctx.arc(L.tear, p, 1.7, 0, 7); ctx.fill(); }
   for (const p of [0, end]) { ctx.beginPath(); tall ? ctx.arc(p, L.tear, 8, 0, 7) : ctx.arc(L.tear, p, 8, 0, 7); ctx.fill(); }
   ctx.globalCompositeOperation = 'source-over';
-  for (let i = 0; i < 5; i++) if (data.stamps[i] > 1) punchHole(ctx, L, i);
+  for (let i = 0; i < 5; i++) if (data.stamps[i] === 2) punchHole(ctx, L, i);
   ctx.restore();
 }
 const SLIP = [[5, -3], [-4, -4], [4, 5], [-4, -2], [5, 3]];                      // nobody hits the box exactly
 function paintStamp(ctx, L, i, scale, grow = 1, alpha = 1) {
   const px = L.stamp * 1.15; ctx.save(); ctx.translate(L.stamps[i][0] + SLIP[i][0], L.stamps[i][1] + SLIP[i][1]); ctx.rotate(STAMP_TILT[i]);
   ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = alpha; ctx.drawImage(stampCanvas(i, px * scale), -px * grow / 2, -px * grow / 2, px * grow, px * grow); ctx.restore();
+}
+/** Sold: struck out with somebody else's stamp, across the field and over its edge. Nobody at the exchange takes much care. */
+const SWING = [-.30, -.21, -.34, -.24, -.29];
+function paintSold(ctx, L, i, scale, grow = 1, alpha = 1) {
+  const px = L.stamp * 1.34; ctx.save(); ctx.translate(L.stamps[i][0] - SLIP[i][0] * .6, L.stamps[i][1] + SLIP[i][1]); ctx.rotate(SWING[i]);
+  ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = alpha; ctx.drawImage(soldCanvas(px * scale, i), -px * grow / 2, -px * grow / 2, px * grow, px * grow); ctx.restore();
 }
 const holeAt = (L, i) => [L.stamps[i][0] + L.stamp * .31, L.stamps[i][1] + L.stamp * .27];
 const lozenge = (c, x, y, r) => { c.beginPath(); c.moveTo(x, y - r * 1.36); c.lineTo(x + r, y); c.lineTo(x, y + r * 1.36); c.lineTo(x - r, y); c.closePath(); };
@@ -270,22 +277,22 @@ export class BoardingPass {
   /** Stamps and punches arrive one at a time, once the card is up. */
   land(dt) {
     if (this.landing) {
-      const l = this.landing; l.t += dt / (l.punch ? .10 : .13);
-      if (l.t >= 1 || this.hooks.reduced()) { this.shown[l.i] = l.punch ? 2 : 1; this.artKey = -1; this.landing = null; this.wait = .30; this.jolt(l.punch ? .9 : .62); if (l.punch && !this.hooks.reduced()) this.drop(l.i); this.hooks.sound(l.punch ? 'punch' : 'stamp'); this.describe(); }
+      const l = this.landing; l.t += dt / (l.to === 2 ? .10 : .13);
+      if (l.t >= 1 || this.hooks.reduced()) { const punch = l.to === 2; this.shown[l.i] = l.to; this.artKey = -1; this.landing = null; this.wait = .30; this.jolt(punch ? .9 : l.to === 3 ? .8 : .62); if (punch && !this.hooks.reduced()) this.drop(l.i); this.hooks.sound(punch ? 'punch' : 'stamp'); this.describe(); }
       return;
     }
-    for (let i = 0; i < 5; i++) if (this.data.stamps[i] > this.shown[i]) { this.landing = { i, t: 0, punch: this.shown[i] === 1 }; return; }
+    for (let i = 0; i < 5; i++) if (this.data.stamps[i] > this.shown[i]) { this.landing = { i, t: 0, to: this.shown[i] ? this.data.stamps[i] : 1 }; return; }
   }
   drop(i) { const [x, y] = holeAt(LAYOUT[this.kind], i); this.chads.push({ x, y, vx: 26 - i * 13, vy: -40, a: 0, va: 7 + i }); }
 
   paint(dt) {
-    const L = LAYOUT[this.kind], s = this.scale; let fresh = false, key = 0; for (const v of this.shown) key = key * 3 + v;
+    const L = LAYOUT[this.kind], s = this.scale; let fresh = false, key = 0; for (const v of this.shown) key = key * 4 + v;
     if (key !== this.artKey) { paintPass(this.art.getContext('2d'), this.kind, { ...this.data, stamps: this.shown }, s); this.artKey = key; this.drawnFar = -1; }
     const turn = Math.round(this.to.bearing * 120) / 120;                    // half a degree: finer than the ink
     if (turn !== this.drawnTurn || this.to.distance !== this.drawnFar || this.landing) {
       const c = this.sheet.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'copy'; c.drawImage(this.art, 0, 0); c.globalCompositeOperation = 'source-over'; c.setTransform(s, 0, 0, s, 0, 0);
       paintMachine(c, L, this.to.on ? this.to : null);
-      if (this.landing && !this.landing.punch) { const t = this.landing.t; paintStamp(c, L, this.landing.i, s, 1.55 - .55 * t * t, .25 + .5 * t); }
+      if (this.landing && this.landing.to !== 2) { const t = this.landing.t; (this.landing.to === 3 ? paintSold : paintStamp)(c, L, this.landing.i, s, 1.55 - .55 * t * t, .25 + .5 * t); }
       this.drawnTurn = turn; this.drawnFar = this.landing ? -1 : this.to.distance; fresh = true;
     }
     if (fresh || this.chads.length || !(Math.abs(this.curl.x - this.drawnCurl) < .0006)) this.bend(L, dt);
@@ -333,7 +340,7 @@ export class BoardingPass {
   }
   /** The same facts for people who are listening rather than looking. */
   describe() {
-    const d = this.data, got = CRYSTALS.filter(c => d.stamps[c.id]).map(c => c.name + (d.stamps[c.id] > 1 ? ', paid in' : '')), way = this.to.on ? ` The machine is ${metres(this.to.distance)} away, ${heading(this.to.bearing)}.` : '';
+    const d = this.data, got = CRYSTALS.filter(c => d.stamps[c.id]).map(c => c.name + ['', '', ', paid in', ', sold'][d.stamps[c.id]]), way = this.to.on ? ` The machine is ${metres(this.to.distance)} away, ${heading(this.to.bearing)}.` : '';
     this.view.setAttribute('aria-label', `Boarding pass. ${d.name.toLowerCase()}. From terminal to home. Gate ${d.gate === '\u221e' ? 'infinity' : d.gate}, seat ${d.seat}, boarding 3:14. Stamps: ${got.length ? got.join('; ') : 'none yet'}.${way}`);
   }
   destroy() { cancelAnimationFrame(this.raf); this.raf = 0; this.view.remove(); }

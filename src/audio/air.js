@@ -288,7 +288,7 @@ export const AIR_RECIPES = {
 };
 /** Air through a throat whose resonances glide: formants [[from Hz, to Hz, q, gain], …]. It is never steady; it flutters at
  *  20 to 40 Hz. loose: how much taller or shorter this throat may be than the last. curve: < 1 glides early. */
-function* throat(r, T, noise, formants, loose, curve = 1) {
+export function* throat(r, T, noise, formants, loose, curve = 1) {
   const n = noise(mono(T), r), x = mono(T);
   for (const [from, to, q, gain] of formants) {
     const band = Float32Array.from(n), size = loose ? r.range(.95, 1 + loose) : 1;
