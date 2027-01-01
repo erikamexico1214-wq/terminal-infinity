@@ -59,7 +59,7 @@ export default class Home {
     this.outside = add(16, 8, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT.replace('vUv = uv', 'vUv = position.xy'), fragmentShader: OUTSIDE, uniforms: { uDawn: this.uDawn, uTime: this.uTime } }), 3);
     this.steam = add(.10, .26, veil(STEAM, { uTime: this.uTime }), 8); this.tear = add(1.0, 2.0, veil(TEAR, { uOpen: this.uOpen }), 9);
     /** The window's light and the light of the tear, whenever the world works out the state of its lamps. */
-    this.lamps = (cx, cz, t, m, cell) => { if (cell !== this.cell || !cell) return; const k = this.dawn; m.r *= NIGHT[0] + (MORNING[0] - NIGHT[0]) * k; m.g *= NIGHT[1] + (MORNING[1] - NIGHT[1]) * k; m.b *= NIGHT[2] + (MORNING[2] - NIGHT[2]) * k; m.special *= this.open; };
+    this.lamps = (cx, cz, t, m, cell) => { if (cell !== this.cell || !cell) return; const k = this.dawn; m.r *= NIGHT[0] + (MORNING[0] - NIGHT[0]) * k; m.g *= NIGHT[1] + (MORNING[1] - NIGHT[1]) * k; m.b *= NIGHT[2] + (MORNING[2] - NIGHT[2]) * k; m.special *= .5 * this.open; };
     this.reset();
   }
 

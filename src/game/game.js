@@ -12,6 +12,7 @@ import { CRYSTALS } from './crystals.js';
 import { Rooms } from './rooms.js';
 import { Travellers } from './travellers.js';
 import { Director, SURGE } from './director.js';
+import { hash01 } from '../core/rng.js';
 import { Player, EYE } from './player.js';
 import { SoloWorld } from './solo.js';
 

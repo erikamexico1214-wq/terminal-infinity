@@ -49,7 +49,7 @@ def boards(m, x0, y0, x1, y1, seed):
     m.add(K.from_data(V, F, OAK, U, 'boards', smooth=False), 1.0); m.detail([K.floor_quad(a, b, c, d, .0012, 'void_black') for a, b, c, d in lines])
 def casing(m, w, h, loc, rot, t=.075):
     """Painted architrave round an opening w x h, on a wall that faces -y before it is turned."""
-    m.add(turn([cut(K.box((t,.020,h+t), (s*(w/2+t/2),-.010,(h+t)/2), WHITE, .004), Y, NZ) for s in (-1,1)]+[cut(K.box((w,.020,t), (0,-.010,h+t/2), WHITE, .004), Y, X, NX)], loc, rot), .7)
+    m.add(turn([cut(K.box((t,.020,h+t), (s*(w/2+t/2),-.010,(h+t)/2), WHITE, .004), Y, NZ) for s in (-1,1)]+[cut(K.box((w,.020,t), (0,-.010,h+t/2), WHITE, .004), Y, X, NX)], loc, rot), 1.2)
 def door(m, w, h, loc, rot, mat, front=False, side=1):
     """A closed panelled door in its frame, hung on a wall that faces -y before it is turned."""
     casing(m, w+.03, h+.015, loc, rot); m.detail(turn([K.quad(w+.03, h+.015, (0,-.002,(h+.015)/2), mat='void_black')], loc, rot)); m.add(turn([grain(K.quad(w, h-.008, (0,-.012,h/2+.004), mat=mat), 'z')], loc, rot), 1.0); D = []; P = []
@@ -120,7 +120,8 @@ def hallway(m):
     c = -3.15; m.add(wood((1.16,.022,.11), (c,HY0+.011,1.70), 'x', (NY,), .005, 1, OAK), .5); H = [c-.46,c-.23,c,c+.23,c+.46]                      # coats, shoes under them
     for h in H: m.detail([K.tube([(h,HY0+.022,1.71),(h,HY0+.070,1.700),(h,HY0+.088,1.735)], .0062, 'brass', 8, .02), K.cyl(.012,.010,(h,HY0+.084,1.733),'brass',10,.004), K.tube([(h,HY0+.022,1.675),(h,HY0+.050,1.660),(h,HY0+.058,1.682)], .0052, 'brass', 8, .012)])
     m.detail(coat((H[0]+.02,HY0+.115,1.70), 180, 'fabric_navy', 1.02, 1)); m.detail(coat((H[2]+.02,HY0+.115,1.70), 180, 'fabric_tan', .80, 4, .19))
-    m.detail(loft([[(H[4]+(.055+.012*math.sin(9*t))*math.cos(TAU*i/14)*(1+.20*math.sin(4*TAU*i/14+t*3)), HY0+.085+.032*math.sin(TAU*i/14), 1.70-.86*t-.012*math.sin(5*i)*t) for i in range(14)] for t in (1,.8,.55,.3,.1,.02,0)], 'fabric_red', 180))
+    for dx, dy, L_, ph in ((-.018,.066,.86,0),(.030,.088,.64,1.7)):                                                                                       # a scarf, thrown over the last hook
+        m.detail(loft([[(H[4]+dx+(.020+.062*min(1,t*5))*math.cos(TAU*i/16)+.010*math.sin(6*t+ph), HY0+dy+(.011+.006*math.sin(7*math.cos(TAU*i/16)+ph+2*t))*math.sin(TAU*i/16)+.007*math.sin(9*math.cos(TAU*i/16)+ph), 1.745-L_*t) for i in range(16)] for t in (1,.97,.8,.6,.4,.2,.1,.03,0)], 'fabric_red', 180)); m.detail([K.box((.006,.005,.045), (H[4]+dx+.010*math.sin(6+ph)+.013*(q-4), HY0+dy, 1.745-L_-.020), 'fabric_red') for q in range(9)])
     m.detail(K.box((1.12,.30,.012), (c+.02,HY0+.185,.006), 'rubber_grey', .004)); m.put('shoes_pair', (c-.36,HY0+.19,.012), 176); m.put('shoes_pair', (c-.05,HY0+.18,.012), 183, 0, .86)
     m.put('machine_item_4', (c+.25,HY0+.185,.012), 180, 0, 1.08); m.put('home_slipper', (c+.365,HY0+.200,.012), 171, 0, 1.08)
     m.put('suitcase_vintage', (HX0+.42,HY0+.16,0), 178); m.detail(K.box((.46,.76,.014), (HX0+.37,.35,.007), 'fabric_grey', .005))
